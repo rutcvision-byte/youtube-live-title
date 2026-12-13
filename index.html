@@ -72,6 +72,21 @@
   <button id="addPreset">지금 제목을 프리셋에 추가</button>
 </div>
 
+<div class="card" id="nextCard" hidden>
+  <label>다음 방송 미리 만들기 (장비로 바로 방송하는 경우)</label>
+  <p class="muted">지난 방송에 쓴 스트림 키에 다음 방송을 미리 연결해 둡니다. 장비가 송출을 시작하면 이 제목으로 자동 시작되고, 송출을 멈추면 자동 종료돼요. 설명·카테고리·공개 설정은 지난 방송에서 그대로 가져옵니다.</p>
+  <label for="nextTitle">제목</label>
+  <textarea id="nextTitle" maxlength="100"></textarea>
+  <label for="nextTime" style="margin-top:10px">예정 시간 (대략이면 됩니다)</label>
+  <input id="nextTime" type="datetime-local">
+  <label for="nextPrivacy" style="margin-top:10px">공개 설정</label>
+  <select id="nextPrivacy" style="width:100%;font-size:17px;padding:12px;border-radius:10px;background:#121212;color:var(--text);border:1px solid var(--line)">
+    <option value="public">공개</option><option value="unlisted">일부 공개 (테스트용)</option><option value="private">비공개</option>
+  </select>
+  <div class="muted" id="nextInfo" style="margin-top:8px"></div>
+  <button class="save" id="nextBtn">다음 방송 만들기</button>
+</div>
+
 <div class="card">
   <label>프리셋 제목 (누르면 입력칸에 들어갑니다)</label>
   <div id="presets"></div>
@@ -149,6 +164,7 @@ setInterval(() => { if (token && Date.now() > tokenExp - 60000) { clearToken(); 
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
 async function loadLive() {
+  prepareNext().catch(e => { $('nextInfo').textContent = '지난 방송 정보를 못 불러왔어요: ' + e.message; });
   status('방송을 찾는 중...');
   const q = s => api('/liveBroadcasts?part=snippet,status&broadcastStatus=' + s + '&broadcastType=all&maxResults=10');
   const [a, u] = await Promise.all([q('active'), q('upcoming')]);
@@ -224,6 +240,58 @@ $('saveBtn').onclick = async () => {
   finally { $('saveBtn').disabled = false; }
 };
 
+// 다음 방송 미리 만들기
+let lastInfo = null;
+function pad(n) { return String(n).padStart(2, '0'); }
+async function prepareNext() {
+  $('nextCard').hidden = false;
+  if (!$('nextTime').value) {
+    const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(5, 0, 0, 0);
+    $('nextTime').value = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}T05:00`;
+  }
+  const d = await api('/liveBroadcasts?part=snippet,contentDetails,status&broadcastStatus=completed&broadcastType=all&maxResults=20');
+  const done = (d.items || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId)
+    .sort((a, b) => (b.snippet.actualEndTime || '').localeCompare(a.snippet.actualEndTime || ''));
+  if (!done.length) { $('nextInfo').textContent = '스트림 키가 연결된 지난 방송을 찾지 못했어요.'; $('nextBtn').disabled = true; return; }
+  const last = done[0];
+  const v = (await api('/videos?part=snippet,status&id=' + last.id)).items[0];
+  const st = (await api('/liveStreams?part=snippet,cdn&id=' + last.contentDetails.boundStreamId)).items[0];
+  lastInfo = { last, v, st };
+  if (!$('nextTitle').value) $('nextTitle').value = v ? v.snippet.title : last.snippet.title;
+  $('nextPrivacy').value = (v && v.status.privacyStatus) || last.status.privacyStatus || 'public';
+  const key = st && st.cdn && st.cdn.ingestionInfo ? st.cdn.ingestionInfo.streamName : '';
+  $('nextInfo').textContent = '연결할 스트림 키: ' + (st ? st.snippet.title : '?') + (key ? ' (…' + key.slice(-4) + ')' : '') + '\n지난 방송: ' + last.snippet.title;
+  $('nextBtn').disabled = false;
+}
+$('nextBtn').onclick = async () => {
+  if (!lastInfo) return;
+  const title = $('nextTitle').value.trim().replace(/[<>]/g, '');
+  if (!title) return status('제목이 비어 있습니다.', 'err');
+  let when = new Date($('nextTime').value);
+  if (isNaN(when) || when < new Date()) when = new Date(Date.now() + 5 * 60000);
+  const { last, v, st } = lastInfo;
+  $('nextBtn').disabled = true; status('다음 방송을 만드는 중...');
+  try {
+    const desc = v ? v.snippet.description : (last.snippet.description || '');
+    const b = await api('/liveBroadcasts?part=snippet,status,contentDetails', { method: 'POST', body: JSON.stringify({
+      snippet: { title, description: desc, scheduledStartTime: when.toISOString() },
+      status: { privacyStatus: $('nextPrivacy').value, selfDeclaredMadeForKids: !!(v && v.status.madeForKids) },
+      contentDetails: { enableAutoStart: true, enableAutoStop: true, enableDvr: !!last.contentDetails.enableDvr,
+        latencyPreference: last.contentDetails.latencyPreference || 'normal', monitorStream: { enableMonitorStream: false } }
+    }) });
+    await api('/liveBroadcasts/bind?id=' + b.id + '&part=id,contentDetails&streamId=' + st.id, { method: 'POST' });
+    if (v) {
+      const sn = { title, description: desc, categoryId: v.snippet.categoryId };
+      if (v.snippet.tags) sn.tags = v.snippet.tags;
+      if (v.snippet.defaultLanguage) sn.defaultLanguage = v.snippet.defaultLanguage;
+      await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: b.id, snippet: sn }) }).catch(() => {});
+    }
+    status('✅ 다음 방송을 만들었어요: ' + title + '\n장비가 송출을 시작하면 이 제목으로 자동 시작돼요. 위 목록의 "예정"에서 제목을 더 바꿀 수 있어요.', 'ok');
+    await loadLive();
+  } catch (e) { status('만들기 실패: ' + e.message, 'err'); }
+  finally { $('nextBtn').disabled = false; }
+};
+
 // 프리셋
 function getPresets() { try { return JSON.parse(localStorage.getItem('yt_presets') || '[]'); } catch { return []; } }
 function setPresets(p) { localStorage.setItem('yt_presets', JSON.stringify(p)); renderPresets(); }
@@ -233,7 +301,7 @@ function renderPresets() {
   p.forEach((t, i) => {
     const row = document.createElement('div'); row.className = 'preset';
     const b = document.createElement('button'); b.textContent = t;
-    b.onclick = () => { $('title').value = t; updateCount(); if ($('editCard').hidden) status('먼저 로그인해서 방송을 불러오세요.', 'err'); else $('title').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    b.onclick = () => { $('title').value = t; updateCount(); if (!$('nextCard').hidden) $('nextTitle').value = t; if ($('editCard').hidden) status('먼저 로그인해서 방송을 불러오세요.', 'err'); else $('title').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕';
     del.onclick = () => { if (confirm('이 프리셋을 지울까요?')) setPresets(getPresets().filter((_, j) => j !== i)); };
     row.append(b, del); box.appendChild(row);
