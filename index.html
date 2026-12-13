@@ -98,13 +98,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
-<p class="muted" style="text-align:center">버전 2026-12-13-6</p>
+<p class="muted" style="text-align:center">버전 2026-12-13-7</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-13-6';
+const VERSION = '2026-12-13-7';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -220,7 +220,11 @@ async function select(videoId, el) {
   if (!d.items || !d.items.length) throw new Error('영상을 찾지 못했습니다: ' + videoId);
   current = d.items[0];
   $('editCard').hidden = false;
-  $('title').value = current.snippet.title; updateCount();
+  $('title').value = current.snippet.title;
+  const draft = localStorage.getItem('yt_draft_' + current.id);
+  if (draft && draft !== current.snippet.title) { $('title').value = draft; status('저장하지 않은 제목을 다시 불러왔어요. "제목 저장"을 눌러야 YouTube에 반영돼요.', 'err'); }
+  else localStorage.removeItem('yt_draft_' + current.id);
+  updateCount();
   const th = current.snippet.thumbnails && (current.snippet.thumbnails.medium || current.snippet.thumbnails.default);
   $('thumbPrev').style.display = th ? 'block' : 'none'; if (th) $('thumbPrev').src = th.url + '?t=' + Date.now();
 }
@@ -237,7 +241,7 @@ $('manualBtn').onclick = async () => {
 };
 
 function updateCount() { $('cnt').textContent = [...$('title').value].length; }
-$('title').oninput = updateCount;
+$('title').oninput = () => { updateCount(); if (current) localStorage.setItem('yt_draft_' + current.id, $('title').value); };
 
 $('saveBtn').onclick = async () => {
   if (!current) return;
@@ -253,6 +257,7 @@ $('saveBtn').onclick = async () => {
     if (sn.defaultLanguage) snippet.defaultLanguage = sn.defaultLanguage;
     const r = await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: current.id, snippet }) });
     current = r;
+    localStorage.removeItem('yt_draft_' + current.id);
     status('✅ 제목을 바꿨습니다: ' + r.snippet.title + '\n(시청자 화면에는 반영까지 조금 걸릴 수 있어요)', 'ok');
     document.querySelectorAll('.bc.sel .t').forEach(t => t.textContent = r.snippet.title);
   } catch (e) { status('저장 실패: ' + e.message, 'err'); }
@@ -282,13 +287,15 @@ $('thumbBtn').onclick = async () => {
   $('thumbBtn').disabled = true;
   try {
     const t = await getToken();
+    const typed = $('title').value.trim();
+    if (typed && typed !== current.snippet.title) { status('썸네일 전에 바꾼 제목부터 저장할게요...'); $('thumbBtn').disabled = false; await $('saveBtn').onclick(); $('thumbBtn').disabled = true; }
     status('썸네일 올리는 중...');
     const blob = await toJpeg(f);
     const r = await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + encodeURIComponent(current.id),
       { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg' }, body: blob });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((d.error && d.error.message) || ('HTTP ' + r.status));
-    status('✅ 썸네일을 바꿨어요.', 'ok');
+    status('✅ 썸네일을 바꿨어요. 제목: ' + current.snippet.title, 'ok');
   } catch (e) { status('썸네일 실패: ' + e.message, 'err'); }
   finally { $('thumbBtn').disabled = false; }
 };
