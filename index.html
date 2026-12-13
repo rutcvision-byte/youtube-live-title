@@ -6,11 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>생방송 제목 바꾸기</title>
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
+<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
+<meta name="theme-color" content="#0f0f0f">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root { --bg:#0f0f0f; --card:#1e1e1e; --line:#333; --text:#f1f1f1; --muted:#aaa; --red:#ff3b30; --blue:#3ea6ff; --green:#2ecc71; }
   * { box-sizing:border-box; }
-  body { margin:0; font-size:19px; -webkit-text-size-adjust:100%; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--text); padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  body { max-width:760px; margin:0 auto; font-size:19px; -webkit-text-size-adjust:100%; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--text); padding:calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  @media (min-width: 700px) { body { padding-top:28px; } .chips button { flex:1 1 22%; } #list { display:grid; grid-template-columns:1fr 1fr; gap:10px; } #list .bc { margin-top:0; } }
   h1 { font-size:28px; margin:4px 0 16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
   label { display:block; font-size:18px; font-weight:600; color:var(--muted); margin-bottom:6px; }
@@ -122,13 +125,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
-<p class="muted" style="text-align:center">버전 2026-12-13-15</p>
+<p class="muted" style="text-align:center">버전 2026-12-14-1</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-13-15';
+const VERSION = '2026-12-14-1';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
