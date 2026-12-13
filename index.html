@@ -122,13 +122,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
-<p class="muted" style="text-align:center">버전 2026-12-13-13</p>
+<p class="muted" style="text-align:center">버전 2026-12-13-14</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-13-13';
+const VERSION = '2026-12-13-14';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -416,9 +416,12 @@ async function calLoc(dateStr) {
       const sd = toDay(st), ed = en ? toDay(en) : sd;
       const allDay = !/T/.test(st);
       if (!(sd === day || (sd <= day && (allDay ? day < ed : day <= ed)))) continue;
-      const txt = g('SUMMARY')[1] + ' ' + g('LOCATION')[1] + ' ' + g('DESCRIPTION')[1];
-      if (txt.includes('부산')) hits.부산++;
-      if (txt.includes('서울')) hits.서울++;
+      // 교회 일정에는 주일마다 하루 종일 일정으로 "서울예배" / "부산예배"가 있음
+      const sum = g('SUMMARY')[1];
+      const m = sum.match(/(서울|부산)\s*예배/);
+      if (m && allDay) return m[1];
+      if (sum.includes('부산')) hits.부산++;
+      if (sum.includes('서울')) hits.서울++;
     }
     if (hits.부산 && !hits.서울) return '부산';
     if (hits.서울 && !hits.부산) return '서울';
