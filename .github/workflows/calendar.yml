@@ -1,0 +1,25 @@
+name: Update church calendar
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # 3시간마다
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/calendar.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download public calendar
+        run: |
+          curl -fsSL "https://www.google.com/calendar/ical/infooffice3%40gmail.com/public/basic.ics" -o calendar.ics.new
+          grep -q "BEGIN:VCALENDAR" calendar.ics.new
+          mv calendar.ics.new calendar.ics
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add calendar.ics
+          git diff --cached --quiet || (git commit -m "Update calendar.ics" && git push)
