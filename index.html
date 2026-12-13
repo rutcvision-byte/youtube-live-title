@@ -14,6 +14,7 @@
   h1 { font-size:28px; margin:4px 0 16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
   label { display:block; font-size:18px; font-weight:600; color:var(--muted); margin-bottom:6px; }
+  input, textarea, button, select { font-family:inherit; }
   input, textarea { width:100%; font-size:21px; padding:14px; border-radius:10px; border:1px solid var(--line); background:#121212; color:var(--text); }
   #title, #nextTitle { font-size:24px; line-height:1.35; }
   textarea { min-height:130px; resize:vertical; }
@@ -115,13 +116,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
-<p class="muted" style="text-align:center">버전 2026-12-13-9</p>
+<p class="muted" style="text-align:center">버전 2026-12-13-10</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-13-9';
+const VERSION = '2026-12-13-10';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
