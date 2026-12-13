@@ -70,9 +70,14 @@
   <div class="count"><span id="cnt">0</span>/100</div>
   <button class="save" id="saveBtn">제목 저장</button>
   <button id="addPreset">지금 제목을 프리셋에 추가</button>
+  <label style="margin-top:16px">썸네일 바꾸기</label>
+  <img id="thumbPrev" alt="" style="width:100%;border-radius:8px;display:none;margin-bottom:6px">
+  <input id="thumbFile" type="file" accept="image/*" style="font-size:15px">
+  <button id="thumbBtn">썸네일 저장</button>
 </div>
 
-<div class="card" id="nextCard" hidden>
+<details class="card" id="nextCard" hidden><summary>고급: 다음 방송 새로 만들기 (보통은 필요 없어요)</summary>
+  <p class="muted" style="color:#ffb340">스튜디오 "스트리밍" 탭의 다음 방송이 위 목록에 "시작 전"으로 보이면 이 기능은 쓰지 마세요. 같은 스트림 키에 방송이 둘 걸리면 엉뚱한 쪽으로 송출될 수 있어요.</p>
   <label>다음 방송 미리 만들기 (장비로 바로 방송하는 경우)</label>
   <p class="muted">지난 방송에 쓴 스트림 키에 다음 방송을 미리 연결해 둡니다. 장비가 송출을 시작하면 이 제목으로 자동 시작되고, 송출을 멈추면 자동 종료돼요. 설명·카테고리·공개 설정은 지난 방송에서 그대로 가져옵니다.</p>
   <label for="nextTitle">제목</label>
@@ -85,7 +90,7 @@
   </select>
   <div class="muted" id="nextInfo" style="margin-top:8px"></div>
   <button class="save" id="nextBtn">다음 방송 만들기</button>
-</div>
+</details>
 
 <div class="card">
   <label>프리셋 제목 (누르면 입력칸에 들어갑니다)</label>
@@ -184,16 +189,16 @@ async function loadLive() {
     let when = '';
     if (!live && b.snippet.scheduledStartTime) {
       when = new Date(b.snippet.scheduledStartTime).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' 예정';
-    } else if (!live) when = '대기 중';
-    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : '<span class="live soon">예정</span>') + '<span class="t"></span>' + (when ? '<div class="muted w"></div>' : '');
+    } else if (!live) when = '송출 대기 중';
+    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : '<span class="live soon">시작 전</span>') + '<span class="t"></span>' + '<div class="muted w"></div>';
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
-    if (when) el.querySelector('.w').textContent = when;
+    el.querySelector('.w').textContent = (when ? when + ' · ' : '') + 'youtu.be/' + b.id;
     el.onclick = () => select(b.id, el).catch(e => status(e.message, 'err'));
     list.appendChild(el);
     if (i === 0) select(b.id, el).catch(e => status(e.message, 'err'));
   });
-  status('방송 중 ' + live.length + '개, 예정 ' + upcoming.length + '개를 찾았습니다.' + (live.length ? '' : '\n예정된 방송 제목을 미리 바꿔 둘 수 있어요.'), 'ok');
+  status('방송 중 ' + live.length + '개, 시작 전 ' + upcoming.length + '개를 찾았습니다.' + (live.length ? '' : '\n시작 전 방송의 제목과 썸네일을 미리 바꿔 둘 수 있어요.'), 'ok');
 }
 
 async function select(videoId, el) {
@@ -204,6 +209,8 @@ async function select(videoId, el) {
   current = d.items[0];
   $('editCard').hidden = false;
   $('title').value = current.snippet.title; updateCount();
+  const th = current.snippet.thumbnails && (current.snippet.thumbnails.medium || current.snippet.thumbnails.default);
+  $('thumbPrev').style.display = th ? 'block' : 'none'; if (th) $('thumbPrev').src = th.url + '?t=' + Date.now();
 }
 
 function parseId(s) {
@@ -238,6 +245,40 @@ $('saveBtn').onclick = async () => {
     document.querySelectorAll('.bc.sel .t').forEach(t => t.textContent = r.snippet.title);
   } catch (e) { status('저장 실패: ' + e.message, 'err'); }
   finally { $('saveBtn').disabled = false; }
+};
+
+// 썸네일: 1280x720 JPEG(2MB 이하)로 줄여서 업로드
+function toJpeg(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+      const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1280, 720);
+      const r = Math.min(1280 / img.width, 720 / img.height), w = img.width * r, h = img.height * r;
+      g.drawImage(img, (1280 - w) / 2, (720 - h) / 2, w, h);
+      c.toBlob(b => b ? res(b) : rej(new Error('이미지 변환 실패')), 'image/jpeg', 0.88);
+    };
+    img.onerror = () => rej(new Error('이미지를 읽지 못했어요'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+$('thumbFile').onchange = () => { const f = $('thumbFile').files[0]; if (f) { $('thumbPrev').src = URL.createObjectURL(f); $('thumbPrev').style.display = 'block'; } };
+$('thumbBtn').onclick = async () => {
+  const f = $('thumbFile').files[0];
+  if (!current) return status('먼저 방송을 고르세요.', 'err');
+  if (!f) return status('먼저 사진을 고르세요.', 'err');
+  $('thumbBtn').disabled = true;
+  try {
+    const t = await getToken();
+    status('썸네일 올리는 중...');
+    const blob = await toJpeg(f);
+    const r = await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + encodeURIComponent(current.id),
+      { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg' }, body: blob });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((d.error && d.error.message) || ('HTTP ' + r.status));
+    status('✅ 썸네일을 바꿨어요.', 'ok');
+  } catch (e) { status('썸네일 실패: ' + e.message, 'err'); }
+  finally { $('thumbBtn').disabled = false; }
 };
 
 // 다음 방송 미리 만들기
