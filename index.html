@@ -77,6 +77,11 @@
   <label style="margin-top:14px">② 예배 (누르면 제목이 완성돼요)</label>
   <p class="muted" id="svcHint">먼저 날짜를 고르세요.</p>
   <div class="chips" id="svcChips"></div>
+  <div id="locBox" hidden>
+    <label style="margin-top:14px">③ 장소</label>
+    <div class="chips" id="locChips"></div>
+    <p class="muted" id="locInfo"></p>
+  </div>
   <label for="title" style="margin-top:16px">새 제목</label>
   <textarea id="title" maxlength="100"></textarea>
   <div class="count"><span id="cnt">0</span>/100</div>
@@ -110,13 +115,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
-<p class="muted" style="text-align:center">버전 2026-12-13-11</p>
+<p class="muted" style="text-align:center">버전 2026-12-13-12</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-13-11';
+const VERSION = '2026-12-13-12';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -372,12 +377,60 @@ function ymd(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 function parseYmd(v) { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); }
 function svcFor(d) {
   const w = d.getDay();
-  if (w === 0) return ['주일 새벽기도'];          // 주일 1부·2부 형식은 따로 추가 예정
+  if (w === 0) return ['주일 새벽기도', '구역공과', '주일 1부', '주일 2부'];
   if (w === 3) return ['새벽기도', '수요예배'];
   if (w === 5) return ['새벽기도', '금요기도회'];
   return ['새벽기도'];
 }
-function setDay(d) { $('bDate').value = ymd(d); bSvc = ''; renderDays(); renderSvc(); }
+const MAIN_SVC = ['구역공과', '주일 1부', '주일 2부'];
+let bLoc = localStorage.getItem('yt_loc') || '서울', locAuto = '';
+// 교회 일정(calendar.ics, 같은 사이트)에서 그 주일이 서울/부산인지 찾기
+let calText = null;
+async function calLoc(dateStr) {
+  try {
+    if (calText === null) { const r = await fetch('calendar.ics?t=' + Date.now(), { cache: 'no-store' }); calText = r.ok ? await r.text() : ''; }
+    if (!calText) return '';
+    const day = dateStr.replace(/-/g, '');
+    const s = calText.replace(/\r\n[ \t]/g, '').replace(/\r/g, '');
+    const hits = { 서울: 0, 부산: 0 };
+    for (const e of s.split('BEGIN:VEVENT').slice(1)) {
+      const g = k => { const m = e.match(new RegExp('\\n' + k + '([^:\\n]*):(.*)')); return m ? [m[1], m[2].trim()] : ['', '']; };
+      let [p1, st] = g('DTSTART'), [, en] = g('DTEND');
+      const toDay = v => { if (/T\d{6}Z$/.test(v)) { const d = new Date(Date.UTC(+v.slice(0,4), +v.slice(4,6)-1, +v.slice(6,8), +v.slice(9,11)+9, +v.slice(11,13))); return d.toISOString().slice(0,10).replace(/-/g,''); } return v.slice(0, 8); };
+      const sd = toDay(st), ed = en ? toDay(en) : sd;
+      const allDay = !/T/.test(st);
+      if (!(sd === day || (sd <= day && (allDay ? day < ed : day <= ed)))) continue;
+      const txt = g('SUMMARY')[1] + ' ' + g('LOCATION')[1] + ' ' + g('DESCRIPTION')[1];
+      if (txt.includes('부산')) hits.부산++;
+      if (txt.includes('서울')) hits.서울++;
+    }
+    if (hits.부산 && !hits.서울) return '부산';
+    if (hits.서울 && !hits.부산) return '서울';
+    return '';
+  } catch { return ''; }
+}
+function renderLoc() {
+  const show = !!$('bDate').value && parseYmd($('bDate').value).getDay() === 0;
+  $('locBox').hidden = !show; if (!show) return;
+  const box = $('locChips'); box.innerHTML = '';
+  ['서울', '부산'].forEach(name => {
+    const b = document.createElement('button'); b.textContent = name;
+    if (name === bLoc) b.className = 'on';
+    b.onclick = () => { bLoc = name; localStorage.setItem('yt_loc', name); renderLoc(); buildTitle(); };
+    box.appendChild(b);
+  });
+  $('locInfo').textContent = locAuto ? `교회 일정에서 ${locAuto}(으)로 확인했어요.` : '교회 일정에서 확인하지 못해 직접 골라 주세요.';
+}
+async function autoLoc() {
+  locAuto = '';
+  if ($('bDate').value && parseYmd($('bDate').value).getDay() === 0) {
+    const v = $('bDate').value, l = await calLoc(v);
+    if (v !== $('bDate').value) return;
+    if (l) { bLoc = l; locAuto = l; }
+  }
+  renderLoc(); buildTitle();
+}
+function setDay(d) { $('bDate').value = ymd(d); bSvc = ''; renderDays(); renderSvc(); autoLoc(); }
 function renderDays() {
   const box = $('dayChips'); box.innerHTML = '';
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -404,11 +457,15 @@ function renderSvc() {
 function buildTitle() {
   if (!bSvc || !$('bDate').value) return;
   const d = parseYmd($('bDate').value);
-  const t = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${WD[d.getDay()]}) ${bSvc}`;
+  const date = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+  let t;
+  if (MAIN_SVC.includes(bSvc)) t = `[4K LIVE] ${date} 임마누엘교회(${bLoc}) - ${bSvc}`;
+  else if (bSvc === '수요예배' || bSvc === '금요기도회') t = `${date} ${bSvc}`;
+  else t = `${date} (${WD[d.getDay()]}) ${bSvc}`;
   $('title').value = t; $('title').oninput();
   if (!$('nextCard').hidden) $('nextTitle').value = t;
 }
-$('bDate').onchange = () => { bSvc = ''; renderDays(); renderSvc(); };
+$('bDate').onchange = () => { bSvc = ''; renderDays(); renderSvc(); autoLoc(); };
 renderDays(); renderSvc();
 
 // 프리셋
