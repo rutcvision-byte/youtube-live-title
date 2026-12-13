@@ -21,6 +21,7 @@
   button.save { background:var(--red); color:#fff; font-weight:700; }
   button:disabled { opacity:.5; }
   .row { display:flex; gap:8px; } .row button { flex:1; }
+  .live.soon { background:#555; }
   .live { display:inline-block; background:var(--red); color:#fff; font-size:12px; font-weight:700; padding:2px 8px; border-radius:6px; margin-right:6px; }
   .bc { padding:10px; border:1px solid var(--line); border-radius:10px; margin-top:8px; }
   .bc.sel { border-color:var(--blue); }
@@ -48,13 +49,13 @@
 <div class="card">
   <div class="row">
     <button class="primary" id="loginBtn">Google 로그인</button>
-    <button id="refreshBtn" disabled>방송 새로고침</button>
+    <button id="refreshBtn" disabled>새로고침</button>
   </div>
   <div id="status"></div>
 </div>
 
 <div class="card" id="listCard" hidden>
-  <label>진행 중인 방송</label>
+  <label>방송 중 / 예정된 방송</label>
   <div id="list"></div>
   <details style="margin-top:10px">
     <summary>방송이 안 보이면: 영상 주소로 직접 불러오기</summary>
@@ -137,26 +138,35 @@ $('loginBtn').onclick = async () => {
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
 async function loadLive() {
-  status('진행 중인 방송을 찾는 중...');
-  const d = await api('/liveBroadcasts?part=snippet,status&broadcastStatus=active&broadcastType=all&maxResults=10');
-  const items = d.items || [];
+  status('방송을 찾는 중...');
+  const q = s => api('/liveBroadcasts?part=snippet,status&broadcastStatus=' + s + '&broadcastType=all&maxResults=10');
+  const [a, u] = await Promise.all([q('active'), q('upcoming')]);
+  const live = (a.items || []).map(b => ({ b, live: true }));
+  const upcoming = (u.items || []).map(b => ({ b, live: false }))
+    .sort((x, y) => (x.b.snippet.scheduledStartTime || '9').localeCompare(y.b.snippet.scheduledStartTime || '9'));
+  const items = live.concat(upcoming);
   $('listCard').hidden = false;
   const list = $('list'); list.innerHTML = '';
   if (!items.length) {
-    status('지금 진행 중인 방송이 없습니다. 방송 중인데 안 보이면 아래에서 영상 주소로 불러오세요.', 'err');
+    status('진행 중이거나 예정된 방송이 없습니다. 안 보이면 아래에서 영상 주소로 불러오세요.', 'err');
     $('editCard').hidden = true; return;
   }
-  items.forEach((b, i) => {
+  items.forEach(({ b, live }, i) => {
     const el = document.createElement('div'); el.className = 'bc';
     const th = b.snippet.thumbnails && (b.snippet.thumbnails.medium || b.snippet.thumbnails.default);
-    el.innerHTML = (th ? '<img alt="">' : '') + '<span class="live">LIVE</span><span class="t"></span>';
+    let when = '';
+    if (!live && b.snippet.scheduledStartTime) {
+      when = new Date(b.snippet.scheduledStartTime).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' 예정';
+    } else if (!live) when = '대기 중';
+    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : '<span class="live soon">예정</span>') + '<span class="t"></span>' + (when ? '<div class="muted w"></div>' : '');
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
-    el.onclick = () => select(b.id, el);
+    if (when) el.querySelector('.w').textContent = when;
+    el.onclick = () => select(b.id, el).catch(e => status(e.message, 'err'));
     list.appendChild(el);
-    if (i === 0) select(b.id, el);
+    if (i === 0) select(b.id, el).catch(e => status(e.message, 'err'));
   });
-  status(items.length + '개 방송을 찾았습니다.', 'ok');
+  status('방송 중 ' + live.length + '개, 예정 ' + upcoming.length + '개를 찾았습니다.' + (live.length ? '' : '\n예정된 방송 제목을 미리 바꿔 둘 수 있어요.'), 'ok');
 }
 
 async function select(videoId, el) {
