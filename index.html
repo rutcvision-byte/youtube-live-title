@@ -171,11 +171,16 @@ $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 async function loadLive() {
   prepareNext().catch(e => { $('nextInfo').textContent = '지난 방송 정보를 못 불러왔어요: ' + e.message; });
   status('방송을 찾는 중...');
-  const q = s => api('/liveBroadcasts?part=snippet,status&broadcastStatus=' + s + '&broadcastType=all&maxResults=10');
-  const [a, u] = await Promise.all([q('active'), q('upcoming')]);
+  const q = s => api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=' + (s === 'completed' ? 20 : 10));
+  const [a, u, c] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({}))]);
+  // 평소 쓰는 스트림 키 = 가장 최근에 끝난 방송에 연결된 키
+  const lastDone = (c.items || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId)
+    .sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || ''))[0];
+  const mainKey = lastDone && lastDone.contentDetails.boundStreamId;
   const live = (a.items || []).map(b => ({ b, live: true }));
-  const upcoming = (u.items || []).map(b => ({ b, live: false }))
-    .sort((x, y) => (x.b.snippet.scheduledStartTime || '9').localeCompare(y.b.snippet.scheduledStartTime || '9'));
+  const rank = b => (mainKey && b.contentDetails && b.contentDetails.boundStreamId === mainKey ? 0 : 2) + (b.status.lifeCycleStatus === 'ready' ? 0 : 1);
+  const upcoming = (u.items || []).map(b => ({ b, live: false, main: !!mainKey && b.contentDetails && b.contentDetails.boundStreamId === mainKey }))
+    .sort((x, y) => rank(x.b) - rank(y.b) || (x.b.snippet.scheduledStartTime || '9').localeCompare(y.b.snippet.scheduledStartTime || '9'));
   const items = live.concat(upcoming);
   $('listCard').hidden = false;
   const list = $('list'); list.innerHTML = '';
@@ -183,14 +188,14 @@ async function loadLive() {
     status('진행 중이거나 예정된 방송이 없습니다. 안 보이면 아래에서 영상 주소로 불러오세요.', 'err');
     $('editCard').hidden = true; return;
   }
-  items.forEach(({ b, live }, i) => {
+  items.forEach(({ b, live, main }, i) => {
     const el = document.createElement('div'); el.className = 'bc';
     const th = b.snippet.thumbnails && (b.snippet.thumbnails.medium || b.snippet.thumbnails.default);
     let when = '';
     if (!live && b.snippet.scheduledStartTime) {
       when = new Date(b.snippet.scheduledStartTime).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' 예정';
     } else if (!live) when = '송출 대기 중';
-    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : '<span class="live soon">시작 전</span>') + '<span class="t"></span>' + '<div class="muted w"></div>';
+    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : (main ? '<span class="live soon" style="background:#1a73e8">다음 방송 · 평소 키</span>' : '<span class="live soon">시작 전</span>')) + '<span class="t"></span>' + '<div class="muted w"></div>';
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
     el.querySelector('.w').textContent = (when ? when + ' · ' : '') + 'youtu.be/' + b.id;
