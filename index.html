@@ -98,11 +98,18 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
+<p class="muted" style="text-align:center">버전 2026-12-13-6</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
+const VERSION = '2026-12-13-6';
+// 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
+fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
+  v = v.trim();
+  if (v && v !== VERSION && sessionStorage.getItem('yt_reloaded') !== v) { sessionStorage.setItem('yt_reloaded', v); location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
+}).catch(() => {});
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
 const API = 'https://www.googleapis.com/youtube/v3';
 const $ = id => document.getElementById(id);
