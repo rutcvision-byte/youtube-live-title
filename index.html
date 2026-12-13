@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>생방송 제목 바꾸기</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root { --bg:#0f0f0f; --card:#1e1e1e; --line:#333; --text:#f1f1f1; --muted:#aaa; --red:#ff3b30; --blue:#3ea6ff; --green:#2ecc71; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--text); padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  h1 { font-size:20px; margin:4px 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  input, textarea { width:100%; font-size:17px; padding:12px; border-radius:10px; border:1px solid var(--line); background:#121212; color:var(--text); }
+  textarea { min-height:90px; resize:vertical; }
+  button { font-size:17px; padding:13px 14px; border-radius:10px; border:0; background:#333; color:var(--text); width:100%; margin-top:10px; }
+  button.primary { background:var(--blue); color:#000; font-weight:600; }
+  button.save { background:var(--red); color:#fff; font-weight:700; }
+  button:disabled { opacity:.5; }
+  .row { display:flex; gap:8px; } .row button { flex:1; }
+  .live { display:inline-block; background:var(--red); color:#fff; font-size:12px; font-weight:700; padding:2px 8px; border-radius:6px; margin-right:6px; }
+  .bc { padding:10px; border:1px solid var(--line); border-radius:10px; margin-top:8px; }
+  .bc.sel { border-color:var(--blue); }
+  .bc img { width:100%; border-radius:8px; margin-bottom:6px; }
+  .muted { color:var(--muted); font-size:13px; }
+  #status { min-height:20px; font-size:14px; margin-top:8px; white-space:pre-wrap; }
+  .ok { color:var(--green); } .err { color:var(--red); }
+  .preset { display:flex; gap:6px; align-items:stretch; margin-top:8px; }
+  .preset button { margin:0; text-align:left; }
+  .preset .del { width:52px; flex:none; text-align:center; background:#2a2a2a; }
+  .count { text-align:right; font-size:12px; color:var(--muted); }
+  details summary { cursor:pointer; color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<h1>🔴 생방송 제목 바꾸기</h1>
+
+<div class="card" id="setupCard">
+  <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
+  <input id="clientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocapitalize="off">
+  <button class="primary" id="saveClient">저장</button>
+  <p class="muted">이 페이지 주소(<span id="origin"></span>)를 Google Cloud의 "승인된 JavaScript 원본"에 넣어야 로그인이 됩니다.</p>
+</div>
+
+<div class="card">
+  <div class="row">
+    <button class="primary" id="loginBtn">Google 로그인</button>
+    <button id="refreshBtn" disabled>방송 새로고침</button>
+  </div>
+  <div id="status"></div>
+</div>
+
+<div class="card" id="listCard" hidden>
+  <label>진행 중인 방송</label>
+  <div id="list"></div>
+  <details style="margin-top:10px">
+    <summary>방송이 안 보이면: 영상 주소로 직접 불러오기</summary>
+    <input id="manualId" placeholder="youtube.com/live/... 또는 영상 ID" autocapitalize="off" style="margin-top:8px">
+    <button id="manualBtn">불러오기</button>
+  </details>
+</div>
+
+<div class="card" id="editCard" hidden>
+  <label for="title">새 제목</label>
+  <textarea id="title" maxlength="100"></textarea>
+  <div class="count"><span id="cnt">0</span>/100</div>
+  <button class="save" id="saveBtn">제목 저장</button>
+  <button id="addPreset">지금 제목을 프리셋에 추가</button>
+</div>
+
+<div class="card">
+  <label>프리셋 제목 (누르면 입력칸에 들어갑니다)</label>
+  <div id="presets"></div>
+  <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
+</div>
+
+<details style="margin-top:6px"><summary>설정 초기화</summary>
+  <button id="resetClient">클라이언트 ID 지우기</button>
+</details>
+
+<script>
+const SCOPE = 'https://www.googleapis.com/auth/youtube';
+const API = 'https://www.googleapis.com/youtube/v3';
+const $ = id => document.getElementById(id);
+let token = null, tokenExp = 0, tokenClient = null, current = null;
+
+$('origin').textContent = location.origin;
+$('clientId').value = localStorage.getItem('yt_client_id') || '';
+if ($('clientId').value) $('setupCard').hidden = true;
+
+function status(msg, cls) { const s = $('status'); s.textContent = msg; s.className = cls || ''; }
+
+$('saveClient').onclick = () => {
+  const v = $('clientId').value.trim();
+  if (!v.endsWith('.apps.googleusercontent.com')) return status('클라이언트 ID 형식이 아닙니다.', 'err');
+  localStorage.setItem('yt_client_id', v); tokenClient = null;
+  $('setupCard').hidden = true; status('저장했습니다. 이제 로그인하세요.', 'ok');
+};
+$('resetClient').onclick = () => { localStorage.removeItem('yt_client_id'); location.reload(); };
+
+function getToken() {
+  return new Promise((resolve, reject) => {
+    if (token && Date.now() < tokenExp - 60000) return resolve(token);
+    const cid = localStorage.getItem('yt_client_id');
+    if (!cid) { $('setupCard').hidden = false; return reject(new Error('먼저 클라이언트 ID를 저장하세요.')); }
+    if (!window.google?.accounts?.oauth2) return reject(new Error('Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 누르세요.'));
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: cid, scope: SCOPE,
+      callback: r => {
+        if (r.error) return reject(new Error(r.error_description || r.error));
+        token = r.access_token; tokenExp = Date.now() + r.expires_in * 1000; resolve(token);
+      },
+      error_callback: e => reject(new Error(e.type === 'popup_closed' ? '로그인 창이 닫혔습니다.' : (e.message || e.type)))
+    });
+    tokenClient.requestAccessToken({ prompt: token ? '' : 'consent' });
+  });
+}
+
+async function api(path, opts = {}) {
+  const t = await getToken();
+  const res = await fetch(API + path, { ...opts, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) token = null;
+    throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+  }
+  return data;
+}
+
+$('loginBtn').onclick = async () => {
+  try { await getToken(); $('loginBtn').textContent = '로그인됨 ✓'; $('refreshBtn').disabled = false; await loadLive(); }
+  catch (e) { status(e.message, 'err'); }
+};
+$('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
+
+async function loadLive() {
+  status('진행 중인 방송을 찾는 중...');
+  const d = await api('/liveBroadcasts?part=snippet,status&broadcastStatus=active&broadcastType=all&maxResults=10');
+  const items = d.items || [];
+  $('listCard').hidden = false;
+  const list = $('list'); list.innerHTML = '';
+  if (!items.length) {
+    status('지금 진행 중인 방송이 없습니다. 방송 중인데 안 보이면 아래에서 영상 주소로 불러오세요.', 'err');
+    $('editCard').hidden = true; return;
+  }
+  items.forEach((b, i) => {
+    const el = document.createElement('div'); el.className = 'bc';
+    const th = b.snippet.thumbnails && (b.snippet.thumbnails.medium || b.snippet.thumbnails.default);
+    el.innerHTML = (th ? '<img alt="">' : '') + '<span class="live">LIVE</span><span class="t"></span>';
+    if (th) el.querySelector('img').src = th.url;
+    el.querySelector('.t').textContent = b.snippet.title;
+    el.onclick = () => select(b.id, el);
+    list.appendChild(el);
+    if (i === 0) select(b.id, el);
+  });
+  status(items.length + '개 방송을 찾았습니다.', 'ok');
+}
+
+async function select(videoId, el) {
+  document.querySelectorAll('.bc').forEach(x => x.classList.remove('sel'));
+  if (el) el.classList.add('sel');
+  const d = await api('/videos?part=snippet&id=' + encodeURIComponent(videoId));
+  if (!d.items || !d.items.length) throw new Error('영상을 찾지 못했습니다: ' + videoId);
+  current = d.items[0];
+  $('editCard').hidden = false;
+  $('title').value = current.snippet.title; updateCount();
+}
+
+function parseId(s) {
+  s = s.trim();
+  const m = s.match(/(?:v=|\/live\/|youtu\.be\/|\/video\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(s) ? s : null);
+}
+$('manualBtn').onclick = async () => {
+  const id = parseId($('manualId').value);
+  if (!id) return status('영상 주소나 ID를 확인하세요.', 'err');
+  try { await select(id, null); status('불러왔습니다.', 'ok'); } catch (e) { status(e.message, 'err'); }
+};
+
+function updateCount() { $('cnt').textContent = [...$('title').value].length; }
+$('title').oninput = updateCount;
+
+$('saveBtn').onclick = async () => {
+  if (!current) return;
+  const title = $('title').value.trim().replace(/[<>]/g, '');
+  if (!title) return status('제목이 비어 있습니다.', 'err');
+  $('saveBtn').disabled = true; status('저장 중...');
+  try {
+    // 최신 정보를 다시 받아서 설명/태그/카테고리를 그대로 유지
+    const fresh = (await api('/videos?part=snippet&id=' + current.id)).items[0];
+    const sn = fresh.snippet;
+    const snippet = { title, categoryId: sn.categoryId, description: sn.description || '' };
+    if (sn.tags) snippet.tags = sn.tags;
+    if (sn.defaultLanguage) snippet.defaultLanguage = sn.defaultLanguage;
+    const r = await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: current.id, snippet }) });
+    current = r;
+    status('✅ 제목을 바꿨습니다: ' + r.snippet.title + '\n(시청자 화면에는 반영까지 조금 걸릴 수 있어요)', 'ok');
+    document.querySelectorAll('.bc.sel .t').forEach(t => t.textContent = r.snippet.title);
+  } catch (e) { status('저장 실패: ' + e.message, 'err'); }
+  finally { $('saveBtn').disabled = false; }
+};
+
+// 프리셋
+function getPresets() { try { return JSON.parse(localStorage.getItem('yt_presets') || '[]'); } catch { return []; } }
+function setPresets(p) { localStorage.setItem('yt_presets', JSON.stringify(p)); renderPresets(); }
+function renderPresets() {
+  const p = getPresets(), box = $('presets'); box.innerHTML = '';
+  $('noPreset').hidden = p.length > 0;
+  p.forEach((t, i) => {
+    const row = document.createElement('div'); row.className = 'preset';
+    const b = document.createElement('button'); b.textContent = t;
+    b.onclick = () => { $('title').value = t; updateCount(); if ($('editCard').hidden) status('먼저 로그인해서 방송을 불러오세요.', 'err'); else $('title').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕';
+    del.onclick = () => { if (confirm('이 프리셋을 지울까요?')) setPresets(getPresets().filter((_, j) => j !== i)); };
+    row.append(b, del); box.appendChild(row);
+  });
+}
+$('addPreset').onclick = () => {
+  const t = $('title').value.trim(); if (!t) return;
+  const p = getPresets(); if (!p.includes(t)) { p.push(t); setPresets(p); status('프리셋에 추가했습니다.', 'ok'); }
+};
+renderPresets();
+</script>
+</body>
+</html>
