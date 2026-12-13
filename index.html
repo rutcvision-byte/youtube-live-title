@@ -34,6 +34,9 @@
   .preset { display:flex; gap:6px; align-items:stretch; margin-top:8px; }
   .preset button { margin:0; text-align:left; }
   .preset .del { width:52px; flex:none; text-align:center; background:#2a2a2a; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chips button { width:auto; flex:1 1 30%; margin:0; padding:16px 10px; background:#2a2a2a; }
+  .chips button.on { background:var(--blue); color:#000; }
   .count { text-align:right; font-size:15px; color:var(--muted); }
   details summary { cursor:pointer; color:var(--muted); font-size:17px; padding:6px 0; }
 </style>
@@ -67,7 +70,19 @@
 </div>
 
 <div class="card" id="editCard" hidden>
-  <label for="title">새 제목</label>
+  <label>① 날짜</label>
+  <div class="chips" id="dayChips"></div>
+  <input id="bDate" type="date" style="margin-top:8px">
+  <label style="margin-top:14px">② 예배 (누르면 제목이 완성돼요)</label>
+  <div class="chips" id="svcChips"></div>
+  <details style="margin-top:8px"><summary>예배 목록·제목 형식 바꾸기</summary>
+    <label style="margin-top:8px">예배 목록 (한 줄에 하나)</label>
+    <textarea id="svcList" style="min-height:160px"></textarea>
+    <label style="margin-top:8px">제목 형식 ({날짜} {요일} {예배} 자리에 채워져요)</label>
+    <input id="tpl" autocapitalize="off">
+    <button id="svcSave">저장</button>
+  </details>
+  <label for="title" style="margin-top:16px">새 제목</label>
   <textarea id="title" maxlength="100"></textarea>
   <div class="count"><span id="cnt">0</span>/100</div>
   <button class="save" id="saveBtn">제목 저장</button>
@@ -100,13 +115,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
-<p class="muted" style="text-align:center">버전 2026-12-13-8</p>
+<p class="muted" style="text-align:center">버전 2026-12-13-9</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-13-8';
+const VERSION = '2026-12-13-9';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -353,6 +368,57 @@ $('nextBtn').onclick = async () => {
   } catch (e) { status('만들기 실패: ' + e.message, 'err'); }
   finally { $('nextBtn').disabled = false; }
 };
+
+// 제목 만들기: 날짜 + 요일 + 예배
+const DEF_TPL = '[4K LIVE] {날짜}({요일}) 임마누엘교회(서울) - {예배}';
+const DEF_SVC = ['새벽기도', '주일 1부', '주일 2부', '주일 3부', '수요예배', '금요기도회'];
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+let bSvc = localStorage.getItem('yt_last_svc') || '';
+function getSvc() { try { return JSON.parse(localStorage.getItem('yt_svc')) || DEF_SVC; } catch { return DEF_SVC; } }
+function getTpl() { return localStorage.getItem('yt_tpl') || DEF_TPL; }
+function ymd(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function parseYmd(v) { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); }
+function setDay(d) { $('bDate').value = ymd(d); renderDays(); buildTitle(); }
+function renderDays() {
+  const box = $('dayChips'); box.innerHTML = '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  ['오늘', '내일', '모레'].forEach((name, i) => {
+    const d = new Date(today); d.setDate(d.getDate() + i);
+    const b = document.createElement('button');
+    b.textContent = `${name} ${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+    if ($('bDate').value === ymd(d)) b.className = 'on';
+    b.onclick = () => setDay(d);
+    box.appendChild(b);
+  });
+}
+function renderSvc() {
+  const box = $('svcChips'); box.innerHTML = '';
+  getSvc().forEach(name => {
+    const b = document.createElement('button'); b.textContent = name;
+    if (name === bSvc) b.className = 'on';
+    b.onclick = () => { bSvc = name; localStorage.setItem('yt_last_svc', name); renderSvc(); buildTitle(true); };
+    box.appendChild(b);
+  });
+}
+function buildTitle(force) {
+  if (!bSvc || !$('bDate').value) return;
+  if (!force && !document.querySelector('#svcChips .on')) return;
+  const d = parseYmd($('bDate').value);
+  const t = getTpl().replace('{날짜}', `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}.`)
+    .replace('{요일}', WD[d.getDay()]).replace('{예배}', bSvc);
+  $('title').value = t; $('title').oninput();
+  if (!$('nextCard').hidden) $('nextTitle').value = t;
+}
+$('bDate').onchange = () => { renderDays(); buildTitle(); };
+$('svcList').value = getSvc().join('\n'); $('tpl').value = getTpl();
+$('svcSave').onclick = () => {
+  const list = $('svcList').value.split('\n').map(x => x.trim()).filter(Boolean);
+  localStorage.setItem('yt_svc', JSON.stringify(list.length ? list : DEF_SVC));
+  localStorage.setItem('yt_tpl', $('tpl').value.trim() || DEF_TPL);
+  renderSvc(); buildTitle(); status('저장했어요.', 'ok');
+};
+{ const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + 1); $('bDate').value = ymd(t); }
+renderDays(); renderSvc();
 
 // 프리셋
 function getPresets() { try { return JSON.parse(localStorage.getItem('yt_presets') || '[]'); } catch { return []; } }
