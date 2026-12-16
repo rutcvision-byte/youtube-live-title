@@ -224,6 +224,9 @@ def prepare_next(done):
     if not start:
         return log('  캘린더에 다음 일정이 없음')
     sk = start.astimezone(KST)
+    nk = NOW.astimezone(KST)
+    if sk.weekday() == 6 and nk.weekday() == 4 and (nk.hour, nk.minute) < (22, 25):
+        return log('  주일 새벽기도는 금요일 22:30에 준비함')
     svc = service_for(sk)
     if not svc:
         return log('  예배를 알 수 없는 일정:', sk)
