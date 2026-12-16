@@ -222,7 +222,8 @@ def prepare_next(done):
     if up:
         b = min(up, key=lambda x: x['snippet'].get('scheduledStartTime', ''))
         if date_str(sk) in b['snippet']['title']:  # 이미 그 날짜 제목이면 (직접 바꾼 제목 포함) 그대로 둠
-            return log('  다음 방송 이미 준비됨:', b['snippet']['title'])
+            log('  다음 방송 이미 준비됨:', b['snippet']['title'])
+            return write_file('next.txt', f'{b["snippet"]["title"]}\nhttps://youtube.com/live/{b["id"]}\n')
         log('  예정 방송 제목 바꾸기:', b['snippet']['title'], '→', title)
         v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
         sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
@@ -260,6 +261,8 @@ def prepare_next(done):
         set_thumb(vid, jpg)
     else:
         log('  썸네일을 찾지 못함 (thumbs/ 폴더에 넣으면 그걸 씀)')
+    if not DRY:  # 맥 알림용: 다음 방송 제목과 링크
+        write_file('next.txt', f'{title}\nhttps://youtube.com/live/{vid}\n' + ('' if jpg else '(썸네일 없음)\n'))
 
 
 # ---------- 4. 조찬당회 ----------
@@ -297,6 +300,14 @@ def sunday_loc(day):
     if hits['서울'] and not hits['부산']:
         return '서울'
     return ''
+
+
+def write_file(name, text):
+    p = os.path.join(ROOT, name)
+    old = open(p, encoding='utf-8').read() if os.path.exists(p) else None
+    if old != text:
+        log(f'  {name} 갱신:', text.replace('\n', ' / '))
+        open(p, 'w', encoding='utf-8').write(text)
 
 
 def write_link(text):

@@ -34,15 +34,17 @@ GitHub Actions가 매시간 `scripts/automate.py`를 실행해요. 맥과 아이
 Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
 아무것도 바꾸지 않고 "할 일"만 기록에 보여줘요. 괜찮으면 그 뒤로는 매시간 자동으로 돌아요.
 
-## 5. 맥에서 토요일 밤 10시 조찬당회 링크를 iMessage로
-맥 '메시지' 앱이 아이메시지에 로그인돼 있어야 해요. 터미널을 열고 한 줄 실행 (주소는 내 전화번호나 Apple 계정 이메일):
+## 5. 맥 '미리 알림'으로 알림 받기 (iCloud로 아이폰에서도 울림)
+터미널에서 한 줄 실행:
 
-    curl -fsSL https://rutcvision-byte.github.io/youtube-live-title/mac/install.sh | bash -s -- "+821012345678"
+    curl -fsSL https://rutcvision-byte.github.io/youtube-live-title/mac/install.sh | bash
 
-- "메시지를 제어하려고 합니다" 창이 뜨면 **허용** → 시험 메시지가 오면 끝
-- 매주 토요일 22:00(못 보냈으면 23:30에 다시)에 `jochan.txt`를 읽어서, 내일이 부산 주일이고 예약이 있을 때만 보내요. 같은 주에 두 번 보내지 않아요.
-- 그 시각에 맥이 켜져 있어야 해요. 잠자기 상태였다면 깨어날 때 보내요. 꺼져 있으면 못 보내요.
-- 주소는 맥의 `~/Library/Application Support/JochanNotify/.notify_to`에만 저장돼요. 기록은 같은 폴더의 `log.txt`.
+- "미리 알림을 제어하려고 합니다" 창이 뜨면 **허용** → 1분 뒤 시험 알림이 울리면 끝
+- 매시 정각에 확인해서
+  - 다음 방송 제목/썸네일 설정이 끝났으면 "✅ 다음 방송 설정됨" 알림 (`next.txt`)
+  - 토요일 22시 이후, 내일이 부산 주일이고 예약이 있으면 "📌 조찬당회 링크" 알림, 메모에 링크 (`jochan.txt`, 주마다 한 번)
+- 맥이 켜져 있어야 해요. 잠자기였다면 깨어날 때 확인하고, 꺼져 있으면 못 보내요.
+- 기록: `~/Library/Application Support/JochanNotify/log.txt`
 - 지우기: `launchctl bootout gui/$(id -u)/com.immanuel.jochan-notify; rm ~/Library/LaunchAgents/com.immanuel.jochan-notify.plist`
 
 ## 썸네일
