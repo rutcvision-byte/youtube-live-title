@@ -27,7 +27,16 @@ if [ -n "$NEXT" ] && [ "$NEXT" != "$(cat "$DIR/last_next" 2>/dev/null)" ]; then
   T=$(echo "$NEXT" | head -n1)
   if echo "$NEXT" | grep -q "썸네일 없음"; then MSG="⚠️ $T 라이브 스트리밍 제목 설정 완료, 썸네일 확인 필요"
   else MSG="✅ $T 라이브 스트리밍 제목과 썸네일 설정 완료"; fi
-  remind "$MSG" "$(echo "$NEXT" | grep youtube.com)" && printf '%s' "$NEXT" > "$DIR/last_next" && echo "next notified"
+  remind "$MSG" "" && printf '%s' "$NEXT" > "$DIR/last_next" && echo "next notified"
+fi
+
+# 1-2) 밤 11시 이후에도 내일 방송 설정이 안 돼 있으면 경고 (하루 한 번)
+if [ "$(date +%H)" -ge 23 ]; then
+  TMR="$(date -v+1d +%Y). $((10#$(date -v+1d +%m))). $((10#$(date -v+1d +%d)))."
+  WMARK="$DIR/warn_$(date -v+1d +%Y%m%d)"
+  if [ ! -f "$WMARK" ] && ! echo "$NEXT" | head -n1 | grep -qF "$TMR"; then
+    remind "⚠️ $TMR 새벽 라이브 스트리밍 설정 안 됨" "유튜브 스튜디오에서 내일 방송 제목과 썸네일을 확인해 주세요." && touch "$WMARK" && echo "not-ready warned"
+  fi
 fi
 
 # 2) 토요일 22시 이후 조찬당회 링크
