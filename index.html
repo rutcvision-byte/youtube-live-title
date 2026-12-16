@@ -173,7 +173,7 @@ function getToken() {
       },
       error_callback: e => reject(new Error(e.type === 'popup_closed' ? '로그인 창이 닫혔습니다.' : (e.message || e.type)))
     });
-    tokenClient.requestAccessToken({ prompt: localStorage.getItem('yt_consented') ? '' : 'consent' });
+    tokenClient.requestAccessToken({ prompt: localStorage.getItem('yt_consented') ? 'select_account' : 'consent select_account' });
   });
 }
 
@@ -197,7 +197,7 @@ if (token && Date.now() < tokenExp - 60000 && localStorage.getItem('yt_client_id
   $('loginBtn').textContent = '로그인됨 ✓'; $('refreshBtn').disabled = false;
   loadLive().catch(e => status(e.message, 'err'));
 } else if (localStorage.getItem('yt_consented')) {
-  $('loginBtn').textContent = '탭해서 로그인 (계정만 선택)';
+  $('loginBtn').textContent = '탭해서 로그인 (계정·채널 선택)';
 }
 setInterval(() => { if (token && Date.now() > tokenExp - 60000) { clearToken(); $('loginBtn').textContent = '다시 로그인 (탭 한 번)'; } }, 30000);
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
