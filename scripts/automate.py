@@ -170,7 +170,7 @@ def finish_completed(done):
 
 # ---------- 3. 다음 방송 ----------
 def next_event(done):
-    """다음 정규 예배 시각. 새벽은 매일, 수요/금요는 저녁.
+    """다음 정규 예배 시각. 새벽은 월~금과 주일(토요일 없음), 수요/금요는 저녁.
     (교회 계정 캘린더는 채널(브랜드 계정) 로그인으로 읽을 수 없어서 고정 일정 + 지난 방송 시각을 씀.
     방송은 장비가 송출을 시작할 때 자동 시작되므로 예약 시각이 몇 분 달라도 괜찮음)"""
     def tod(svc, default):
@@ -188,6 +188,8 @@ def next_event(done):
         d = (now + timedelta(days=i)).date()
         for svc, (h, m) in times.items():
             if svc == '수요예배' and d.weekday() != 2 or svc == '금요기도회' and d.weekday() != 4:
+                continue
+            if svc == '새벽기도' and d.weekday() == 5:  # 토요일은 방송 없음
                 continue
             t = datetime(d.year, d.month, d.day, h, m, tzinfo=KST)
             if t > now:
@@ -222,6 +224,9 @@ def prepare_next(done):
     if not start:
         return log('  캘린더에 다음 일정이 없음')
     sk = start.astimezone(KST)
+    nk = NOW.astimezone(KST)
+    if sk.weekday() == 6 and nk.weekday() == 4 and (nk.hour, nk.minute) < (22, 25):
+        return log('  주일 새벽기도는 금요일 22:30에 준비함')
     svc = service_for(sk)
     if not svc:
         return log('  예배를 알 수 없는 일정:', sk)
