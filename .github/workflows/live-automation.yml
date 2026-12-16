@@ -3,6 +3,7 @@ on:
   schedule:
     - cron: '7 * * * *'   # 매시간 (GitHub 사정으로 몇 분~수십 분 늦을 수 있음)
     - cron: '30 13 * * 5' # 금요일 22:30 KST: 주일 새벽기도 준비
+    - cron: '50 21 * * *' # 매일 06:50 KST: 새벽기도 재생목록 이동
   workflow_dispatch:
     inputs:
       dry_run:
