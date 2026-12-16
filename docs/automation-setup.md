@@ -34,12 +34,16 @@ GitHub Actions가 매시간 `scripts/automate.py`를 실행해요. 맥과 아이
 Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
 아무것도 바꾸지 않고 "할 일"만 기록에 보여줘요. 괜찮으면 그 뒤로는 매시간 자동으로 돌아요.
 
-## 5. 아이폰 단축어 (토요일 밤 10시 조찬당회 링크를 iMessage로)
-단축어 앱 → 자동화 → 새로운 자동화 → **특정 시간** 22:00, 매주 토요일 → **즉시 실행**
-1. 동작 "URL 콘텐츠 가져오기": `https://rutcvision-byte.github.io/youtube-live-title/jochan.txt`
-2. 동작 "메시지 보내기": 내용 = URL 콘텐츠, 받는 사람 = 나
+## 5. 맥에서 토요일 밤 10시 조찬당회 링크를 iMessage로
+맥 '메시지' 앱이 아이메시지에 로그인돼 있어야 해요. 터미널을 열고 한 줄 실행 (주소는 내 전화번호나 Apple 계정 이메일):
 
-부산 주일이 아니면 "예약이 없어요" 문장이 와요.
+    curl -fsSL https://rutcvision-byte.github.io/youtube-live-title/mac/install.sh | bash -s -- "+821012345678"
+
+- "메시지를 제어하려고 합니다" 창이 뜨면 **허용** → 시험 메시지가 오면 끝
+- 매주 토요일 22:00(못 보냈으면 23:30에 다시)에 `jochan.txt`를 읽어서, 내일이 부산 주일이고 예약이 있을 때만 보내요. 같은 주에 두 번 보내지 않아요.
+- 그 시각에 맥이 켜져 있어야 해요. 잠자기 상태였다면 깨어날 때 보내요. 꺼져 있으면 못 보내요.
+- 주소는 맥의 `~/Library/Application Support/JochanNotify/.notify_to`에만 저장돼요. 기록은 같은 폴더의 `log.txt`.
+- 지우기: `launchctl bootout gui/$(id -u)/com.immanuel.jochan-notify; rm ~/Library/LaunchAgents/com.immanuel.jochan-notify.plist`
 
 ## 썸네일
 - 조찬당회: `thumbs/jochan.jpg`
