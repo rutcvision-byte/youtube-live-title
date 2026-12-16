@@ -145,6 +145,19 @@ def recent(b, days=3):
 
 
 # ---------- 1, 2. 끝난 방송 정리 ----------
+MOVE_AT = {'새벽기도': (6, 50), '주일 새벽기도': (6, 50), '수요예배': (21, 0), '금요기도회': (23, 0)}  # 재생목록 옮기는 시각(KST)
+
+
+def move_time_passed(b, t):
+    """방송이 끝난 날 정해진 시각(KST)이 지났는지"""
+    hm = MOVE_AT.get(svc_of_title(t))
+    end = parse_t(b['snippet'].get('actualEndTime'))
+    if not hm or not end:
+        return True
+    e = end.astimezone(KST)
+    return NOW >= max(end, e.replace(hour=hm[0], minute=hm[1], second=0, microsecond=0))
+
+
 def finish_completed(done):
     reg_pl = jo_pl = None
     for b in done:
@@ -164,6 +177,8 @@ def finish_completed(done):
             jo_pl = jo_pl or find_playlist(JOCHAN_PLAYLIST)
             add_to_playlist(jo_pl, vid, t)
         elif REGULAR_RE.search(t):
+            if not move_time_passed(b, t):
+                continue
             reg_pl = reg_pl or find_playlist(REGULAR_PLAYLIST)
             add_to_playlist(reg_pl, vid, t)
 
