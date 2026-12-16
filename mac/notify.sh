@@ -30,25 +30,30 @@ if [ -n "$NEXT" ] && [ "$NEXT" != "$(cat "$DIR/last_next" 2>/dev/null)" ]; then
   remind "$MSG" "" && printf '%s' "$NEXT" > "$DIR/last_next" && echo "next notified"
 fi
 
-# 1-2) 밤 11시 이후에도 내일 방송 설정이 안 돼 있으면 경고 (하루 한 번)
-if [ "$(date +%H)" -ge 23 ]; then
-  TMR="$(date -v+1d +%Y). $((10#$(date -v+1d +%m))). $((10#$(date -v+1d +%d)))."
-  WMARK="$DIR/warn_$(date -v+1d +%Y%m%d)"
+# 내일 방송 날짜 (금요일 밤이면 토요일은 방송이 없으니 주일)
+if [ "$(date +%u)" = 5 ]; then ADD=2; else ADD=1; fi
+TMR="$(date -v+${ADD}d +%Y). $((10#$(date -v+${ADD}d +%m))). $((10#$(date -v+${ADD}d +%d)))."
+
+# 1-2) 밤 11시 이후에도 다음 방송 설정이 안 돼 있으면 경고 (하루 한 번. 금·토 밤은 주일 새벽이라 아래 토요일 22시 알림에서 확인)
+if [ "$(date +%H)" -ge 23 ] && [ "$(date +%u)" != 5 ] && [ "$(date +%u)" != 6 ]; then
+  WMARK="$DIR/warn_$(date -v+${ADD}d +%Y%m%d)"
   if [ ! -f "$WMARK" ] && ! echo "$NEXT" | head -n1 | grep -qF "$TMR"; then
-    remind "⚠️ $TMR 새벽 라이브 스트리밍 설정 안 됨" "유튜브 스튜디오에서 내일 방송 제목과 썸네일을 확인해 주세요." && touch "$WMARK" && echo "not-ready warned"
+    remind "⚠️ $TMR 새벽 라이브 스트리밍 설정 안 됨" "유튜브 스튜디오에서 방송 제목과 썸네일을 확인해 주세요." && touch "$WMARK" && echo "not-ready warned"
   fi
 fi
 
-# 2) 토요일 22시 이후 조찬당회 링크
+# 2) 토요일 22시 이후: 주일 준비 알림 한 번 (주일 새벽기도 설정 확인 + 부산 주일이면 조찬당회 링크)
 if [ "$(date +%u)" = 6 ] && [ "$(date +%H)" -ge 22 ]; then
-  SUN="$(date -v+1d +%Y). $((10#$(date -v+1d +%m))). $((10#$(date -v+1d +%d)))."
   MARK="$DIR/sent_$(date -v+1d +%Y%m%d)"
   if [ ! -f "$MARK" ]; then
+    if echo "$NEXT" | head -n1 | grep -qF "$TMR"; then SAE="✅ $(echo "$NEXT" | head -n1) 설정 완료"
+    else SAE="⚠️ $TMR 주일 새벽기도 설정 안 됨 (스튜디오 확인 필요)"; fi
     TXT=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
-    if echo "$TXT" | grep -q "youtube.com/live/" && echo "$TXT" | head -n1 | grep -qF "$SUN"; then
-      remind "📌 조찬당회 링크 카톡 예약 (07:10)" "$TXT" && touch "$MARK" && echo "jochan notified"
+    if echo "$TXT" | grep -q "youtube.com/live/" && echo "$TXT" | head -n1 | grep -qF "$TMR"; then
+      remind "📌 조찬당회 링크 카톡 예약 (07:10)" "$TXT
+$SAE" && touch "$MARK" && echo "sunday notified (jochan)"
     else
-      echo "no jochan for $SUN"
+      remind "$SAE" "이번 주일은 조찬당회 예약이 없어요." && touch "$MARK" && echo "sunday notified"
     fi
   fi
 fi
