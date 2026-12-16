@@ -98,6 +98,14 @@ def add_to_playlist(pid, vid, title):
     write('POST', '/playlistItems?part=snippet', {'snippet': {'playlistId': pid, 'resourceId': {'kind': 'youtube#video', 'videoId': vid}}})
 
 
+def make_public(vid, title):
+    v = api('GET', f'/videos?part=status&id={vid}')['items'][0]['status']
+    log('  공개로 바꾸기:', title)
+    write('PUT', '/videos?part=status', {'id': vid, 'status': {
+        'privacyStatus': 'public', 'embeddable': v.get('embeddable', True), 'license': v.get('license', 'youtube'),
+        'publicStatsViewable': v.get('publicStatsViewable', True), 'selfDeclaredMadeForKids': v.get('madeForKids', False)}})
+
+
 def set_thumb(vid, jpg):
     log('  썸네일 올리기', len(jpg), 'bytes')
     if DRY:
@@ -222,7 +230,13 @@ def prepare_next(done):
     if up:
         b = min(up, key=lambda x: x['snippet'].get('scheduledStartTime', ''))
         if date_str(sk) in b['snippet']['title']:  # 이미 그 날짜 제목이면 (직접 바꾼 제목 포함) 그대로 둠
-            return log('  다음 방송 이미 준비됨:', b['snippet']['title'])
+            log('  다음 방송 이미 준비됨:', b['snippet']['title'])
+            if b['status']['privacyStatus'] != 'public':
+                make_public(b['id'], b['snippet']['title'])
+            p = os.path.join(ROOT, 'next.txt')
+            if not (os.path.exists(p) and open(p, encoding='utf-8').readline().strip() == b['snippet']['title']):
+                write_file('next.txt', b['snippet']['title'] + '\n')
+            return
         log('  예정 방송 제목 바꾸기:', b['snippet']['title'], '→', title)
         v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
         sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
@@ -231,6 +245,8 @@ def prepare_next(done):
                 sn[k] = v[k]
         write('PUT', '/videos?part=snippet', {'id': b['id'], 'snippet': sn})
         vid = b['id']
+        if b['status']['privacyStatus'] != 'public':
+            make_public(vid, title)
     else:
         log('  다음 방송 만들기:', title, sk.strftime('%m/%d %H:%M'))
         v = api('GET', f'/videos?part=snippet,status&id={last["id"]}')['items']
@@ -239,7 +255,7 @@ def prepare_next(done):
         nb = write('POST', '/liveBroadcasts?part=snippet,status,contentDetails', {
             'snippet': {'title': title, 'description': (v or last)['snippet'].get('description', ''),
                         'scheduledStartTime': start.isoformat().replace('+00:00', 'Z')},
-            'status': {'privacyStatus': (v['status']['privacyStatus'] if v else last['status']['privacyStatus']),
+            'status': {'privacyStatus': 'public',  # 정규 예배는 항상 공개
                        'selfDeclaredMadeForKids': bool(v and v['status'].get('madeForKids'))},
             'contentDetails': {'enableAutoStart': True, 'enableAutoStop': True, 'enableDvr': bool(cd.get('enableDvr')),
                                'latencyPreference': cd.get('latencyPreference', 'normal'),
@@ -260,6 +276,8 @@ def prepare_next(done):
         set_thumb(vid, jpg)
     else:
         log('  썸네일을 찾지 못함 (thumbs/ 폴더에 넣으면 그걸 씀)')
+    if not DRY:  # 맥 알림용: 다음 방송 제목과 링크
+        write_file('next.txt', title + '\n' + ('' if jpg else '(썸네일 없음)\n'))
 
 
 # ---------- 4. 조찬당회 ----------
@@ -297,6 +315,14 @@ def sunday_loc(day):
     if hits['서울'] and not hits['부산']:
         return '서울'
     return ''
+
+
+def write_file(name, text):
+    p = os.path.join(ROOT, name)
+    old = open(p, encoding='utf-8').read() if os.path.exists(p) else None
+    if old != text:
+        log(f'  {name} 갱신:', text.replace('\n', ' / '))
+        open(p, 'w', encoding='utf-8').write(text)
 
 
 def write_link(text):
