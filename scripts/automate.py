@@ -3,7 +3,7 @@
 
 1. 끝난 새벽/수요/금요/주일 새벽 방송 → "새벽, 수요, 금요기도회" 재생목록에 넣기
 2. 끝난 조찬당회 → 종료 15분 뒤 비공개 + "조찬당회 메시지" 재생목록에 넣기
-3. 다음 정규 예배(새벽 매일, 수요/금요 저녁) → 다음 방송을 만들고 날짜 제목과 썸네일 넣기
+3. 다음 정규 예배 → 장비가 쓰는 예정 방송의 제목·썸네일만 바꾸고 (새로 만들지 않음) 날짜 제목과 썸네일 넣기
 4. 그 주 주일이 부산(임마누엘교회)이면 조찬당회 방송 예약 → jochan.txt 에 링크 저장
 
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
@@ -247,6 +247,8 @@ def prepare_next(done):
         return log('  예배를 알 수 없는 일정:', sk)
     title = title_for(svc, sk)
     up = [b for b in broadcasts('upcoming') if b['contentDetails'].get('boundStreamId') == sid]
+    for b in up:
+        log('  예정 방송:', b['id'], b['snippet']['title'], b['snippet'].get('scheduledStartTime', ''), b['status']['privacyStatus'])
     if up:
         b = min(up, key=lambda x: x['snippet'].get('scheduledStartTime', ''))
         if date_str(sk) in b['snippet']['title']:  # 이미 그 날짜 제목이면 (직접 바꾼 제목 포함) 그대로 둠
@@ -267,30 +269,8 @@ def prepare_next(done):
         vid = b['id']
         if b['status']['privacyStatus'] != 'public':
             make_public(vid, title)
-    else:
-        log('  다음 방송 만들기:', title, sk.strftime('%m/%d %H:%M'))
-        v = api('GET', f'/videos?part=snippet,status&id={last["id"]}')['items']
-        v = v[0] if v else None
-        cd = last['contentDetails']
-        nb = write('POST', '/liveBroadcasts?part=snippet,status,contentDetails', {
-            'snippet': {'title': title, 'description': (v or last)['snippet'].get('description', ''),
-                        'scheduledStartTime': start.isoformat().replace('+00:00', 'Z')},
-            'status': {'privacyStatus': 'public',  # 정규 예배는 항상 공개
-                       'selfDeclaredMadeForKids': bool(v and v['status'].get('madeForKids'))},
-            'contentDetails': {'enableAutoStart': True, 'enableAutoStop': True, 'enableDvr': bool(cd.get('enableDvr')),
-                               'latencyPreference': cd.get('latencyPreference', 'normal'),
-                               'monitorStream': {'enableMonitorStream': False}}})
-        vid = nb['id']
-        write('POST', f'/liveBroadcasts/bind?id={vid}&part=id,contentDetails&streamId={sid}')
-        if v:
-            sn = {'title': title, 'description': v['snippet'].get('description', ''), 'categoryId': v['snippet']['categoryId']}
-            for k in ('tags', 'defaultLanguage'):
-                if v['snippet'].get(k):
-                    sn[k] = v['snippet'][k]
-            try:
-                write('PUT', '/videos?part=snippet', {'id': vid, 'snippet': sn})
-            except RuntimeError as e:
-                log('  (카테고리/태그 복사 실패, 무시)', e)
+    else:  # 정규 예배는 새로 만들지 않음: 장비가 쓰는 다음 방송이 생기면 다음 실행에서 제목만 바꿈
+        return log('  예정 방송이 아직 없어서 다음 실행 때 다시 확인')
     jpg = thumb_for(svc, done)
     if jpg:
         set_thumb(vid, jpg)
