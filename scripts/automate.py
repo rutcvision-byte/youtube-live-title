@@ -3,7 +3,7 @@
 
 1. 끝난 새벽/수요/금요/주일 새벽 방송 → "새벽, 수요, 금요기도회" 재생목록에 넣기
 2. 끝난 조찬당회 → 종료 15분 뒤 비공개 + "조찬당회 메시지" 재생목록에 넣기
-3. YouTube Streaming 캘린더의 다음 일정 → 다음 방송을 만들고 날짜 제목과 썸네일 넣기
+3. 다음 정규 예배(새벽 매일, 수요/금요 저녁) → 다음 방송을 만들고 날짜 제목과 썸네일 넣기
 4. 그 주 주일이 부산(임마누엘교회)이면 조찬당회 방송 예약 → jochan.txt 에 링크 저장
 
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
@@ -21,7 +21,6 @@ WD = '월화수목금토일'  # datetime.weekday(): 월=0
 REGULAR_PLAYLIST = os.environ.get('REGULAR_PLAYLIST', '새벽, 수요, 금요기도회')
 JOCHAN_PLAYLIST = os.environ.get('JOCHAN_PLAYLIST', '조찬당회 메시지')
 JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')  # 지난 방송은 비공개로 바뀌므로 복사하지 않음
-STREAM_CAL = os.environ.get('STREAM_CALENDAR', 'YouTube Streaming')
 REGULAR_RE = re.compile(r'새벽기도|수요예배|금요기도회')
 NOW = datetime.now(timezone.utc)
 TOKEN = None
@@ -90,8 +89,11 @@ def find_playlist(name):
 
 
 def add_to_playlist(pid, vid, title):
-    if api('GET', f'/playlistItems?part=id&playlistId={pid}&videoId={vid}').get('items'):
-        return
+    try:
+        if api('GET', f'/playlistItems?part=id&playlistId={pid}&videoId={vid}').get('items'):
+            return
+    except RuntimeError as e:  # 가끔 404가 남. 중복 방지를 위해 이번엔 건너뛰고 다음 실행 때 다시 시도
+        return log('  재생목록 확인 실패, 다음에 다시:', title, str(e)[:80])
     log('  재생목록에 추가:', title)
     write('POST', '/playlistItems?part=snippet', {'snippet': {'playlistId': pid, 'resourceId': {'kind': 'youtube#video', 'videoId': vid}}})
 
@@ -159,23 +161,30 @@ def finish_completed(done):
 
 
 # ---------- 3. 다음 방송 ----------
-def stream_calendar_id():
-    d = api('GET', '/users/me/calendarList?maxResults=250', base='https://www.googleapis.com/calendar/v3')
-    for c in d.get('items', []):
-        if STREAM_CAL.lower() in c.get('summary', '').lower():
-            return c['id']
-    raise RuntimeError(f'"{STREAM_CAL}" 캘린더를 찾지 못했어요.')
-
-
-def next_event():
-    cid = urllib.parse.quote(stream_calendar_id())
-    q = urllib.parse.urlencode({'timeMin': NOW.isoformat(), 'timeMax': (NOW + timedelta(days=4)).isoformat(),
-                                'singleEvents': 'true', 'orderBy': 'startTime', 'maxResults': 10})
-    for e in api('GET', f'/calendars/{cid}/events?{q}', base='https://www.googleapis.com/calendar/v3').get('items', []):
-        s = e.get('start', {}).get('dateTime')
-        if s and parse_t(s) > NOW:
-            return parse_t(s)
-    return None
+def next_event(done):
+    """다음 정규 예배 시각. 새벽은 매일, 수요/금요는 저녁.
+    (교회 계정 캘린더는 채널(브랜드 계정) 로그인으로 읽을 수 없어서 고정 일정 + 지난 방송 시각을 씀.
+    방송은 장비가 송출을 시작할 때 자동 시작되므로 예약 시각이 몇 분 달라도 괜찮음)"""
+    def tod(svc, default):
+        for b in done:
+            if (svc_of_title(b['snippet']['title']) or '').replace('주일 ', '') == svc:
+                t = parse_t(b['snippet'].get('scheduledStartTime') or b['snippet'].get('actualStartTime'))
+                if t:
+                    t = t.astimezone(KST)
+                    return t.hour, t.minute
+        return default
+    times = {'새벽기도': tod('새벽기도', (5, 10)), '수요예배': tod('수요예배', (19, 30)), '금요기도회': tod('금요기도회', (20, 0))}
+    now = NOW.astimezone(KST)
+    cands = []
+    for i in range(3):
+        d = (now + timedelta(days=i)).date()
+        for svc, (h, m) in times.items():
+            if svc == '수요예배' and d.weekday() != 2 or svc == '금요기도회' and d.weekday() != 4:
+                continue
+            t = datetime(d.year, d.month, d.day, h, m, tzinfo=KST)
+            if t > now:
+                cands.append(t)
+    return min(cands)
 
 
 def thumb_for(svc, done):
@@ -201,7 +210,7 @@ def prepare_next(done):
     sid = last['contentDetails']['boundStreamId']
     if any(b['contentDetails'].get('boundStreamId') == sid for b in broadcasts('active', 10)):
         return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
-    start = next_event()
+    start = next_event(done)
     if not start:
         return log('  캘린더에 다음 일정이 없음')
     sk = start.astimezone(KST)
@@ -349,6 +358,8 @@ def jochan(done):
 
 
 def main():
+    if not os.environ.get('YT_REFRESH_TOKEN'):
+        return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
     failed = False
