@@ -82,6 +82,7 @@ def find_playlist(name):
     while True:
         d = api('GET', '/playlists?part=snippet&mine=true&maxResults=50' + (f'&pageToken={tok}' if tok else ''))
         for p in d.get('items', []):
+            log('  DIAG playlist:', p['id'], p['snippet']['title'], p['snippet'].get('channelId'))
             if re.sub(r'[\s,]', '', p['snippet']['title']) == want:
                 return p['id']
         tok = d.get('nextPageToken')
@@ -162,6 +163,7 @@ def finish_completed(done):
 def stream_calendar_id():
     d = api('GET', '/users/me/calendarList?maxResults=250', base='https://www.googleapis.com/calendar/v3')
     for c in d.get('items', []):
+        log('  DIAG calendar:', c.get('summary'), c.get('accessRole'))
         if STREAM_CAL.lower() in c.get('summary', '').lower():
             return c['id']
     raise RuntimeError(f'"{STREAM_CAL}" 캘린더를 찾지 못했어요.')
@@ -350,6 +352,8 @@ def jochan(done):
 
 def main():
     auth()
+    ch = api('GET', '/channels?part=snippet&mine=true').get('items', [])
+    log('DIAG channel:', [(c['id'], c['snippet']['title']) for c in ch])
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
     failed = False
     for name, fn in (('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)):
