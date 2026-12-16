@@ -179,11 +179,12 @@ def next_event():
 
 
 def thumb_for(svc, done):
+    svc = '새벽기도' if svc == '주일 새벽기도' else svc  # 새벽과 주일 새벽은 같은 썸네일
     f = os.path.join(ROOT, 'thumbs', svc.replace(' ', '_') + '.jpg')
     if os.path.exists(f):
         return open(f, 'rb').read()
     for b in done:  # 같은 예배의 지난 방송 썸네일을 그대로 다시 씀
-        if svc_of_title(b['snippet']['title']) == svc:
+        if (svc_of_title(b['snippet']['title']) or '').replace('주일 ', '') == svc:
             th = b['snippet'].get('thumbnails', {})
             for k in ('maxres', 'standard', 'high'):
                 if k in th:

@@ -43,5 +43,5 @@ Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
 
 ## 썸네일
 - 조찬당회: `thumbs/jochan.jpg`
-- 정규 예배: 같은 예배의 지난 방송 썸네일을 그대로 다시 써요.
-  따로 정하고 싶으면 `thumbs/새벽기도.jpg`, `thumbs/수요예배.jpg`, `thumbs/금요기도회.jpg`, `thumbs/주일_새벽기도.jpg`를 넣으면 그걸 써요.
+- 정규 예배: 같은 예배의 지난 방송 썸네일을 그대로 다시 써요 (새벽과 주일 새벽은 같은 썸네일).
+  따로 정하고 싶으면 `thumbs/새벽기도.jpg`, `thumbs/수요예배.jpg`, `thumbs/금요기도회.jpg`를 넣으면 그걸 써요.
