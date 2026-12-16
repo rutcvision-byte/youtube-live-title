@@ -349,6 +349,8 @@ def jochan(done):
 
 
 def main():
+    if not os.environ.get('YT_REFRESH_TOKEN'):
+        return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
     failed = False
