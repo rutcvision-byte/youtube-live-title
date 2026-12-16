@@ -24,7 +24,10 @@ fi
 # 1) 다음 방송 설정 완료
 NEXT=$(curl -fsSL "$BASE/next.txt?t=$(date +%s)" 2>/dev/null)
 if [ -n "$NEXT" ] && [ "$NEXT" != "$(cat "$DIR/last_next" 2>/dev/null)" ]; then
-  remind "✅ 다음 방송 설정됨: $(echo "$NEXT" | head -n1)" "$NEXT" && printf '%s' "$NEXT" > "$DIR/last_next" && echo "next notified"
+  T=$(echo "$NEXT" | head -n1)
+  if echo "$NEXT" | grep -q "썸네일 없음"; then MSG="⚠️ $T 라이브 스트리밍 제목 설정 완료, 썸네일 확인 필요"
+  else MSG="✅ $T 라이브 스트리밍 제목과 썸네일 설정 완료"; fi
+  remind "$MSG" "$(echo "$NEXT" | grep youtube.com)" && printf '%s' "$NEXT" > "$DIR/last_next" && echo "next notified"
 fi
 
 # 2) 토요일 22시 이후 조찬당회 링크
