@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""예배 라이브 자동화 (GitHub Actions에서 매시간 실행).
+
+1. 끝난 새벽/수요/금요/주일 새벽 방송 → "새벽, 수요, 금요기도회" 재생목록에 넣기
+2. 끝난 조찬당회 → 종료 15분 뒤 비공개 + "조찬당회 메시지" 재생목록에 넣기
+3. YouTube Streaming 캘린더의 다음 일정 → 다음 방송을 만들고 날짜 제목과 썸네일 넣기
+4. 그 주 주일이 부산(임마누엘교회)이면 조찬당회 방송 예약 → jochan.txt 에 링크 저장
+
+필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
+(교회 유튜브 계정으로 발급, 권한: youtube + calendar.readonly)
+DRY_RUN=1 이면 읽기만 하고 아무것도 바꾸지 않음.
+"""
+import json, os, re, sys, urllib.parse, urllib.request, urllib.error
+from datetime import datetime, timedelta, timezone
+
+KST = timezone(timedelta(hours=9))
+API = 'https://www.googleapis.com/youtube/v3'
+DRY = os.environ.get('DRY_RUN') == '1'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WD = '월화수목금토일'  # datetime.weekday(): 월=0
+REGULAR_PLAYLIST = os.environ.get('REGULAR_PLAYLIST', '새벽, 수요, 금요기도회')
+JOCHAN_PLAYLIST = os.environ.get('JOCHAN_PLAYLIST', '조찬당회 메시지')
+JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')  # 지난 방송은 비공개로 바뀌므로 복사하지 않음
+STREAM_CAL = os.environ.get('STREAM_CALENDAR', 'YouTube Streaming')
+REGULAR_RE = re.compile(r'새벽기도|수요예배|금요기도회')
+NOW = datetime.now(timezone.utc)
+TOKEN = None
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def http(method, url, body=None, headers=None, raw=False):
+    h = dict(headers or {})
+    data = None
+    if body is not None:
+        if isinstance(body, (bytes, bytearray)):
+            data = bytes(body)
+        else:
+            data = json.dumps(body).encode()
+            h.setdefault('Content-Type', 'application/json')
+    req = urllib.request.Request(url, data=data, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            b = r.read()
+            return b if raw else (json.loads(b) if b else {})
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'{method} {url.split("?")[0]} → {e.code}: {e.read()[:400].decode("utf-8", "replace")}')
+
+
+def auth():
+    global TOKEN
+    d = urllib.parse.urlencode({
+        'client_id': os.environ['YT_CLIENT_ID'], 'client_secret': os.environ['YT_CLIENT_SECRET'],
+        'refresh_token': os.environ['YT_REFRESH_TOKEN'], 'grant_type': 'refresh_token'}).encode()
+    TOKEN = json.loads(urllib.request.urlopen('https://oauth2.googleapis.com/token', d, timeout=30).read())['access_token']
+
+
+def api(method, path, body=None, base=API):
+    return http(method, base + path, body, {'Authorization': 'Bearer ' + TOKEN})
+
+
+def write(method, path, body=None):
+    if DRY:
+        log('  [DRY] ', method, path.split('?')[0], json.dumps(body, ensure_ascii=False)[:200] if body else '')
+        return {'id': 'DRY'}
+    return api(method, path, body)
+
+
+def parse_t(s):
+    return datetime.fromisoformat(s.replace('Z', '+00:00')) if s else None
+
+
+def broadcasts(status, n=50):
+    return api('GET', f'/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus={status}&broadcastType=all&maxResults={n}').get('items', [])
+
+
+def find_playlist(name):
+    want = re.sub(r'[\s,]', '', name)
+    tok = ''
+    while True:
+        d = api('GET', '/playlists?part=snippet&mine=true&maxResults=50' + (f'&pageToken={tok}' if tok else ''))
+        for p in d.get('items', []):
+            if re.sub(r'[\s,]', '', p['snippet']['title']) == want:
+                return p['id']
+        tok = d.get('nextPageToken')
+        if not tok:
+            raise RuntimeError(f'재생목록 "{name}"을 찾지 못했어요.')
+
+
+def add_to_playlist(pid, vid, title):
+    if api('GET', f'/playlistItems?part=id&playlistId={pid}&videoId={vid}').get('items'):
+        return
+    log('  재생목록에 추가:', title)
+    write('POST', '/playlistItems?part=snippet', {'snippet': {'playlistId': pid, 'resourceId': {'kind': 'youtube#video', 'videoId': vid}}})
+
+
+def set_thumb(vid, jpg):
+    log('  썸네일 올리기', len(jpg), 'bytes')
+    if DRY:
+        return
+    http('POST', f'https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId={vid}',
+         jpg, {'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'image/jpeg'})
+
+
+def date_str(d):  # 2026. 12. 17.
+    return f'{d.year}. {d.month}. {d.day}.'
+
+
+def service_for(start_kst):
+    """캘린더 일정 시작 시각 → 예배 이름"""
+    w = start_kst.weekday()
+    if start_kst.hour < 12:
+        return '주일 새벽기도' if w == 6 else '새벽기도'
+    return {2: '수요예배', 4: '금요기도회'}.get(w)
+
+
+def title_for(svc, d):
+    if svc in ('수요예배', '금요기도회', '주일 새벽기도'):
+        return f'{date_str(d)} {svc}'
+    return f'{date_str(d)} ({WD[d.weekday()]}) {svc}'
+
+
+def svc_of_title(t):
+    for s in ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회'):
+        if t.rstrip().endswith(s):
+            return s
+    return None
+
+
+def recent(b, days=3):
+    end = parse_t(b['snippet'].get('actualEndTime'))
+    return end and NOW - end < timedelta(days=days)
+
+
+# ---------- 1, 2. 끝난 방송 정리 ----------
+def finish_completed(done):
+    reg_pl = jo_pl = None
+    for b in done:
+        t, vid = b['snippet']['title'], b['id']
+        if not recent(b):
+            continue
+        if '조찬' in t:
+            end = parse_t(b['snippet']['actualEndTime'])
+            if NOW - end < timedelta(minutes=15):
+                continue
+            if b['status']['privacyStatus'] != 'private':
+                v = api('GET', f'/videos?part=status&id={vid}')['items'][0]['status']
+                log('  비공개로 바꾸기:', t)
+                write('PUT', '/videos?part=status', {'id': vid, 'status': {
+                    'privacyStatus': 'private', 'embeddable': v.get('embeddable', True), 'license': v.get('license', 'youtube'),
+                    'publicStatsViewable': v.get('publicStatsViewable', True), 'selfDeclaredMadeForKids': v.get('madeForKids', False)}})
+            jo_pl = jo_pl or find_playlist(JOCHAN_PLAYLIST)
+            add_to_playlist(jo_pl, vid, t)
+        elif REGULAR_RE.search(t):
+            reg_pl = reg_pl or find_playlist(REGULAR_PLAYLIST)
+            add_to_playlist(reg_pl, vid, t)
+
+
+# ---------- 3. 다음 방송 ----------
+def stream_calendar_id():
+    d = api('GET', '/users/me/calendarList?maxResults=250', base='https://www.googleapis.com/calendar/v3')
+    for c in d.get('items', []):
+        if STREAM_CAL.lower() in c.get('summary', '').lower():
+            return c['id']
+    raise RuntimeError(f'"{STREAM_CAL}" 캘린더를 찾지 못했어요.')
+
+
+def next_event():
+    cid = urllib.parse.quote(stream_calendar_id())
+    q = urllib.parse.urlencode({'timeMin': NOW.isoformat(), 'timeMax': (NOW + timedelta(days=4)).isoformat(),
+                                'singleEvents': 'true', 'orderBy': 'startTime', 'maxResults': 10})
+    for e in api('GET', f'/calendars/{cid}/events?{q}', base='https://www.googleapis.com/calendar/v3').get('items', []):
+        s = e.get('start', {}).get('dateTime')
+        if s and parse_t(s) > NOW:
+            return parse_t(s)
+    return None
+
+
+def thumb_for(svc, done):
+    f = os.path.join(ROOT, 'thumbs', svc.replace(' ', '_') + '.jpg')
+    if os.path.exists(f):
+        return open(f, 'rb').read()
+    for b in done:  # 같은 예배의 지난 방송 썸네일을 그대로 다시 씀
+        if svc_of_title(b['snippet']['title']) == svc:
+            th = b['snippet'].get('thumbnails', {})
+            for k in ('maxres', 'standard', 'high'):
+                if k in th:
+                    return http('GET', th[k]['url'], raw=True)
+            return None
+    return None
+
+
+def prepare_next(done):
+    regular = [b for b in done if REGULAR_RE.search(b['snippet']['title']) and b['contentDetails'].get('boundStreamId')]
+    if not regular:
+        return log('  지난 정규 방송을 못 찾아서 건너뜀')
+    last = regular[0]
+    sid = last['contentDetails']['boundStreamId']
+    if any(b['contentDetails'].get('boundStreamId') == sid for b in broadcasts('active', 10)):
+        return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
+    start = next_event()
+    if not start:
+        return log('  캘린더에 다음 일정이 없음')
+    sk = start.astimezone(KST)
+    svc = service_for(sk)
+    if not svc:
+        return log('  예배를 알 수 없는 일정:', sk)
+    title = title_for(svc, sk)
+    up = [b for b in broadcasts('upcoming') if b['contentDetails'].get('boundStreamId') == sid]
+    if up:
+        b = min(up, key=lambda x: x['snippet'].get('scheduledStartTime', ''))
+        if date_str(sk) in b['snippet']['title']:  # 이미 그 날짜 제목이면 (직접 바꾼 제목 포함) 그대로 둠
+            return log('  다음 방송 이미 준비됨:', b['snippet']['title'])
+        log('  예정 방송 제목 바꾸기:', b['snippet']['title'], '→', title)
+        v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
+        sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
+        for k in ('tags', 'defaultLanguage'):
+            if v.get(k):
+                sn[k] = v[k]
+        write('PUT', '/videos?part=snippet', {'id': b['id'], 'snippet': sn})
+        vid = b['id']
+    else:
+        log('  다음 방송 만들기:', title, sk.strftime('%m/%d %H:%M'))
+        v = api('GET', f'/videos?part=snippet,status&id={last["id"]}')['items']
+        v = v[0] if v else None
+        cd = last['contentDetails']
+        nb = write('POST', '/liveBroadcasts?part=snippet,status,contentDetails', {
+            'snippet': {'title': title, 'description': (v or last)['snippet'].get('description', ''),
+                        'scheduledStartTime': start.isoformat().replace('+00:00', 'Z')},
+            'status': {'privacyStatus': (v['status']['privacyStatus'] if v else last['status']['privacyStatus']),
+                       'selfDeclaredMadeForKids': bool(v and v['status'].get('madeForKids'))},
+            'contentDetails': {'enableAutoStart': True, 'enableAutoStop': True, 'enableDvr': bool(cd.get('enableDvr')),
+                               'latencyPreference': cd.get('latencyPreference', 'normal'),
+                               'monitorStream': {'enableMonitorStream': False}}})
+        vid = nb['id']
+        write('POST', f'/liveBroadcasts/bind?id={vid}&part=id,contentDetails&streamId={sid}')
+        if v:
+            sn = {'title': title, 'description': v['snippet'].get('description', ''), 'categoryId': v['snippet']['categoryId']}
+            for k in ('tags', 'defaultLanguage'):
+                if v['snippet'].get(k):
+                    sn[k] = v['snippet'][k]
+            try:
+                write('PUT', '/videos?part=snippet', {'id': vid, 'snippet': sn})
+            except RuntimeError as e:
+                log('  (카테고리/태그 복사 실패, 무시)', e)
+    jpg = thumb_for(svc, done)
+    if jpg:
+        set_thumb(vid, jpg)
+    else:
+        log('  썸네일을 찾지 못함 (thumbs/ 폴더에 넣으면 그걸 씀)')
+
+
+# ---------- 4. 조찬당회 ----------
+def sunday_loc(day):
+    """calendar.ics(전도협회 일정)에서 그 주일이 서울/부산인지. 앱의 calLoc과 같은 규칙."""
+    p = os.path.join(ROOT, 'calendar.ics')
+    if not os.path.exists(p):
+        return ''
+    s = open(p, encoding='utf-8').read().replace('\r\n ', '').replace('\r\n\t', '').replace('\r', '')
+    d = day.strftime('%Y%m%d')
+    hits = {'서울': 0, '부산': 0}
+    for e in s.split('BEGIN:VEVENT')[1:]:
+        def g(k):
+            m = re.search(r'\n' + k + r'([^:\n]*):(.*)', e)
+            return m.group(2).strip() if m else ''
+        st, en = g('DTSTART'), g('DTEND')
+        def to_day(v):
+            if re.search(r'T\d{6}Z$', v):
+                return (datetime.strptime(v, '%Y%m%dT%H%M%SZ') + timedelta(hours=9)).strftime('%Y%m%d')
+            return v[:8]
+        sd = to_day(st)
+        ed = to_day(en) if en else sd
+        all_day = 'T' not in st
+        if not (sd == d or (sd <= d and (d < ed if all_day else d <= ed))):
+            continue
+        sm = g('SUMMARY')
+        m = re.search(r'(서울|부산)\s*예배', sm)
+        if m and all_day:
+            return m.group(1)
+        for k in hits:
+            if k in sm:
+                hits[k] += 1
+    if hits['부산'] and not hits['서울']:
+        return '부산'
+    if hits['서울'] and not hits['부산']:
+        return '서울'
+    return ''
+
+
+def write_link(text):
+    p = os.path.join(ROOT, 'jochan.txt')
+    old = open(p, encoding='utf-8').read() if os.path.exists(p) else None
+    if old != text:
+        log('  jochan.txt 갱신:', text.replace('\n', ' / '))
+        open(p, 'w', encoding='utf-8').write(text)
+
+
+def jochan(done):
+    today = NOW.astimezone(KST).date()
+    sun = today + timedelta(days=(6 - today.weekday()) % 7)
+    if (sun - today).days > 3:  # 목요일부터 준비
+        return
+    if (sun - today).days == 0 and NOW.astimezone(KST).hour >= 12:
+        return
+    if sunday_loc(sun) != '부산':
+        return write_link(f'{date_str(sun)} 주일은 부산(임마누엘교회) 일정이 아니어서 조찬당회 예약이 없어요.\n')
+    ds = date_str(sun)
+    for b in broadcasts('upcoming'):
+        if '조찬' in b['snippet']['title'] and ds in b['snippet']['title']:
+            return write_link(f'{b["snippet"]["title"]}\nhttps://youtube.com/live/{b["id"]}\n')
+    prev = [b for b in done if '조찬' in b['snippet']['title'] and b['contentDetails'].get('boundStreamId')]
+    if not prev:
+        return log('  지난 조찬당회 방송을 못 찾아 예약하지 못함')
+    last = prev[0]
+    title = re.sub(r'\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.', ds, last['snippet']['title'], count=1)
+    if title == last['snippet']['title'] and ds not in title:
+        title = f'{ds} {title}'
+    pt = parse_t(last['snippet'].get('scheduledStartTime') or last['snippet']['actualStartTime']).astimezone(KST)
+    start = datetime(sun.year, sun.month, sun.day, pt.hour, pt.minute, tzinfo=KST)
+    v = api('GET', f'/videos?part=snippet,status&id={last["id"]}')['items']
+    v = v[0] if v else None
+    cd = last['contentDetails']
+    log('  조찬당회 예약 만들기:', title, start.strftime('%H:%M'))
+    nb = write('POST', '/liveBroadcasts?part=snippet,status,contentDetails', {
+        'snippet': {'title': title, 'description': (v or last)['snippet'].get('description', ''),
+                    'scheduledStartTime': start.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')},
+        'status': {'privacyStatus': JOCHAN_PRIVACY,
+                   'selfDeclaredMadeForKids': bool(v and v['status'].get('madeForKids'))},
+        'contentDetails': {'enableAutoStart': bool(cd.get('enableAutoStart')), 'enableAutoStop': bool(cd.get('enableAutoStop')),
+                           'enableDvr': bool(cd.get('enableDvr')), 'latencyPreference': cd.get('latencyPreference', 'normal'),
+                           'monitorStream': {'enableMonitorStream': False}}})
+    vid = nb['id']
+    write('POST', f'/liveBroadcasts/bind?id={vid}&part=id,contentDetails&streamId={cd["boundStreamId"]}')
+    if v:
+        sn = {'title': title, 'description': v['snippet'].get('description', ''), 'categoryId': v['snippet']['categoryId']}
+        for k in ('tags', 'defaultLanguage'):
+            if v['snippet'].get(k):
+                sn[k] = v['snippet'][k]
+        try:
+            write('PUT', '/videos?part=snippet', {'id': vid, 'snippet': sn})
+        except RuntimeError as e:
+            log('  (카테고리/태그 복사 실패, 무시)', e)
+    set_thumb(vid, open(os.path.join(ROOT, 'thumbs', 'jochan.jpg'), 'rb').read())
+    if not DRY:
+        write_link(f'{title}\nhttps://youtube.com/live/{vid}\n')
+
+
+def main():
+    auth()
+    done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
+    failed = False
+    for name, fn in (('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)):
+        log(f'[{name}]')
+        try:
+            fn(done)
+        except Exception as e:  # 한 단계가 실패해도 나머지는 계속
+            failed = True
+            log('  실패:', e)
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()
