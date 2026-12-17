@@ -40,10 +40,10 @@ Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
     curl -fsSL https://rutcvision-byte.github.io/youtube-live-title/mac/install.sh | bash
 
 - "미리 알림을 제어하려고 합니다" 창이 뜨면 **허용** → 1분 뒤 시험 알림이 울리면 끝
-- 매시 정각에 확인해서
-  - 다음 방송 제목/썸네일 설정이 끝났으면 "✅ 2026. 12. 17. (목) 새벽기도 라이브 스트리밍 제목과 썸네일 설정 완료" 알림 (썸네일을 못 넣으면 "⚠️ … 제목 설정 완료, 썸네일 확인 필요") (`next.txt`)
-  - 일~목 밤 11시까지 내일 방송 설정이 안 돼 있으면 "⚠️ … 설정 안 됨" 경고
-  - 토요일 22시: 주일 준비 알림 한 번. 부산 주일이면 "📌 조찬당회 링크 카톡 예약 (07:10)"(메모에 링크와 주일 새벽기도 설정 여부), 아니면 주일 새벽기도 설정 여부만
+- 10분마다 확인해서
+  - 재생목록 이동 + 다음 방송 제목·썸네일 설정이 끝나면 "✅ … 재생목록 이동 + … 설정 완료" (썸네일이 빠지면 ⚠️)
+  - 새벽 07:30, 수요 21:40, 금요 23:10까지 안 끝나면 "⚠️ … 아직 설정 안 됨" + 이유 (장비 방송 없음, 자동화 미실행, 오류)
+  - 토요일 22시: 주일 준비 알림 (부산 주일이면 조찬당회 링크)
 - 맥이 켜져 있어야 해요. 잠자기였다면 깨어날 때 확인하고, 꺼져 있으면 못 보내요.
 - 기록: `~/Library/Application Support/JochanNotify/log.txt`
 - 지우기: `launchctl bootout gui/$(id -u)/com.immanuel.jochan-notify; rm ~/Library/LaunchAgents/com.immanuel.jochan-notify.plist`

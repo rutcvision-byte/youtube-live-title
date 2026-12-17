@@ -145,7 +145,7 @@ def recent(b, days=3):
 
 
 # ---------- 1, 2. 끝난 방송 정리 ----------
-MOVE_AT = {'새벽기도': (6, 50), '주일 새벽기도': (6, 50), '수요예배': (21, 0), '금요기도회': (23, 0)}  # 재생목록 옮기는 시각(KST)
+MOVE_AT = {'새벽기도': (6, 50), '주일 새벽기도': (6, 50), '수요예배': (21, 0), '금요기도회': (22, 30)}  # 재생목록 옮기는 시각(KST)
 
 
 def move_time_passed(b, t):
@@ -232,6 +232,8 @@ def prepare_next(done):
     if not regular:
         return log('  지난 정규 방송을 못 찾아서 건너뜀')
     last = regular[0]
+    if not move_time_passed(last, last['snippet']['title']):  # 재생목록 이동 시각 뒤에 제목 변경
+        return log('  지난 방송 재생목록 이동 시각 전이라 제목 변경은 나중에:', last['snippet']['title'])
     sid = last['contentDetails']['boundStreamId']
     if any(b['contentDetails'].get('boundStreamId') == sid for b in broadcasts('active', 10)):
         return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
@@ -251,13 +253,14 @@ def prepare_next(done):
         log('  예정 방송:', b['id'], b['snippet']['title'], b['snippet'].get('scheduledStartTime', ''), b['status']['privacyStatus'])
     if up:
         b = min(up, key=lambda x: x['snippet'].get('scheduledStartTime', ''))
-        if date_str(sk) in b['snippet']['title']:  # 이미 그 날짜 제목이면 (직접 바꾼 제목 포함) 그대로 둠
+        if date_str(sk) in b['snippet']['title'] and svc_of_title(b['snippet']['title']) == svc:  # 이미 그 날짜·예배 제목이면 그대로 둠
+            set_state('ok', '')
             log('  다음 방송 이미 준비됨:', b['snippet']['title'])
             if b['status']['privacyStatus'] != 'public':
                 make_public(b['id'], b['snippet']['title'])
             p = os.path.join(ROOT, 'next.txt')
             if not (os.path.exists(p) and open(p, encoding='utf-8').readline().strip() == b['snippet']['title']):
-                write_file('next.txt', b['snippet']['title'] + '\n')
+                write_file('next.txt', b['snippet']['title'] + '\n' + f'moved: {last["snippet"]["title"]}\n')
             return
         log('  예정 방송 제목 바꾸기:', b['snippet']['title'], '→', title)
         v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
@@ -270,6 +273,7 @@ def prepare_next(done):
         if b['status']['privacyStatus'] != 'public':
             make_public(vid, title)
     else:  # 정규 예배는 새로 만들지 않음: 장비가 쓰는 다음 방송이 생기면 다음 실행에서 제목만 바꿈
+        set_state('waiting', '장비 다음 방송이 아직 안 생김')
         return log('  예정 방송이 아직 없어서 다음 실행 때 다시 확인')
     jpg = thumb_for(svc, done)
     if jpg:
@@ -277,7 +281,8 @@ def prepare_next(done):
     else:
         log('  썸네일을 찾지 못함 (thumbs/ 폴더에 넣으면 그걸 씀)')
     if not DRY:  # 맥 알림용: 다음 방송 제목과 링크
-        write_file('next.txt', title + '\n' + ('' if jpg else '(썸네일 없음)\n'))
+        write_file('next.txt', title + '\n' + f'moved: {last["snippet"]["title"]}\n' + ('' if jpg else '(썸네일 없음)\n'))
+        set_state('ok', '')
 
 
 # ---------- 4. 조찬당회 ----------
@@ -323,6 +328,11 @@ def write_file(name, text):
     if old != text:
         log(f'  {name} 갱신:', text.replace('\n', ' / '))
         open(p, 'w', encoding='utf-8').write(text)
+
+
+def set_state(kind, why):
+    if not DRY:
+        write_file('state.txt', f'{kind}\n{why}\n')
 
 
 def write_link(text):
@@ -389,13 +399,16 @@ def main():
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
     failed = False
-    for name, fn in (('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)):
+    steps = [('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)]
+    for name, fn in steps:
         log(f'[{name}]')
         try:
             fn(done)
         except Exception as e:  # 한 단계가 실패해도 나머지는 계속
             failed = True
             log('  실패:', e)
+            if name == '다음 방송 준비' and not DRY:
+                set_state('error', str(e)[:150])
     sys.exit(1 if failed else 0)
 
 
