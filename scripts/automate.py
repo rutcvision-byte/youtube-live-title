@@ -145,7 +145,7 @@ def recent(b, days=3):
 
 
 # ---------- 1, 2. 끝난 방송 정리 ----------
-MOVE_AT = {'새벽기도': (6, 50), '주일 새벽기도': (6, 50), '수요예배': (21, 0), '금요기도회': (23, 0)}  # 재생목록 옮기는 시각(KST)
+MOVE_AT = {'새벽기도': (6, 50), '주일 새벽기도': (6, 50), '수요예배': (21, 0), '금요기도회': (22, 30)}  # 재생목록 옮기는 시각(KST)
 
 
 def move_time_passed(b, t):
@@ -232,6 +232,8 @@ def prepare_next(done):
     if not regular:
         return log('  지난 정규 방송을 못 찾아서 건너뜀')
     last = regular[0]
+    if not move_time_passed(last, last['snippet']['title']):  # 재생목록 이동 시각 뒤에 제목 변경
+        return log('  지난 방송 재생목록 이동 시각 전이라 제목 변경은 나중에:', last['snippet']['title'])
     sid = last['contentDetails']['boundStreamId']
     if any(b['contentDetails'].get('boundStreamId') == sid for b in broadcasts('active', 10)):
         return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
@@ -389,12 +391,7 @@ def main():
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
     failed = False
-    nk = NOW.astimezone(KST)
-    dawn_wait = (5, 0) <= (nk.hour, nk.minute) < (6, 50)  # 새벽기도 관련 변경은 06:50 이후에만
     steps = [('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)]
-    if dawn_wait:
-        log('06:50 전이라 재생목록 이동과 다음 방송 제목 변경은 건너뜀')
-        steps = steps[2:]
     for name, fn in steps:
         log(f'[{name}]')
         try:
