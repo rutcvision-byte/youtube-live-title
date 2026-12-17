@@ -24,7 +24,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run || '0' }}
-        run: python3 scripts/automate.py
+        run: python3 scripts/diag.py
       - name: Save 조찬당회 link
         if: always()
         run: |
