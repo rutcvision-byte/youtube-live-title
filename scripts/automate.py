@@ -389,7 +389,13 @@ def main():
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
     failed = False
-    for name, fn in (('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)):
+    nk = NOW.astimezone(KST)
+    dawn_wait = (5, 0) <= (nk.hour, nk.minute) < (6, 50)  # 새벽기도 관련 변경은 06:50 이후에만
+    steps = [('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)]
+    if dawn_wait:
+        log('06:50 전이라 재생목록 이동과 다음 방송 제목 변경은 건너뜀')
+        steps = steps[2:]
+    for name, fn in steps:
         log(f'[{name}]')
         try:
             fn(done)
