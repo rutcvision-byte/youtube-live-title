@@ -15,7 +15,7 @@ cat > "$PLIST" <<PL
 <plist version="1.0"><dict>
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>/bin/bash</string><string>$DIR/notify.sh</string></array>
-  <key>StartCalendarInterval</key><dict><key>Minute</key><integer>0</integer></dict>
+  <key>StartInterval</key><integer>600</integer>
   <key>StandardOutPath</key><string>$DIR/log.txt</string>
   <key>StandardErrorPath</key><string>$DIR/log.txt</string>
 </dict></plist>
