@@ -70,6 +70,7 @@
     <button class="primary" id="loginBtn">Google 로그인</button>
     <button id="refreshBtn" disabled>새로고침</button>
   </div>
+  <a href="#" id="switchAcct" style="font-size:13px">다른 계정으로</a>
   <div id="status"></div>
 </div>
 
@@ -167,6 +168,9 @@ $('saveClient').onclick = () => {
 };
 $('resetClient').onclick = () => { localStorage.removeItem('yt_client_id'); location.reload(); };
 
+// 처음엔 계정·채널을 고르고, 그 채널을 기억한 뒤 만료되면 선택 없이 같은 계정으로 다시 받음.
+// 다시 받은 토큰의 채널이 기억한 채널과 다르면 버리고 다음엔 계정 선택 화면을 띄움 (채널 오선택 방지).
+let forcePick = false;
 function getToken() {
   return new Promise((resolve, reject) => {
     if (token && Date.now() < tokenExp - 60000) return resolve(token);
@@ -175,15 +179,23 @@ function getToken() {
     if (!window.google?.accounts?.oauth2) return reject(new Error('Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 누르세요.'));
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: cid, scope: SCOPE,
-      callback: r => {
-        if (r.error) return reject(new Error(r.error_description || r.error));
+      callback: async r => {
+        if (r.error) { forcePick = true; return reject(new Error(r.error_description || r.error)); }
+        try {
+          const ch = await fetch(API + '/channels?part=id&mine=true', { headers: { Authorization: 'Bearer ' + r.access_token } }).then(x => x.json());
+          const cidNow = ch.items?.[0]?.id || '';
+          if (picked || !localStorage.getItem('yt_channel')) localStorage.setItem('yt_channel', cidNow);
+          else if (cidNow !== localStorage.getItem('yt_channel')) { forcePick = true; return reject(new Error('다른 채널로 로그인됐어요. 다시 누르면 계정 선택 화면이 떠요.')); }
+        } catch (e) { forcePick = true; return reject(new Error('채널 확인 실패. 다시 눌러 주세요.')); }
+        forcePick = false;
         token = r.access_token; tokenExp = Date.now() + r.expires_in * 1000;
         localStorage.setItem('yt_token', token); localStorage.setItem('yt_token_exp', tokenExp); localStorage.setItem('yt_consented', '1');
         resolve(token);
       },
       error_callback: e => reject(new Error(e.type === 'popup_closed' ? '로그인 창이 닫혔습니다.' : (e.message || e.type)))
     });
-    tokenClient.requestAccessToken({ prompt: localStorage.getItem('yt_consented') ? 'select_account' : 'consent select_account' });
+    const picked = forcePick || !localStorage.getItem('yt_channel');
+    tokenClient.requestAccessToken({ prompt: !localStorage.getItem('yt_consented') ? 'consent select_account' : picked ? 'select_account' : '' });
   });
 }
 
@@ -207,9 +219,10 @@ if (token && Date.now() < tokenExp - 60000 && localStorage.getItem('yt_client_id
   $('loginBtn').textContent = '로그인됨 ✓'; $('refreshBtn').disabled = false;
   loadLive().catch(e => status(e.message, 'err'));
 } else if (localStorage.getItem('yt_consented')) {
-  $('loginBtn').textContent = '탭해서 로그인 (계정·채널 선택)';
+  $('loginBtn').textContent = localStorage.getItem('yt_channel') ? '탭해서 이어서 로그인' : '탭해서 로그인 (계정·채널 선택)';
 }
-setInterval(() => { if (token && Date.now() > tokenExp - 60000) { clearToken(); $('loginBtn').textContent = '다시 로그인 (탭 한 번)'; } }, 30000);
+$('switchAcct').onclick = e => { e.preventDefault(); clearToken(); localStorage.removeItem('yt_channel'); $('loginBtn').click(); };
+setInterval(() => { if (token && Date.now() > tokenExp - 60000) { clearToken(); $('loginBtn').textContent = '탭해서 이어서 로그인'; } }, 30000);
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
 async function loadLive() {
