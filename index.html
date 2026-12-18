@@ -29,6 +29,9 @@
   label { display:block; font-size:18px; font-weight:600; color:var(--muted); margin-bottom:6px; }
   input, textarea, button, select { font-family:inherit; }
   input, textarea { width:100%; font-size:21px; padding:14px; border-radius:10px; border:1px solid var(--line); background:#121212; color:var(--text); }
+  /* 아이폰 사파리: 날짜 칸이 오른쪽으로 삐져나오지 않게 다른 칸과 너비 통일 */
+  input[type=date], input[type=datetime-local] { -webkit-appearance:none; appearance:none; display:block; min-width:0; max-width:100%; min-height:57px; text-align:left; }
+  input[type=date]::-webkit-date-and-time-value, input[type=datetime-local]::-webkit-date-and-time-value { text-align:left; }
   #title, #nextTitle { font-size:24px; line-height:1.35; }
   textarea { min-height:130px; resize:vertical; }
   button { font-size:21px; padding:17px 14px; font-weight:600; border-radius:10px; border:0; background:#333; color:var(--text); width:100%; margin-top:10px; }
