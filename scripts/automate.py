@@ -242,8 +242,9 @@ def prepare_next(done):
         return log('  캘린더에 다음 일정이 없음')
     sk = start.astimezone(KST)
     nk = NOW.astimezone(KST)
-    if sk.weekday() == 6 and nk.weekday() == 4 and (nk.hour, nk.minute) < (22, 25):
-        return log('  주일 새벽기도는 금요일 22:30에 준비함')
+    if sk.weekday() == 6 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=21):
+        set_state('waiting', '주일 새벽기도는 토요일 21:00에 설정')  # 토요일 행사 때는 사용자가 직접 만듦
+        return log('  주일 새벽기도는 토요일 21:00 이후에 설정함')
     svc = service_for(sk)
     if not svc:
         return log('  예배를 알 수 없는 일정:', sk)
@@ -262,6 +263,9 @@ def prepare_next(done):
             if not (os.path.exists(p) and open(p, encoding='utf-8').readline().strip() == b['snippet']['title']):
                 write_file('next.txt', b['snippet']['title'] + '\n' + f'moved: {last["snippet"]["title"]}\n')
             return
+        if svc == '주일 새벽기도' and not svc_of_title(b['snippet']['title']):  # 토요 행사 등 사용자가 만든 방송은 그대로 둠
+            set_state('waiting', '예정 방송이 직접 만든 방송이라 그대로 둠: ' + b['snippet']['title'][:60])
+            return log('  예정 방송이 정규 예배 제목이 아니라 건드리지 않음:', b['snippet']['title'])
         log('  예정 방송 제목 바꾸기:', b['snippet']['title'], '→', title)
         v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
         sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
