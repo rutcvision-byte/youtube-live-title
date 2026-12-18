@@ -1,8 +1,8 @@
 #!/bin/bash
 # 맥 '미리 알림'으로 방송 알림 (iCloud로 아이폰·아이패드에서도 울림). launchd가 10분마다 실행.
 # 1) 재생목록 지정 + 다음 방송 설정이 끝나면 완료 알림
-# 2) 기준 시각 + 40분(새벽 07:30, 수요 21:40, 금요 23:10)까지 안 끝나면 경고
-# 3) 토요일 22시: 주일 준비 알림 (부산 주일이면 조찬당회 링크)
+# 2) 기준 시각 + 40분(새벽 07:30, 수요 21:40)까지 안 끝나면 경고 (금요 뒤 주일 새벽은 토요일 21시에 설정)
+# 3) 토요일 22시: 주일 새벽기도 설정 여부 알림 (부산 주일이면 조찬당회 링크)
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
@@ -60,7 +60,6 @@ if [ "$DOW" != 6 ] && [ $HM -ge 450 ] && [ $HM -lt 690 ]; then          # 07:30~
   case $DOW in 3) EXP="$(dstr 0) 수요예배";; 5) EXP="$(dstr 0) 금요기도회";; *) EXP="$(dstr 1)";; esac
   KEY="dawn"
 elif [ "$DOW" = 3 ] && [ $HM -ge 1300 ]; then EXP="$(dstr 1)"; KEY="wed"   # 수 21:40~
-elif [ "$DOW" = 5 ] && [ $HM -ge 1390 ]; then EXP="$(dstr 2)"; KEY="fri"   # 금 23:10~
 fi
 if [ -n "$EXP" ]; then
   WMARK="$DIR/warn_$(date +%Y%m%d)_$KEY"
@@ -84,7 +83,9 @@ if [ "$DOW" = 6 ] && [ "$(date +%H)" -ge 22 ]; then
   MARK="$DIR/sent_$(date -v+1d +%Y%m%d)"
   if [ ! -f "$MARK" ]; then
     if echo "$T" | grep -qF "$SUN"; then SAE="$(tight "$T") 설정 완료"
-    else SAE="⚠️ $(tight "$SUN") 주일 새벽기도 설정 안 됨 (스튜디오 확인 필요)"; fi
+    else SAE="⚠️ $(tight "$SUN") 주일 새벽기도 설정 안 됨 (토요 행사 방송이면 직접 만들어 주세요)"
+      WHY=$(curl -fsSL "$BASE/state.txt?t=$(date +%s)" 2>/dev/null | sed -n 2p); [ -n "$WHY" ] && SAE="$SAE
+이유: $WHY"; fi
     TXT=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
     if echo "$TXT" | grep -q "youtube.com/live/" && echo "$TXT" | head -n1 | grep -qF "$SUN"; then
       remind "📌 조찬당회 링크 카톡 예약 (07:10)" "$TXT
