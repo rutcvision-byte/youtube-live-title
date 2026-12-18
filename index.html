@@ -19,7 +19,9 @@
   input[type=date]::-webkit-date-and-time-value { text-align:left; }
   body { max-width:760px; margin:0 auto; font-size:19px; -webkit-text-size-adjust:100%; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--text); padding:calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   @media (min-width: 700px) { body { padding-top:28px; } .chips button { flex:1 1 22%; } #list { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; } #list .bc { margin-top:0; } }
-  h1 { font-size:28px; margin:4px 0 16px; }
+  h1 { font-size:28px; margin:4px 0 16px; display:flex; align-items:center; gap:10px; }
+  h1 .yt { width:40px; height:28px; flex:none; }
+  @media (min-width: 700px) { #list.one { grid-template-columns:minmax(0,1fr); justify-items:center; } #list.one .bc { width:100%; max-width:460px; } }
   /* 아이패드 세로: 화면 폭을 다 씀 */
   @media (min-width: 700px) { body { max-width:none; } }
   /* 아이패드 가로: 방송을 고르면 왼쪽(로그인·목록·프리셋) / 오른쪽(편집) 2단 */
@@ -27,7 +29,7 @@
     body:has(#editCard:not([hidden])) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); column-gap:18px; align-items:start; }
     body:has(#editCard:not([hidden])) > * { grid-column:1 / -1; }
     body:has(#editCard:not([hidden])) > .card { grid-column:1; }
-    body:has(#editCard:not([hidden])) > #editCard { grid-column:2; grid-row:2 / span 20; position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+    body:has(#editCard:not([hidden])) > #editCard { grid-column:2; grid-row:2 / span 20; }
     body:has(#editCard:not([hidden])) > * { min-width:0; }
   }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
@@ -61,7 +63,7 @@
 </style>
 </head>
 <body>
-<h1>🔴 유튜브 라이브 스트리밍 제목 바꾸기</h1>
+<h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>유튜브 라이브 스트리밍 제목 바꾸기</h1>
 
 <div class="card" id="setupCard">
   <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
@@ -80,7 +82,7 @@
 </div>
 
 <div class="card" id="listCard" hidden>
-  <label>방송 중 / 예정된 방송</label>
+  <label id="listLabel">방송 중 / 예정된 방송</label>
   <div id="list"></div>
   <details style="margin-top:10px">
     <summary>방송이 안 보이면: 영상 주소로 직접 불러오기</summary>
@@ -141,13 +143,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </div>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-1</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-2</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-1';
+const VERSION = '2026-12-18-2';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -246,6 +248,8 @@ async function loadLive() {
   const items = live.concat(upcoming);
   $('listCard').hidden = false;
   const list = $('list'); list.innerHTML = '';
+  $('listLabel').textContent = live.length ? '방송 중 / 예정된 방송' : '예정된 방송';
+  list.classList.toggle('one', items.length === 1);
   if (!items.length) {
     status('진행 중이거나 예정된 방송이 없습니다. 안 보이면 아래에서 영상 주소로 불러오세요.', 'err');
     $('editCard').hidden = true; return;
