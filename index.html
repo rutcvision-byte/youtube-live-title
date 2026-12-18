@@ -9,6 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
 <meta name="theme-color" content="#0f0f0f">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root { --bg:#0f0f0f; --card:#1e1e1e; --line:#333; --text:#f1f1f1; --muted:#aaa; --red:#ff3b30; --blue:#3ea6ff; --green:#2ecc71; }
@@ -23,6 +25,8 @@
   #topMsg { flex:1 1 260px; font-size:17px; line-height:1.35; color:var(--red); background:#2a1212; border:1px solid #5a2222; border-radius:10px; padding:8px 12px; white-space:pre-wrap; text-align:center; }
   h1 { font-size:28px; margin:0; display:flex; align-items:center; gap:10px; }
   h1 .yt { width:40px; height:28px; flex:none; }
+  h1 .logo { font-family:'Roboto Condensed', 'Arial Narrow', sans-serif; font-weight:700; font-size:31px; letter-spacing:-0.3px; }
+  h1 { gap:6px !important; }
   @media (min-width: 700px) { #list.one { grid-template-columns:minmax(0,1fr); justify-items:center; } #list.one .bc { width:100%; max-width:460px; } }
   /* 아이패드 세로: 화면 폭을 다 씀 */
   @media (min-width: 700px) { body { max-width:none; } }
@@ -46,13 +50,19 @@
   button:disabled { opacity:.5; }
   .row { display:flex; gap:8px; } .row button { flex:1; }
   .live.soon { background:#555; }
+  .pvb { display:inline-block; font-size:15px; font-weight:700; padding:2px 9px; border-radius:6px; margin-left:8px; vertical-align:2px; }
+  .pvb.public { background:#1a73e8; color:#fff; } .pvb.unlisted { background:#ffcc33; color:#000; } .pvb.private { background:var(--red); color:#fff; }
+  #autoLine .ab { display:inline-block; font-size:17px; padding:2px 10px; border-radius:6px; margin-right:8px; }
+  #autoLine.wait .ab { background:#ffcc33; color:#000; } #autoLine.ok .ab { background:var(--green); color:#000; } #autoLine.err .ab { background:var(--red); color:#fff; }
+  #autoLine .nt { color:#fff; } #autoLine .why { color:var(--muted); font-weight:400; font-size:17px; margin-left:6px; }
+  #status .sub { display:block; font-weight:400; font-size:17px; color:var(--muted); }
   .live { display:inline-block; background:var(--red); color:#fff; font-size:16px; font-weight:700; padding:3px 10px; border-radius:6px; margin-right:6px; }
   .bc { padding:10px; border:1px solid var(--line); border-radius:10px; margin-top:8px; }
   .bc.sel { border-color:var(--blue); }
   .bc img { width:100%; border-radius:8px; margin-bottom:6px; }
   .muted { color:var(--muted); font-size:16px; }
-  .bc .t { font-size:20px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
-  #status { min-height:20px; font-size:19px; font-weight:600; line-height:1.4; margin-top:8px; white-space:pre-wrap; }
+  .bc .t { font-size:20px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; word-break:keep-all; }
+  #status { min-height:20px; font-size:19px; font-weight:600; line-height:1.4; margin-top:8px; white-space:pre-wrap; text-align:center; }
   .ok { color:var(--green); } .err { color:var(--red); }
   .preset { display:flex; gap:6px; align-items:stretch; margin-top:8px; }
   .preset button { margin:0; text-align:left; }
@@ -79,7 +89,6 @@
   #ptr.spin { animation:ptrspin .8s linear infinite; }
   @keyframes ptrspin { to { transform:rotate(360deg); } }
   #autoLine { font-size:19px; font-weight:600; color:var(--green); margin:-2px 0 12px; }
-  #autoLine.ok b { color:var(--green); } #autoLine.err b { color:var(--red); } #autoLine.wait b { color:#ffcc33; }
   #preview { font-size:16px; line-height:1.45; color:var(--text); background:#121212; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:14px; white-space:pre-wrap; }
   select.big { width:100%; font-size:21px; padding:14px; border-radius:10px; background:#121212; color:var(--text); border:1px solid var(--line); }
   a.acct { flex:1; display:block; text-align:center; margin-top:10px; font-size:17px; font-weight:600; color:#fff; }
@@ -92,7 +101,7 @@
 </head>
 <body>
 <div id="ptr" hidden></div>
-<header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>YouTube Studio</h1><div id="topMsg" hidden></div></header>
+<header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><span class="logo">Studio</span></h1><div id="topMsg" hidden></div></header>
 <div id="autoLine" hidden></div>
 
 <div class="card" id="setupCard">
@@ -190,13 +199,13 @@
   <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-14</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-15</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-14';
+const VERSION = '2026-12-18-15';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
 async function loadAuto() {
@@ -205,14 +214,25 @@ async function loadAuto() {
     const [n, st] = await Promise.all([get('next.txt'), get('state.txt')]);
     const next = (n.split('\n')[0] || '').trim(), [kind, why] = st.split('\n').map(x => (x || '').trim());
     if (!next && !kind) return;
-    const el = $('autoLine'); el.hidden = false; el.className = kind === 'ok' ? 'ok' : kind === 'error' ? 'err' : kind === 'waiting' ? 'wait' : '';
-    el.innerHTML = '';
-    const b = document.createElement('b');
-    b.textContent = kind === 'ok' ? '자동 설정됨 ✓' : kind === 'error' ? '자동 설정 오류' : kind === 'waiting' ? '자동 설정 대기' : '자동 설정';
-    // 예: "주일 새벽기도는 토요일 21:00에 설정" → "토요일 21:00에 스트리밍 자동 설정"
-    const why2 = (why || '').replace(/^.*?는\s*/, '').replace(/에 설정$/, '에 스트리밍 자동 설정');
-    el.append(b, ' : 다음 방송 - ' + (next || '-') + (kind !== 'ok' && why2 ? ' (' + why2 + ')' : ''));
+    autoData = { next, kind, why }; renderAuto();
   } catch {}
+}
+// 공개 범위는 로그인 뒤 불러온 방송 목록에서 같은 제목을 찾아 표시
+let autoData = null, bcPriv = {};
+function renderAuto() {
+  if (!autoData) return;
+  const { next, kind, why } = autoData;
+  const el = $('autoLine'); el.hidden = false; el.className = kind === 'ok' ? 'ok' : kind === 'error' ? 'err' : kind === 'waiting' ? 'wait' : '';
+  el.innerHTML = '';
+  const b = document.createElement('span'); b.className = 'ab';
+  b.textContent = kind === 'ok' ? '자동 설정됨 ✓' : kind === 'error' ? '자동 설정 오류' : kind === 'waiting' ? '자동 설정 대기' : '자동 설정';
+  const nt = document.createElement('span'); nt.className = 'nt'; nt.textContent = next || '-';
+  el.append(b, nt);
+  const pv = bcPriv[next];
+  if (PRIV[pv]) { const p = document.createElement('span'); p.className = 'pvb ' + pv; p.textContent = PRIV[pv]; el.append(p); }
+  // 예: "주일 새벽기도는 토요일 21:00에 설정" → "토요일 21:00에 스트리밍 자동 설정"
+  const why2 = (why || '').replace(/^.*?는\s*/, '').replace(/에 설정$/, '에 스트리밍 자동 설정');
+  if (kind !== 'ok' && why2) { const w = document.createElement('span'); w.className = 'why'; w.textContent = '(' + why2 + ')'; el.append(w); }
 }
 loadAuto();
 // 1분마다 방송 상태 확인: 예정 → LIVE, 끝남, 새 예정이 생기면 목록만 새로 그림 (만들던 제목은 그대로 둠)
@@ -245,10 +265,11 @@ $('clientId').value = localStorage.getItem('yt_client_id') || '';
 if ($('clientId').value) $('setupCard').hidden = true;
 
 // 경고(err)는 화면 위 고정 타이틀 오른쪽에, 나머지는 로그인 칸 아래에
-function status(msg, cls) {
+function status(msg, cls, sub) {
   const s = $('status'), t = $('topMsg');
   if (cls === 'err') { t.textContent = msg; t.hidden = !msg; s.textContent = ''; s.className = ''; return; }
   t.hidden = true; t.textContent = ''; s.textContent = msg; s.className = cls || '';
+  if (sub) { const e = document.createElement('span'); e.className = 'sub'; e.textContent = sub; s.appendChild(e); }
 }
 
 $('saveClient').onclick = () => {
@@ -356,7 +377,7 @@ async function loadLive(keepId) {
   items.forEach(({ b, live, main }, i) => {
     const el = document.createElement('div'); el.className = 'bc';
     const th = b.snippet.thumbnails && (b.snippet.thumbnails.medium || b.snippet.thumbnails.default);
-    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : (main ? '<span class="live soon" style="background:#1a73e8">예정</span>' : '<span class="live soon">예정</span>')) + '<span class="t"></span>';
+    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : (main ? '<span class="live soon" style="background:#1a73e8">예정</span>' : '<span class="live soon">예정</span>')) + '<span class="t"></span>' + (PRIV[b.status && b.status.privacyStatus] ? '<span class="pvb ' + b.status.privacyStatus + '">' + PRIV[b.status.privacyStatus] + '</span>' : '');
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
     const cp = document.createElement('button'); cp.className = 'small copy'; cp.style.display = 'block'; cp.textContent = '링크 복사';
@@ -368,7 +389,8 @@ async function loadLive(keepId) {
   });
   if (keepId && !items.some(x => x.b.id === keepId)) select(keepId, null, true).catch(e => status(e.message, 'err'));
   if (keepId) return;
-  status('방송 중 ' + live.length + '개, 예정 ' + upcoming.length + '개를 찾았습니다.' + (live.length ? '' : '\n예정 방송의 제목과 썸네일을 미리 바꿔 둘 수 있어요.'), 'ok');
+  bcPriv = {}; items.forEach(({ b }) => { if (b.status) bcPriv[b.snippet.title] = b.status.privacyStatus; }); renderAuto();
+  status('방송 중 ' + live.length + '개, 예정 ' + upcoming.length + '개를 찾았습니다.', 'ok', live.length ? '' : '예정 방송의 제목과 썸네일을 미리 바꿔 둘 수 있어요.');
 }
 
 async function select(videoId, el, keep) {
