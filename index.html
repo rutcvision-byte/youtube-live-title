@@ -70,6 +70,8 @@
   label.step { color:var(--text); font-size:19px; margin-top:20px; }
   label.chk { display:flex; gap:10px; align-items:center; color:var(--text); font-weight:500; margin-top:10px; }
   label.chk input { width:24px; height:24px; flex:none; }
+  button.copy { margin-top:8px; }
+  .bc .copy { width:auto; padding:8px 14px; font-size:16px; }
   button.small { font-size:17px; padding:12px; background:transparent; border:1px solid var(--line); color:var(--muted); }
   details summary { cursor:pointer; color:var(--muted); font-size:17px; padding:6px 0; }
 </style>
@@ -109,6 +111,8 @@
     <img id="curThumb" alt="" hidden>
     <div id="curTitle"></div>
   </div>
+  <button class="small copy" id="copyCur">링크 복사</button>
+  <input id="copyFallback" readonly hidden style="margin-top:8px; font-size:18px">
 
   <div class="sec">변경할 스트리밍 제목</div>
   <p class="muted" style="margin:4px 0 0">보통은 자동으로 바뀌어요. 직접 바꿔야 할 때만 아래 순서대로 쓰세요.</p>
@@ -163,13 +167,13 @@
   <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-8</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-9</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-8';
+const VERSION = '2026-12-18-9';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -295,6 +299,9 @@ async function loadLive() {
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
     el.querySelector('.w').textContent = (when ? when + ' · ' : '') + 'youtu.be/' + b.id;
+    const cp = document.createElement('button'); cp.className = 'small copy'; cp.textContent = '링크 복사';
+    cp.onclick = ev => { ev.stopPropagation(); copyLink(b.id, cp); };
+    el.appendChild(cp);
     el.onclick = () => select(b.id, el).catch(e => status(e.message, 'err'));
     list.appendChild(el);
     if (i === 0) select(b.id, el).catch(e => status(e.message, 'err'));
@@ -548,6 +555,22 @@ function buildTitle() {
   if (!$('nextCard').hidden) $('nextTitle').value = t;
 }
 $('bDate').onchange = () => { autoQuiet = false; bSvc = ''; renderDays(); renderSvc(); autoLoc(); };
+// 방송 링크만 복사. 사파리에서 클립보드가 막히면 예전 방식 → 그래도 안 되면 링크 칸을 보여주고 길게 눌러 복사
+async function copyLink(id, btn) {
+  const url = 'https://youtu.be/' + id;
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch {}
+  if (!ok) {
+    const ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta); ta.focus(); ta.setSelectionRange(0, url.length);
+    try { ok = document.execCommand('copy'); } catch {}
+    document.body.removeChild(ta);
+  }
+  const fb = $('copyFallback');
+  if (ok) { fb.hidden = true; const t = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(() => { btn.textContent = t; }, 1500); }
+  else { fb.value = url; fb.hidden = false; fb.focus(); fb.setSelectionRange(0, url.length); status('복사가 막혔어요. 아래 링크 칸을 길게 눌러 복사하세요.', 'err'); }
+}
+$('copyCur').onclick = () => { if (current) copyLink(current.id, $('copyCur')); };
 function showCurTitle() { $('curTitle').textContent = current ? current.snippet.title : ''; }
 // 날짜·예배·제목을 만지다가 처음(자동 선택) 상태로 되돌리기
 $('resetBtn').onclick = () => {
