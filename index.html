@@ -107,7 +107,8 @@
     <div class="chips" id="locChips"></div>
     <p class="muted" id="locInfo"></p>
   </div>
-  <label for="title" style="margin-top:16px">새 제목</label>
+  <p class="muted" id="curTitle" style="margin:16px 0 0; overflow-wrap:anywhere"></p>
+  <label for="title" style="margin-top:8px">새 제목</label>
   <textarea id="title" maxlength="100"></textarea>
   <div class="count"><span id="cnt">0</span>/100</div>
   <button class="save" id="saveBtn">제목 저장</button>
@@ -141,19 +142,18 @@
   <button class="save" id="nextBtn">다음 방송 만들기</button>
 </details>
 
-<div class="card">
-  <label>프리셋 제목 (누르면 입력칸에 들어갑니다)</label>
+<details class="card" id="presetCard"><summary>프리셋 제목 (눌러서 펼치기)</summary>
   <div id="presets"></div>
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
-</div>
+</details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-4</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-5</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-4';
+const VERSION = '2026-12-18-5';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -290,8 +290,9 @@ async function select(videoId, el) {
   $('editCard').hidden = false;
   $('title').value = current.snippet.title;
   const draft = localStorage.getItem('yt_draft_' + current.id);
+  showCurTitle();
   if (draft && draft !== current.snippet.title) { $('title').value = draft; status('저장하지 않은 제목을 다시 불러왔어요. "제목 저장"을 눌러야 YouTube에 반영돼요.', 'err'); }
-  else localStorage.removeItem('yt_draft_' + current.id);
+  else { localStorage.removeItem('yt_draft_' + current.id); if (!bSvc) autoPick(); else buildTitle(); }
   updateCount();
   const th = current.snippet.thumbnails && (current.snippet.thumbnails.medium || current.snippet.thumbnails.default);
   $('thumbPrev').style.display = th ? 'block' : 'none'; if (th) $('thumbPrev').src = th.url + '?t=' + Date.now();
@@ -309,7 +310,9 @@ $('manualBtn').onclick = async () => {
 };
 
 function updateCount() { $('cnt').textContent = [...$('title').value].length; }
-$('title').oninput = () => { updateCount(); if (current) localStorage.setItem('yt_draft_' + current.id, $('title').value); };
+// autoQuiet: 자동으로 채운 제목은 '저장 안 한 제목'으로 기억하지 않음 (사람이 고치거나 고르면 해제)
+let autoQuiet = false;
+$('title').oninput = e => { updateCount(); if (e) autoQuiet = false; if (current && !autoQuiet) localStorage.setItem('yt_draft_' + current.id, $('title').value); };
 
 $('saveBtn').onclick = async () => {
   if (!current) return;
@@ -324,7 +327,7 @@ $('saveBtn').onclick = async () => {
     if (sn.tags) snippet.tags = sn.tags;
     if (sn.defaultLanguage) snippet.defaultLanguage = sn.defaultLanguage;
     const r = await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: current.id, snippet }) });
-    current = r;
+    current = r; showCurTitle();
     localStorage.removeItem('yt_draft_' + current.id);
     status('✅ 제목을 바꿨습니다: ' + r.snippet.title + '\n(시청자 화면에는 반영까지 조금 걸릴 수 있어요)', 'ok');
     if (!window._manualThumb && bSvc && title.includes(bSvc)) {
@@ -493,7 +496,7 @@ async function autoLoc() {
   }
   renderLoc(); buildTitle();
 }
-function setDay(d) { $('bDate').value = ymd(d); bSvc = ''; renderDays(); renderSvc(); autoLoc(); }
+function setDay(d) { autoQuiet = false; $('bDate').value = ymd(d); bSvc = ''; renderDays(); renderSvc(); autoLoc(); }
 function renderDays() {
   const box = $('dayChips'); box.innerHTML = '';
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -516,7 +519,7 @@ function renderSvc() {
   list.forEach(name => {
     const b = document.createElement('button'); b.textContent = name;
     if (name === bSvc) b.className = 'on';
-    b.onclick = () => { bSvc = name; renderSvc(); buildTitle(); };
+    b.onclick = () => { autoQuiet = false; bSvc = name; renderSvc(); buildTitle(); };
     box.appendChild(b);
   });
 }
@@ -531,7 +534,21 @@ function buildTitle() {
   $('title').value = t; lastBuilt = t; $('title').oninput(); renderDefThumb();
   if (!$('nextCard').hidden) $('nextTitle').value = t;
 }
-$('bDate').onchange = () => { bSvc = ''; renderDays(); renderSvc(); autoLoc(); };
+$('bDate').onchange = () => { autoQuiet = false; bSvc = ''; renderDays(); renderSvc(); autoLoc(); };
+function showCurTitle() { $('curTitle').textContent = current ? '지금 유튜브 제목: ' + current.snippet.title : ''; }
+// 열면 다음 방송을 미리 골라 둠: 새벽 06:50 전 → 오늘 새벽, 수요 21:00 전 → 수요예배, 금요 22:30 전 → 금요기도회, 그 뒤 → 다음 새벽(토요일은 건너뛰고 주일)
+// 주일 낮(06:50 이후)은 오늘 날짜만 고르고 예배는 직접 선택
+function autoPick() {
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), w = now.getDay();
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  let d = new Date(today), svc = '';
+  if (m < 6 * 60 + 50 && w !== 6) svc = w === 0 ? '주일 새벽기도' : '새벽기도';
+  else if (w === 0) svc = '';
+  else if (w === 3 && m < 21 * 60) svc = '수요예배';
+  else if (w === 5 && m < 22 * 60 + 30) svc = '금요기도회';
+  else { d.setDate(d.getDate() + (w === 5 ? 2 : 1)); svc = d.getDay() === 0 ? '주일 새벽기도' : '새벽기도'; }
+  autoQuiet = true; $('bDate').value = ymd(d); bSvc = svc; renderDays(); renderSvc(); autoLoc();
+}
 renderDays(); renderSvc();
 
 // 예배별 기본 썸네일 (아이폰에 저장, IndexedDB)
@@ -570,10 +587,11 @@ async function uploadThumb(blob) {
 }
 function showCurrentThumb(blob) { $('thumbPrev').src = URL.createObjectURL(blob); $('thumbPrev').style.display = 'block'; }
 async function renderDefThumb() {
-  if (!bSvc) { $('defThumbBox').hidden = true; return; }
+  if (!bSvc) { $('defThumbBox').hidden = true; $('saveBtn').textContent = '제목 저장'; return; }
   $('defThumbBox').hidden = false;
   $('defThumbLabel').textContent = '기본 썸네일: ' + thumbName();
   const blob = await thumbGet(thumbKey());
+  $('saveBtn').textContent = blob ? '제목 + 썸네일 저장' : '제목 저장';
   if (blob) { $('defThumbPrev').src = URL.createObjectURL(blob); $('defThumbPrev').style.display = 'block'; $('defThumbInfo').textContent = '제목 저장을 누르면 이 썸네일도 같이 올라가요.'; $('defThumbBtn').textContent = '다른 사진으로 바꾸기'; }
   else { $('defThumbPrev').style.display = 'none'; $('defThumbInfo').textContent = '아직 등록된 사진이 없어요. 한 번 등록해 두면 다음부터 자동으로 들어가요.'; $('defThumbBtn').textContent = '이 예배 기본 썸네일로 등록'; }
 }
