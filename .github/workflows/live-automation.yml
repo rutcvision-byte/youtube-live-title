@@ -14,6 +14,9 @@ on:
       dry_run:
         description: '읽기만 하고 바꾸지 않기 (1)'
         default: '0'
+      reset_next:
+        description: '다음 방송 제목·썸네일을 지난 정규 방송 것으로 되돌리기 (1)'
+        default: '0'
 permissions:
   contents: write
 concurrency: live-automation
@@ -29,6 +32,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run || '0' }}
+          RESET_NEXT: ${{ inputs.reset_next || '0' }}
         run: python3 scripts/automate.py
       - name: Save 조찬당회 link
         if: always()

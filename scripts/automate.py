@@ -397,11 +397,32 @@ def jochan(done):
         write_link(f'{title}\nhttps://youtube.com/live/{vid}\n')
 
 
+def reset_next(done):
+    """(수동 실행용) 장비 예정 방송 제목·썸네일을 지난 정규 방송 것으로 되돌림. next.txt는 그대로."""
+    last = [b for b in done if REGULAR_RE.search(b['snippet']['title']) and b['contentDetails'].get('boundStreamId')][0]
+    sid, title = last['contentDetails']['boundStreamId'], last['snippet']['title']
+    for b in broadcasts('upcoming'):
+        if b['contentDetails'].get('boundStreamId') != sid:
+            continue
+        log('  되돌리기:', b['snippet']['title'], '→', title)
+        v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
+        sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
+        for k in ('tags', 'defaultLanguage'):
+            if v.get(k):
+                sn[k] = v[k]
+        write('PUT', '/videos?part=snippet', {'id': b['id'], 'snippet': sn})
+        jpg = thumb_for(svc_of_title(title), done)
+        if jpg:
+            set_thumb(b['id'], jpg)
+
+
 def main():
     if not os.environ.get('YT_REFRESH_TOKEN'):
         return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
+    if os.environ.get('RESET_NEXT') == '1':
+        return reset_next(done)
     failed = False
     steps = [('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)]
     for name, fn in steps:
