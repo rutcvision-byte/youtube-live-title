@@ -7,41 +7,29 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
 
-remind() {  # 제목, 메모 → 1분 뒤 울리는 미리 알림 (만든 것은 기록해 두고 하루 뒤 삭제)
-  local id
-  id=$(osascript - "$1" "$2" <<'AS'
-on run {t, b}
+LIST="방송 미리 알림"   # 이 목록에만 넣고, 이 목록 안에서만 지움
+remind() {  # 제목, 메모 → 1분 뒤 울리는 미리 알림 ('방송 미리 알림' 목록, 없으면 만듦)
+  osascript - "$1" "$2" "$LIST" <<'AS'
+on run {t, b, n}
   set d to (current date) + 60
   tell application "Reminders"
-    set r to make new reminder with properties {name:t, body:b, remind me date:d}
-    return id of r
+    if not (exists list n) then make new list with properties {name:n}
+    make new reminder at end of list n with properties {name:t, body:b, remind me date:d}
   end tell
 end run
 AS
-) || return 1
-  [ -n "$id" ] && echo "$(date +%s) $id" >> "$DIR/made"
-  return 0
 }
-cleanup() {  # 하루(24시간) 지난 미리 알림 삭제
-  [ -f "$DIR/made" ] || return 0
-  local now keep="" ts id
-  now=$(date +%s)
-  while read -r ts id; do
-    [ -z "$id" ] && continue
-    if [ $((now - ts)) -ge 86400 ]; then
-      osascript - "$id" <<'AS' >/dev/null 2>&1
-on run {i}
+cleanup() {  # '방송 미리 알림' 목록에서 만든 지 하루(24시간) 지난 것만 삭제
+  osascript - "$LIST" <<'AS' >/dev/null 2>&1
+on run {n}
   tell application "Reminders"
-    try
-      delete (first reminder whose id is i)
-    end try
+    if not (exists list n) then return
+    set cut to (current date) - 86400
+    delete (every reminder of list n whose creation date < cut)
   end tell
 end run
 AS
-    else keep="$keep$ts $id
-"; fi
-  done < "$DIR/made"
-  printf '%s' "$keep" > "$DIR/made"
+  rm -f "$DIR/made"   # 이전 방식 기록 파일 정리
 }
 nodate() { echo "$1" | sed -E 's/^[0-9]{4}\. *[0-9]+\. *[0-9]+\. *//; s/^\([^)]*\) *//'; }  # 날짜·요일 빼기
 tight() { echo "$1" | sed -E 's/([0-9])\. ([0-9])/\1.\2/g'; }  # 2026. 12. 18. → 2026.12.18.
