@@ -20,7 +20,7 @@
   body { max-width:760px; margin:0 auto; font-size:19px; -webkit-text-size-adjust:100%; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--text); padding:8px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   @media (min-width: 700px) { .chips button { flex:1 1 22%; } #list { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; } #list .bc { margin-top:0; } }
   #topBar { position:sticky; top:0; z-index:10; background:var(--bg); display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin:0 0 12px; padding:calc(8px + env(safe-area-inset-top)) 0 10px; border-bottom:1px solid var(--line); }
-  #topMsg { flex:1 1 260px; font-size:17px; line-height:1.35; color:var(--red); background:#2a1212; border:1px solid #5a2222; border-radius:10px; padding:8px 12px; white-space:pre-wrap; }
+  #topMsg { flex:1 1 260px; font-size:17px; line-height:1.35; color:var(--red); background:#2a1212; border:1px solid #5a2222; border-radius:10px; padding:8px 12px; white-space:pre-wrap; text-align:center; }
   h1 { font-size:28px; margin:0; display:flex; align-items:center; gap:10px; }
   h1 .yt { width:40px; height:28px; flex:none; }
   @media (min-width: 700px) { #list.one { grid-template-columns:minmax(0,1fr); justify-items:center; } #list.one .bc { width:100%; max-width:460px; } }
@@ -31,7 +31,7 @@
     body:has(#editCard:not([hidden])) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); column-gap:18px; align-items:start; }
     body:has(#editCard:not([hidden])) > * { grid-column:1 / -1; }
     body:has(#editCard:not([hidden])) > .card { grid-column:1; }
-    body:has(#editCard:not([hidden])) > #editCard { grid-column:2; grid-row:2 / span 20; }
+    body:has(#editCard:not([hidden])) > #editCard { grid-column:2; grid-row:3 / span 20; }
     body:has(#editCard:not([hidden])) > * { min-width:0; }
   }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
@@ -75,8 +75,14 @@
   .bc .copy { width:auto; padding:8px 14px; font-size:16px; }
   button.small { font-size:17px; padding:12px; background:transparent; border:1px solid var(--line); color:var(--muted); }
   html, body { overscroll-behavior-y:contain; }
-  #ptr { position:fixed; top:calc(8px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:20; background:var(--blue); color:#000; font-weight:700; font-size:17px; padding:8px 16px; border-radius:20px; }
+  #ptr { position:fixed; top:calc(14px + env(safe-area-inset-top)); left:50%; width:30px; height:30px; margin-left:-15px; z-index:20; border-radius:50%; border:3px solid #555; border-top-color:#ddd; }
+  #ptr.spin { animation:ptrspin .8s linear infinite; }
+  @keyframes ptrspin { to { transform:rotate(360deg); } }
+  #autoLine { font-size:16px; color:var(--muted); margin:-4px 0 12px; }
+  #autoLine.ok b { color:var(--green); } #autoLine.err b { color:var(--red); } #autoLine.wait b { color:#ffcc33; }
+  #preview { font-size:16px; line-height:1.45; color:var(--text); background:#121212; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:14px; white-space:pre-wrap; }
   select.big { width:100%; font-size:21px; padding:14px; border-radius:10px; background:#121212; color:var(--text); border:1px solid var(--line); }
+  button.acct.arm { border-color:var(--red); color:var(--red); }
   button.acct { font-size:17px; padding:12px 10px; background:transparent; border:1px solid #555; color:var(--text); }
   /* 공개 범위 색: 비공개 붉은색, 일부 공개 노란색, 공개 파란색(기본) */
   .chips button.pv-private { color:#ff6b61; } .chips button.pv-unlisted { color:#ffcc33; }
@@ -85,8 +91,9 @@
 </style>
 </head>
 <body>
-<div id="ptr" hidden>↓ 놓으면 새로고침</div>
+<div id="ptr" hidden></div>
 <header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>라이브 스트리밍 설정</h1><div id="topMsg" hidden></div></header>
+<div id="autoLine" hidden></div>
 
 <div class="card" id="setupCard">
   <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
@@ -105,7 +112,7 @@
 </div>
 
 <div class="card" id="listCard" hidden>
-  <label id="listLabel">방송 중 / 예정된 방송</label>
+  <label id="listLabel">방송 중 / 예정</label>
   <div id="list"></div>
   <details style="margin-top:10px">
     <summary>방송이 안 보이면: 영상 주소로 직접 불러오기</summary>
@@ -156,6 +163,7 @@
   <label style="margin-top:14px" for="plSel">재생목록</label>
   <select id="plSel" class="big"><option value="">추가 안 함</option></select>
   <p class="muted" id="plInfo" style="margin:6px 0 0"></p>
+  <div id="preview"></div>
   <button class="save" id="saveBtn">유튜브에 적용</button>
   <button id="resetBtn" class="small">처음 상태로 되돌리기</button>
 </div>
@@ -182,14 +190,29 @@
   <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-11</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-12</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-11';
+const VERSION = '2026-12-18-12';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
+// 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
+async function loadAuto() {
+  try {
+    const get = f => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '');
+    const [n, st] = await Promise.all([get('next.txt'), get('state.txt')]);
+    const next = (n.split('\n')[0] || '').trim(), [kind, why] = st.split('\n').map(x => (x || '').trim());
+    if (!next && !kind) return;
+    const el = $('autoLine'); el.hidden = false; el.className = kind === 'ok' ? 'ok' : kind === 'error' ? 'err' : kind === 'waiting' ? 'wait' : '';
+    el.innerHTML = '';
+    const b = document.createElement('b');
+    b.textContent = kind === 'ok' ? '자동 설정됨 ✓' : kind === 'error' ? '자동 설정 오류' : kind === 'waiting' ? '자동 설정 대기' : '자동 설정';
+    el.append(b, ' · 다음 방송: ' + (next || '-') + (kind !== 'ok' && why ? ' (' + why + ')' : ''));
+  } catch {}
+}
+loadAuto();
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
   if (v && v !== VERSION && sessionStorage.getItem('yt_reloaded') !== v) { sessionStorage.setItem('yt_reloaded', v); location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
@@ -277,7 +300,14 @@ if (token && Date.now() < tokenExp - 60000 && localStorage.getItem('yt_client_id
 } else if (localStorage.getItem('yt_consented')) {
   $('loginBtn').textContent = localStorage.getItem('yt_channel') ? '탭해서 이어서 로그인' : '탭해서 로그인 (계정·채널 선택)';
 }
-$('switchAcct').onclick = () => { clearToken(); localStorage.removeItem('yt_channel'); $('loginBtn').click(); };
+// 다른 계정으로 = 로그인된 아이디 초기화. 잘못 누르는 걸 막으려고 3초 안에 한 번 더 눌러야 실행
+let acctArm = 0;
+$('switchAcct').onclick = () => {
+  const b = $('switchAcct');
+  if (Date.now() > acctArm) { acctArm = Date.now() + 3000; b.textContent = '한 번 더 누르면 초기화'; b.classList.add('arm'); setTimeout(() => { if (Date.now() >= acctArm) { b.textContent = '다른 계정으로'; b.classList.remove('arm'); } }, 3100); return; }
+  acctArm = 0; b.textContent = '다른 계정으로'; b.classList.remove('arm');
+  clearToken(); localStorage.removeItem('yt_channel'); $('loginBtn').click();
+};
 setInterval(() => { if (token && Date.now() > tokenExp - 60000) { clearToken(); $('loginBtn').textContent = '탭해서 이어서 로그인'; } }, 30000);
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
@@ -298,7 +328,7 @@ async function loadLive(keepId) {
   const items = live.concat(upcoming);
   $('listCard').hidden = false;
   const list = $('list'); list.innerHTML = '';
-  $('listLabel').textContent = live.length ? '방송 중 / 예정된 방송' : '예정된 방송';
+  $('listLabel').textContent = live.length ? '방송 중 / 예정' : '예정';
   list.classList.toggle('one', items.length === 1);
   if (!items.length) {
     status('진행 중이거나 예정된 방송이 없습니다. 안 보이면 아래에서 영상 주소로 불러오세요.', 'err');
@@ -307,15 +337,10 @@ async function loadLive(keepId) {
   items.forEach(({ b, live, main }, i) => {
     const el = document.createElement('div'); el.className = 'bc';
     const th = b.snippet.thumbnails && (b.snippet.thumbnails.medium || b.snippet.thumbnails.default);
-    let when = '';
-    if (!live && b.snippet.scheduledStartTime) {
-      when = new Date(b.snippet.scheduledStartTime).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' 예정';
-    } else if (!live) when = '송출 대기 중';
-    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : (main ? '<span class="live soon" style="background:#1a73e8">다음 방송 · 평소 키</span>' : '<span class="live soon">시작 전</span>')) + '<span class="t"></span>' + '<div class="muted w"></div>';
+    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : (main ? '<span class="live soon" style="background:#1a73e8">예정</span>' : '<span class="live soon">예정</span>')) + '<span class="t"></span>';
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
-    el.querySelector('.w').textContent = (when ? when + ' · ' : '') + 'youtu.be/' + b.id;
-    const cp = document.createElement('button'); cp.className = 'small copy'; cp.textContent = '링크 복사';
+    const cp = document.createElement('button'); cp.className = 'small copy'; cp.style.display = 'block'; cp.textContent = '링크 복사';
     cp.onclick = ev => { ev.stopPropagation(); copyLink(b.id, cp); };
     el.appendChild(cp);
     el.onclick = () => select(b.id, el).catch(e => status(e.message, 'err'));
@@ -324,7 +349,7 @@ async function loadLive(keepId) {
   });
   if (keepId && !items.some(x => x.b.id === keepId)) select(keepId, null, true).catch(e => status(e.message, 'err'));
   if (keepId) return;
-  status('방송 중 ' + live.length + '개, 시작 전 ' + upcoming.length + '개를 찾았습니다.' + (live.length ? '' : '\n시작 전 방송의 제목과 썸네일을 미리 바꿔 둘 수 있어요.'), 'ok');
+  status('방송 중 ' + live.length + '개, 예정 ' + upcoming.length + '개를 찾았습니다.' + (live.length ? '' : '\n예정 방송의 제목과 썸네일을 미리 바꿔 둘 수 있어요.'), 'ok');
 }
 
 async function select(videoId, el, keep) {
@@ -357,7 +382,20 @@ $('manualBtn').onclick = async () => {
   try { await select(id, null); status('불러왔습니다.', 'ok'); } catch (e) { status(e.message, 'err'); }
 };
 
-function updateCount() { $('cnt').textContent = [...$('title').value].length; }
+function updateCount() { $('cnt').textContent = [...$('title').value].length; renderPreview(); }
+let thumbPlan = '';
+function renderPreview() { try { renderPreview0(); } catch {} } // 처음 불러올 때 아래 변수들이 아직 없을 수 있음
+function renderPreview0() {
+  const el = $('preview'); if (!el) return;
+  if (!current) { el.textContent = ''; return; }
+  const lines = [];
+  const t = $('title').value.trim();
+  if (t && t !== current.snippet.title) lines.push('제목 → ' + t);
+  if (thumbPlan) lines.push('썸네일 → ' + thumbPlan);
+  if (bPriv && current.status && bPriv !== current.status.privacyStatus) lines.push('공개 범위 → ' + PRIV[bPriv]);
+  const pl = $('plSel'); if (pl && pl.value) lines.push('재생목록 → ' + pl.selectedOptions[0].textContent + '에 추가');
+  el.textContent = lines.length ? '적용하면 바뀌는 것\n' + lines.map(x => '· ' + x).join('\n') : '바뀌는 것 없음';
+}
 // autoQuiet: 자동으로 채운 제목은 '저장 안 한 제목'으로 기억하지 않음 (사람이 고치거나 고르면 해제)
 let autoQuiet = false;
 $('title').oninput = e => { updateCount(); if (e) autoQuiet = false; if (current && !autoQuiet) localStorage.setItem('yt_draft_' + current.id, $('title').value); };
@@ -657,6 +695,7 @@ function renderPriv() {
   });
   const now = current && current.status ? current.status.privacyStatus : '';
   $('privWarn').hidden = !(bPriv === 'public' && now && now !== 'public');
+  renderPreview();
 }
 
 // 재생목록: 내 채널 목록을 불러와 고름. 새벽·수요·금요·주일 새벽은 "새벽, 수요, 금요기도회"를 미리 골라 둠
@@ -681,21 +720,27 @@ function plDefault() {
   const o = [...sel.options].find(x => want && x.textContent === want);
   sel.value = o ? o.value : '';
   $('plInfo').textContent = sel.value ? '이미 들어 있으면 그대로 둬요.' : '';
+  renderPreview();
 }
-$('plSel').onchange = () => { plTouched = true; $('plInfo').textContent = $('plSel').value ? '이미 들어 있으면 그대로 둬요.' : ''; };
+$('plSel').onchange = () => { plTouched = true; renderPreview(); $('plInfo').textContent = $('plSel').value ? '이미 들어 있으면 그대로 둬요.' : ''; };
 
 // 위에서 아래로 당기면 새로고침 (페이지를 다시 열지 않고 방송 정보만 다시 불러와서 로그인이 안 풀림)
 let ptrY = null, ptrGo = false;
 addEventListener('touchstart', e => { ptrY = scrollY <= 0 ? e.touches[0].clientY : null; ptrGo = false; }, { passive: true });
 addEventListener('touchmove', e => {
   if (ptrY === null) return;
-  ptrGo = scrollY <= 0 && e.touches[0].clientY - ptrY > 90;
-  $('ptr').hidden = !ptrGo;
+  const dy = e.touches[0].clientY - ptrY;
+  ptrGo = scrollY <= 0 && dy > 90;
+  const ptr = $('ptr'); ptr.hidden = !(scrollY <= 0 && dy > 20);
+  if (!ptr.hidden && !ptr.classList.contains('spin')) { ptr.style.transform = 'rotate(' + dy * 3 + 'deg)'; ptr.style.opacity = Math.min(1, dy / 90); }
 }, { passive: true });
 addEventListener('touchend', () => {
-  $('ptr').hidden = true;
-  if (ptrGo && token && Date.now() < tokenExp - 60000) loadLive(current ? current.id : undefined).then(() => status('새로고침했어요.', 'ok')).catch(e => status(e.message, 'err'));
-  else if (ptrGo) $('loginBtn').click();
+  const ptr = $('ptr');
+  if (ptrGo && token && Date.now() < tokenExp - 60000) {
+    ptr.hidden = false; ptr.style.transform = ''; ptr.style.opacity = 1; ptr.classList.add('spin');
+    loadAuto();
+    loadLive(current ? current.id : undefined).then(() => status('새로고침했어요.', 'ok')).catch(e => status(e.message, 'err')).finally(() => { ptr.classList.remove('spin'); ptr.hidden = true; });
+  } else { ptr.hidden = true; if (ptrGo) $('loginBtn').click(); }
   ptrY = null; ptrGo = false;
 });
 renderDays(); renderSvc();
@@ -751,6 +796,8 @@ async function renderDefThumb() {
   if (src) $('thumbPrev').src = URL.createObjectURL(src);
   $('saveDefBox').hidden = !(f && bSvc);
   if (bSvc) $('saveDefText').textContent = '이 사진을 ' + thumbName() + ' 기본 썸네일로 저장' + (def ? ' (지금 기본 사진 바꾸기)' : '');
+  thumbPlan = already ? '' : f ? '이번만 고른 사진' : def ? thumbName() + ' 기본 썸네일' : '';
+  renderPreview();
   $('thumbInfo').textContent = already ? thumbName() + ' 기본 썸네일이 이미 올라가 있어요.' : f ? '이번만 고른 사진이 올라가요.'
     : def ? thumbName() + ' 기본 썸네일이 올라가요.'
     : bSvc ? '썸네일은 그대로 둬요. (' + thumbName() + ' 기본 썸네일이 아직 없어요. 사진을 고르고 기본으로 저장해 두면 다음부터 자동으로 들어가요.)'
