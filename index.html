@@ -63,6 +63,14 @@
   .chips.grid2 button { width:100%; }
   .chips button.on { background:var(--blue); color:#000; }
   .count { text-align:right; font-size:15px; color:var(--muted); }
+  .curBox { display:flex; gap:12px; align-items:center; padding:12px; border-radius:10px; border:1px solid var(--line); background:#121212; }
+  .curBox img { width:120px; aspect-ratio:16/9; object-fit:cover; border-radius:6px; flex:none; }
+  #curTitle { font-size:21px; line-height:1.4; overflow-wrap:anywhere; min-width:0; }
+  .sec { font-size:22px; font-weight:700; margin:22px 0 0; padding-top:16px; border-top:1px solid var(--line); }
+  label.step { color:var(--text); font-size:19px; margin-top:20px; }
+  label.chk { display:flex; gap:10px; align-items:center; color:var(--text); font-weight:500; margin-top:10px; }
+  label.chk input { width:24px; height:24px; flex:none; }
+  button.small { font-size:17px; padding:12px; background:transparent; border:1px solid var(--line); color:var(--muted); }
   details summary { cursor:pointer; color:var(--muted); font-size:17px; padding:6px 0; }
 </style>
 </head>
@@ -96,12 +104,20 @@
 </div>
 
 <div class="card" id="editCard" hidden>
-  <label>설정된 유튜브 제목</label>
-  <div id="curTitle" style="font-size:21px; line-height:1.4; padding:14px; border-radius:10px; border:1px solid var(--line); background:#121212; overflow-wrap:anywhere; margin-bottom:14px"></div>
-  <label>날짜</label>
+  <label>지금 설정되어 있는 라이브 스트리밍 제목</label>
+  <div class="curBox">
+    <img id="curThumb" alt="" hidden>
+    <div id="curTitle"></div>
+  </div>
+
+  <div class="sec">변경할 스트리밍 제목</div>
+  <p class="muted" style="margin:4px 0 0">보통은 자동으로 바뀌어요. 직접 바꿔야 할 때만 아래 순서대로 쓰세요.</p>
+
+  <label class="step">날짜 지정</label>
   <div class="chips" id="dayChips"></div>
   <input id="bDate" type="date" style="margin-top:8px">
-  <label style="margin-top:14px">예배 제목</label>
+
+  <label class="step">제목 지정</label>
   <p class="muted" id="svcHint">먼저 날짜를 고르세요.</p>
   <div class="chips" id="svcChips"></div>
   <div id="locBox" hidden>
@@ -109,23 +125,20 @@
     <div class="chips" id="locChips"></div>
     <p class="muted" id="locInfo"></p>
   </div>
-  <label for="title" style="margin-top:16px">새 제목</label>
+  <label for="title" style="margin-top:14px">만들어진 제목 (직접 고쳐도 돼요)</label>
   <textarea id="title" maxlength="100"></textarea>
   <div class="count"><span id="cnt">0</span>/100</div>
-  <button class="save" id="saveBtn">제목 저장</button>
-  <button id="resetBtn">처음 상태로 되돌리기</button>
-  <button id="addPreset">지금 제목을 프리셋에 추가</button>
-  <div id="defThumbBox" hidden style="margin-top:16px;padding:12px;border:1px dashed var(--line);border-radius:10px">
-    <label id="defThumbLabel">기본 썸네일</label>
-    <img id="defThumbPrev" alt="" style="width:100%;border-radius:8px;display:none;margin-bottom:6px">
-    <p class="muted" id="defThumbInfo"></p>
-    <input id="defThumbFile" type="file" accept="image/*" style="font-size:18px">
-    <button id="defThumbBtn">이 예배 기본 썸네일로 등록</button>
-  </div>
-  <label style="margin-top:16px">썸네일 바꾸기 (이번만)</label>
+
+  <label class="step">썸네일 지정</label>
   <img id="thumbPrev" alt="" style="width:100%;border-radius:8px;display:none;margin-bottom:6px">
+  <p class="muted" id="thumbInfo" style="margin:0 0 8px">썸네일은 그대로 둬요.</p>
+  <label for="thumbFile" style="font-size:16px">이번만 다른 사진 고르기</label>
   <input id="thumbFile" type="file" accept="image/*" style="font-size:18px">
-  <button id="thumbBtn">썸네일 저장</button>
+  <label class="chk" id="saveDefBox" hidden><input type="checkbox" id="saveDefault"> <span id="saveDefText">이 사진을 이 예배 기본 썸네일로 저장</span></label>
+
+  <label class="step">스트리밍 설정</label>
+  <button class="save" id="saveBtn">유튜브에 적용 (제목 + 썸네일)</button>
+  <button id="resetBtn" class="small">처음 상태로 되돌리기</button>
 </div>
 
 <details class="card" id="nextCard" hidden><summary>고급: 다음 방송 새로 만들기 (보통은 필요 없어요)</summary>
@@ -146,16 +159,17 @@
 
 <details class="card" id="presetCard"><summary>프리셋 제목 (눌러서 펼치기)</summary>
   <div id="presets"></div>
-  <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
+  <p class="muted" id="noPreset">프리셋이 없습니다. 오른쪽에서 제목을 만들고 아래 버튼을 누르세요.</p>
+  <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-7</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-8</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-7';
+const VERSION = '2026-12-18-8';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -188,10 +202,15 @@ $('resetClient').onclick = () => { localStorage.removeItem('yt_client_id'); loca
 
 // 처음엔 계정·채널을 고르고, 그 채널을 기억한 뒤 만료되면 선택 없이 같은 계정으로 다시 받음.
 // 다시 받은 토큰의 채널이 기억한 채널과 다르면 버리고 다음엔 계정 선택 화면을 띄움 (채널 오선택 방지).
-let forcePick = false;
+// 여러 요청이 동시에 토큰을 찾을 때(방송 목록은 3개를 한꺼번에 부름) 로그인 창이 여러 번 뜨며 꼬이지 않도록 하나만 진행
+let forcePick = false, tokenWait = null;
 function getToken() {
+  if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
+  if (!tokenWait) tokenWait = askToken().finally(() => { tokenWait = null; });
+  return tokenWait;
+}
+function askToken() {
   return new Promise((resolve, reject) => {
-    if (token && Date.now() < tokenExp - 60000) return resolve(token);
     const cid = localStorage.getItem('yt_client_id');
     if (!cid) { $('setupCard').hidden = false; return reject(new Error('먼저 클라이언트 ID를 저장하세요.')); }
     if (!window.google?.accounts?.oauth2) return reject(new Error('Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 누르세요.'));
@@ -297,7 +316,8 @@ async function select(videoId, el) {
   else { localStorage.removeItem('yt_draft_' + current.id); if (!bSvc) autoPick(); else buildTitle(); }
   updateCount();
   const th = current.snippet.thumbnails && (current.snippet.thumbnails.medium || current.snippet.thumbnails.default);
-  $('thumbPrev').style.display = th ? 'block' : 'none'; if (th) $('thumbPrev').src = th.url + '?t=' + Date.now();
+  $('curThumb').hidden = !th; if (th) $('curThumb').src = th.url + '?t=' + Date.now();
+  $('thumbFile').value = ''; renderDefThumb();
 }
 
 function parseId(s) {
@@ -316,33 +336,41 @@ function updateCount() { $('cnt').textContent = [...$('title').value].length; }
 let autoQuiet = false;
 $('title').oninput = e => { updateCount(); if (e) autoQuiet = false; if (current && !autoQuiet) localStorage.setItem('yt_draft_' + current.id, $('title').value); };
 
+// 스트리밍 설정: 바뀐 제목과 고른 썸네일을 한 번에 유튜브에 적용
+// 로그인이 필요하면 버튼을 누른 바로 그 순간에 로그인 창을 띄워야(사진 변환 등 기다린 뒤엔 창이 막힘) 하므로 getToken 먼저
 $('saveBtn').onclick = async () => {
   if (!current) return;
   const title = $('title').value.trim().replace(/[<>]/g, '');
   if (!title) return status('제목이 비어 있습니다.', 'err');
-  $('saveBtn').disabled = true; status('저장 중...');
+  $('saveBtn').disabled = true; status('적용 중...');
   try {
-    // 최신 정보를 다시 받아서 설명/태그/카테고리를 그대로 유지
-    const fresh = (await api('/videos?part=snippet&id=' + current.id)).items[0];
-    const sn = fresh.snippet;
-    const snippet = { title, categoryId: sn.categoryId, description: sn.description || '' };
-    if (sn.tags) snippet.tags = sn.tags;
-    if (sn.defaultLanguage) snippet.defaultLanguage = sn.defaultLanguage;
-    const r = await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: current.id, snippet }) });
-    current = r; showCurTitle();
-    localStorage.removeItem('yt_draft_' + current.id);
-    status('✅ 제목을 바꿨습니다: ' + r.snippet.title + '\n(시청자 화면에는 반영까지 조금 걸릴 수 있어요)', 'ok');
-    if (!window._manualThumb && bSvc && title.includes(bSvc)) {
-      const blob = await thumbGet(thumbKey());
-      if (blob) {
-        status('✅ 제목 저장 완료. 기본 썸네일(' + bSvc + ') 올리는 중...');
-        await uploadThumb(blob);
-        status('✅ 제목과 기본 썸네일(' + bSvc + ')을 바꿨어요.\n제목: ' + r.snippet.title, 'ok');
-        showCurrentThumb(blob);
-      }
+    await getToken();
+    const done = [];
+    if (title !== current.snippet.title) {
+      // 최신 정보를 다시 받아서 설명/태그/카테고리를 그대로 유지
+      const fresh = (await api('/videos?part=snippet&id=' + current.id)).items[0];
+      const sn = fresh.snippet;
+      const snippet = { title, categoryId: sn.categoryId, description: sn.description || '' };
+      if (sn.tags) snippet.tags = sn.tags;
+      if (sn.defaultLanguage) snippet.defaultLanguage = sn.defaultLanguage;
+      const r = await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: current.id, snippet }) });
+      current = r; showCurTitle();
+      localStorage.removeItem('yt_draft_' + current.id);
+      document.querySelectorAll('.bc.sel .t').forEach(t => t.textContent = r.snippet.title);
+      done.push('제목');
     }
-    document.querySelectorAll('.bc.sel .t').forEach(t => t.textContent = r.snippet.title);
-  } catch (e) { status('저장 실패: ' + e.message, 'err'); }
+    const pick = await pendingThumb();
+    if (pick) {
+      status('✅ ' + (done.length ? '제목 적용 완료. ' : '') + '썸네일 올리는 중...');
+      if (pick.file && $('saveDefault').checked && bSvc) await thumbPut(thumbKey(), pick.blob);
+      await uploadThumb(pick.blob);
+      appliedDef = bSvc && (!pick.file || $('saveDefault').checked) ? current.id + '|' + thumbKey() : '';
+      $('curThumb').src = URL.createObjectURL(pick.blob); $('curThumb').hidden = false;
+      $('thumbFile').value = ''; $('saveDefault').checked = false; renderDefThumb();
+      done.push('썸네일');
+    }
+    status(done.length ? '✅ ' + done.join('과 ') + '을 유튜브에 적용했어요.\n제목: ' + current.snippet.title + '\n(시청자 화면에는 반영까지 조금 걸릴 수 있어요)' : '바뀐 게 없어요. 제목이나 썸네일을 바꾼 뒤 눌러 주세요.', 'ok');
+  } catch (e) { status('적용 실패: ' + e.message, 'err'); }
   finally { $('saveBtn').disabled = false; }
 };
 
@@ -361,26 +389,7 @@ function toJpeg(file) {
     img.src = URL.createObjectURL(file);
   });
 }
-$('thumbFile').onchange = () => { const f = $('thumbFile').files[0]; if (f) { $('thumbPrev').src = URL.createObjectURL(f); $('thumbPrev').style.display = 'block'; } };
-$('thumbBtn').onclick = async () => {
-  const f = $('thumbFile').files[0];
-  if (!current) return status('먼저 방송을 고르세요.', 'err');
-  if (!f) return status('먼저 사진을 고르세요.', 'err');
-  $('thumbBtn').disabled = true;
-  try {
-    const t = await getToken();
-    const typed = $('title').value.trim();
-    if (typed && typed !== current.snippet.title) { status('썸네일 전에 바꾼 제목부터 저장할게요...'); $('thumbBtn').disabled = false; window._manualThumb = true; try { await $('saveBtn').onclick(); } finally { window._manualThumb = false; } $('thumbBtn').disabled = true; }
-    status('썸네일 올리는 중...');
-    const blob = await toJpeg(f);
-    const r = await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + encodeURIComponent(current.id),
-      { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg' }, body: blob });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error((d.error && d.error.message) || ('HTTP ' + r.status));
-    status('✅ 썸네일을 바꿨어요. 제목: ' + current.snippet.title, 'ok');
-  } catch (e) { status('썸네일 실패: ' + e.message, 'err'); }
-  finally { $('thumbBtn').disabled = false; }
-};
+$('thumbFile').onchange = () => { $('saveDefault').checked = false; renderDefThumb(); };
 
 // 다음 방송 미리 만들기
 let lastInfo = null;
@@ -503,7 +512,7 @@ function setDay(d) { autoQuiet = false; $('bDate').value = ymd(d); bSvc = ''; re
 function renderDays() {
   const box = $('dayChips'); box.innerHTML = '';
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  ['오늘', '내일', '모레'].forEach((name, i) => {
+  ['지금', '내일', '모레'].forEach((name, i) => {
     const d = new Date(today); d.setDate(d.getDate() + i);
     const b = document.createElement('button');
     b.textContent = `${name} ${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
@@ -597,34 +606,28 @@ async function uploadThumb(blob) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('썸네일: ' + ((d.error && d.error.message) || ('HTTP ' + r.status)));
 }
-function showCurrentThumb(blob) { $('thumbPrev').src = URL.createObjectURL(blob); $('thumbPrev').style.display = 'block'; }
-async function renderDefThumb() {
-  if (!bSvc) { $('defThumbBox').hidden = true; $('saveBtn').textContent = '제목 저장'; return; }
-  $('defThumbBox').hidden = false;
-  $('defThumbLabel').textContent = '기본 썸네일: ' + thumbName();
-  const blob = await thumbGet(thumbKey());
-  $('saveBtn').textContent = blob ? '제목 + 썸네일 저장' : '제목 저장';
-  if (blob) { $('defThumbPrev').src = URL.createObjectURL(blob); $('defThumbPrev').style.display = 'block'; $('defThumbInfo').textContent = '제목 저장을 누르면 이 썸네일도 같이 올라가요.'; $('defThumbBtn').textContent = '다른 사진으로 바꾸기'; }
-  else { $('defThumbPrev').style.display = 'none'; $('defThumbInfo').textContent = '아직 등록된 사진이 없어요. 한 번 등록해 두면 다음부터 자동으로 들어가요.'; $('defThumbBtn').textContent = '이 예배 기본 썸네일로 등록'; }
+// 적용할 썸네일: 이번만 고른 사진 > 이 예배 기본 썸네일 > 없음(그대로)
+let appliedDef = ''; // 이 방송에 이미 올린 기본 썸네일 (같은 걸 또 올리지 않음)
+async function pendingThumb() {
+  const f = $('thumbFile').files[0];
+  if (f) return { file: true, blob: await toJpeg(f) };
+  const blob = bSvc && appliedDef !== current.id + '|' + thumbKey() ? await thumbGet(thumbKey()) : null;
+  return blob ? { file: false, blob } : null;
 }
-$('defThumbBtn').onclick = async () => {
-  const f = $('defThumbFile').files[0];
-  if (!f) return status('먼저 위에서 사진을 고르세요.', 'err');
-  if (!current) return status('먼저 로그인해서 방송을 불러오세요.', 'err');
-  $('defThumbBtn').disabled = true;
-  try {
-    status('사진 저장 중...');
-    const blob = await toJpeg(f);
-    await thumbPut(thumbKey(), blob);
-    $('defThumbFile').value = '';
-    await renderDefThumb();
-    status('사진을 등록했어요. 지금 방송에도 올리는 중...');
-    await uploadThumb(blob);
-    showCurrentThumb(blob);
-    status('✅ ' + thumbName() + ' 기본 썸네일을 등록하고, 지금 고른 방송에도 적용했어요.', 'ok');
-  } catch (e) { status('썸네일 실패: ' + e.message, 'err'); }
-  finally { $('defThumbBtn').disabled = false; }
-};
+async function renderDefThumb() {
+  const f = $('thumbFile').files[0];
+  const def = bSvc ? await thumbGet(thumbKey()) : null;
+  const already = !f && def && current && appliedDef === current.id + '|' + thumbKey();
+  const src = already ? null : f || def;
+  $('thumbPrev').style.display = src ? 'block' : 'none';
+  if (src) $('thumbPrev').src = URL.createObjectURL(src);
+  $('saveDefBox').hidden = !(f && bSvc);
+  if (bSvc) $('saveDefText').textContent = '이 사진을 ' + thumbName() + ' 기본 썸네일로 저장' + (def ? ' (지금 기본 사진 바꾸기)' : '');
+  $('thumbInfo').textContent = already ? thumbName() + ' 기본 썸네일이 이미 올라가 있어요.' : f ? '이번만 고른 사진이 올라가요.'
+    : def ? thumbName() + ' 기본 썸네일이 올라가요.'
+    : bSvc ? '썸네일은 그대로 둬요. (' + thumbName() + ' 기본 썸네일이 아직 없어요. 사진을 고르고 기본으로 저장해 두면 다음부터 자동으로 들어가요.)'
+    : '썸네일은 그대로 둬요.';
+}
 
 // 프리셋
 function getPresets() { try { return JSON.parse(localStorage.getItem('yt_presets') || '[]'); } catch { return []; } }
