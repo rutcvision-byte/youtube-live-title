@@ -96,7 +96,7 @@
 </div>
 
 <div class="card" id="editCard" hidden>
-  <label>지금 유튜브 제목</label>
+  <label>설정된 유튜브 제목</label>
   <div id="curTitle" style="font-size:21px; line-height:1.4; padding:14px; border-radius:10px; border:1px solid var(--line); background:#121212; overflow-wrap:anywhere; margin-bottom:14px"></div>
   <label>날짜</label>
   <div class="chips" id="dayChips"></div>
@@ -149,13 +149,13 @@
   <p class="muted" id="noPreset">프리셋이 없습니다. 제목을 입력하고 "프리셋에 추가"를 누르세요.</p>
 </details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-6</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-7</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-6';
+const VERSION = '2026-12-18-7';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -445,6 +445,7 @@ function svcFor(d) {
   if (w === 0) return ['주일 새벽기도', '구역공과', '주일 1부', '주일 2부'];
   if (w === 3) return ['새벽기도', '수요예배'];
   if (w === 5) return ['새벽기도', '금요기도회'];
+  if (w === 6) return ['토요 전도학교'];
   return ['새벽기도'];
 }
 const MAIN_SVC = ['구역공과', '주일 1부', '주일 2부'];
@@ -487,7 +488,7 @@ function renderLoc() {
     b.onclick = () => { bLoc = name; localStorage.setItem('yt_loc', name); renderLoc(); buildTitle(); };
     box.appendChild(b);
   });
-  $('locInfo').textContent = locAuto ? `교회 일정에서 ${locAuto}(으)로 확인했어요.` : '교회 일정에서 확인하지 못해 직접 골라 주세요.';
+  $('locInfo').textContent = locAuto ? `본부 일정에서 ${locAuto}(으)로 확인했어요.` : '본부 일정에서 확인하지 못해 직접 골라 주세요.';
 }
 async function autoLoc() {
   locAuto = '';
@@ -521,7 +522,8 @@ function renderSvc() {
   list.forEach(name => {
     const b = document.createElement('button'); b.textContent = name;
     if (name === bSvc) b.className = 'on';
-    b.onclick = () => { autoQuiet = false; bSvc = name; renderSvc(); buildTitle(); };
+    // 선택된 버튼을 한 번 더 누르면 선택 해제 → 제목을 설정된 유튜브 제목으로 되돌림
+    b.onclick = () => { autoQuiet = false; if (bSvc === name) { bSvc = ''; renderSvc(); renderDefThumb(); if (current) { $('title').value = current.snippet.title; localStorage.removeItem('yt_draft_' + current.id); updateCount(); } return; } bSvc = name; renderSvc(); buildTitle(); };
     box.appendChild(b);
   });
 }
@@ -531,13 +533,13 @@ function buildTitle() {
   const date = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
   let t;
   if (MAIN_SVC.includes(bSvc)) t = `[4K LIVE] ${date} 임마누엘교회(${bLoc}) - ${bSvc}`;
-  else if (bSvc === '수요예배' || bSvc === '금요기도회' || bSvc === '주일 새벽기도') t = `${date} ${bSvc}`;
+  else if (bSvc === '수요예배' || bSvc === '금요기도회' || bSvc === '주일 새벽기도' || bSvc === '토요 전도학교') t = `${date} ${bSvc}`;
   else t = `${date} (${WD[d.getDay()]}) ${bSvc}`;
   $('title').value = t; lastBuilt = t; $('title').oninput(); renderDefThumb();
   if (!$('nextCard').hidden) $('nextTitle').value = t;
 }
 $('bDate').onchange = () => { autoQuiet = false; bSvc = ''; renderDays(); renderSvc(); autoLoc(); };
-function showCurTitle() { $('curTitle').textContent = current ? '제목 : ' + current.snippet.title : ''; }
+function showCurTitle() { $('curTitle').textContent = current ? current.snippet.title : ''; }
 // 날짜·예배·제목을 만지다가 처음(자동 선택) 상태로 되돌리기
 $('resetBtn').onclick = () => {
   if (!current) return;
