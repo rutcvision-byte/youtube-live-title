@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>유튜브 라이브 스트리밍 제목 바꾸기</title>
-<meta name="apple-mobile-web-app-title" content="유튜브 라이브 스트리밍 제목 바꾸기">
+<title>라이브 스트리밍 설정</title>
+<meta name="apple-mobile-web-app-title" content="라이브 스트리밍 설정">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
 <meta name="theme-color" content="#0f0f0f">
@@ -69,15 +69,20 @@
   .sec { font-size:22px; font-weight:700; margin:22px 0 0; padding-top:16px; border-top:1px solid var(--line); }
   label.step { color:var(--text); font-size:19px; margin-top:20px; }
   label.chk { display:flex; gap:10px; align-items:center; color:var(--text); font-weight:500; margin-top:10px; }
+  label.chk[hidden] { display:none; }
   label.chk input { width:24px; height:24px; flex:none; }
   button.copy { margin-top:8px; }
   .bc .copy { width:auto; padding:8px 14px; font-size:16px; }
   button.small { font-size:17px; padding:12px; background:transparent; border:1px solid var(--line); color:var(--muted); }
+  html, body { overscroll-behavior-y:contain; }
+  #ptr { position:fixed; top:calc(8px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:20; background:var(--blue); color:#000; font-weight:700; font-size:17px; padding:8px 16px; border-radius:20px; }
+  select.big { width:100%; font-size:21px; padding:14px; border-radius:10px; background:#121212; color:var(--text); border:1px solid var(--line); }
   details summary { cursor:pointer; color:var(--muted); font-size:17px; padding:6px 0; }
 </style>
 </head>
 <body>
-<header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>유튜브 라이브 스트리밍 제목 바꾸기</h1><div id="topMsg" hidden></div></header>
+<div id="ptr" hidden>↓ 놓으면 새로고침</div>
+<header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>라이브 스트리밍 설정</h1><div id="topMsg" hidden></div></header>
 
 <div class="card" id="setupCard">
   <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
@@ -141,7 +146,13 @@
   <label class="chk" id="saveDefBox" hidden><input type="checkbox" id="saveDefault"> <span id="saveDefText">이 사진을 이 예배 기본 썸네일로 저장</span></label>
 
   <label class="step">스트리밍 설정</label>
-  <button class="save" id="saveBtn">유튜브에 적용 (제목 + 썸네일)</button>
+  <label style="margin-top:6px">공개 범위</label>
+  <div class="chips" id="privChips"></div>
+  <p class="muted" id="privWarn" hidden style="color:#ffb340">공개로 바꾸면 적용하는 순간 모든 사람이 볼 수 있어요.</p>
+  <label style="margin-top:14px" for="plSel">재생목록</label>
+  <select id="plSel" class="big"><option value="">추가 안 함</option></select>
+  <p class="muted" id="plInfo" style="margin:6px 0 0"></p>
+  <button class="save" id="saveBtn">유튜브에 적용</button>
   <button id="resetBtn" class="small">처음 상태로 되돌리기</button>
 </div>
 
@@ -167,13 +178,13 @@
   <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-9</p>
+<p class="muted" style="text-align:center">버전 2026-12-18-10</p>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 
 <script>
-const VERSION = '2026-12-18-9';
+const VERSION = '2026-12-18-10';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
@@ -266,7 +277,8 @@ $('switchAcct').onclick = e => { e.preventDefault(); clearToken(); localStorage.
 setInterval(() => { if (token && Date.now() > tokenExp - 60000) { clearToken(); $('loginBtn').textContent = '탭해서 이어서 로그인'; } }, 30000);
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
-async function loadLive() {
+async function loadLive(keepId) {
+  loadPlaylists().catch(() => {});
   prepareNext().catch(e => { $('nextInfo').textContent = '지난 방송 정보를 못 불러왔어요: ' + e.message; });
   status('방송을 찾는 중...');
   const q = s => api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=' + (s === 'completed' ? 20 : 10));
@@ -304,15 +316,17 @@ async function loadLive() {
     el.appendChild(cp);
     el.onclick = () => select(b.id, el).catch(e => status(e.message, 'err'));
     list.appendChild(el);
-    if (i === 0) select(b.id, el).catch(e => status(e.message, 'err'));
+    if (keepId ? b.id === keepId : i === 0) select(b.id, el, !!keepId).catch(e => status(e.message, 'err'));
   });
+  if (keepId && !items.some(x => x.b.id === keepId)) select(keepId, null, true).catch(e => status(e.message, 'err'));
+  if (keepId) return;
   status('방송 중 ' + live.length + '개, 시작 전 ' + upcoming.length + '개를 찾았습니다.' + (live.length ? '' : '\n시작 전 방송의 제목과 썸네일을 미리 바꿔 둘 수 있어요.'), 'ok');
 }
 
-async function select(videoId, el) {
+async function select(videoId, el, keep) {
   document.querySelectorAll('.bc').forEach(x => x.classList.remove('sel'));
   if (el) el.classList.add('sel');
-  const d = await api('/videos?part=snippet&id=' + encodeURIComponent(videoId));
+  const d = await api('/videos?part=snippet,status&id=' + encodeURIComponent(videoId));
   if (!d.items || !d.items.length) throw new Error('영상을 찾지 못했습니다: ' + videoId);
   current = d.items[0];
   $('editCard').hidden = false;
@@ -320,7 +334,8 @@ async function select(videoId, el) {
   const draft = localStorage.getItem('yt_draft_' + current.id);
   showCurTitle();
   if (draft && draft !== current.snippet.title) { $('title').value = draft; status('저장하지 않은 제목을 다시 불러왔어요. "제목 저장"을 눌러야 YouTube에 반영돼요.', 'err'); }
-  else { localStorage.removeItem('yt_draft_' + current.id); if (!bSvc) autoPick(); else buildTitle(); }
+  else { localStorage.removeItem('yt_draft_' + current.id); if (keep) {} else if (!bSvc) autoPick(); else buildTitle(); }
+  bPriv = current.status ? current.status.privacyStatus : ''; renderPriv();
   updateCount();
   const th = current.snippet.thumbnails && (current.snippet.thumbnails.medium || current.snippet.thumbnails.default);
   $('curThumb').hidden = !th; if (th) $('curThumb').src = th.url + '?t=' + Date.now();
@@ -361,7 +376,7 @@ $('saveBtn').onclick = async () => {
       if (sn.tags) snippet.tags = sn.tags;
       if (sn.defaultLanguage) snippet.defaultLanguage = sn.defaultLanguage;
       const r = await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: current.id, snippet }) });
-      current = r; showCurTitle();
+      current = { ...current, snippet: r.snippet }; showCurTitle();
       localStorage.removeItem('yt_draft_' + current.id);
       document.querySelectorAll('.bc.sel .t').forEach(t => t.textContent = r.snippet.title);
       done.push('제목');
@@ -376,7 +391,30 @@ $('saveBtn').onclick = async () => {
       $('thumbFile').value = ''; $('saveDefault').checked = false; renderDefThumb();
       done.push('썸네일');
     }
-    status(done.length ? '✅ ' + done.join('과 ') + '을 유튜브에 적용했어요.\n제목: ' + current.snippet.title + '\n(시청자 화면에는 반영까지 조금 걸릴 수 있어요)' : '바뀐 게 없어요. 제목이나 썸네일을 바꾼 뒤 눌러 주세요.', 'ok');
+    if (bPriv && current.status && bPriv !== current.status.privacyStatus) {
+      // status를 고칠 땐 다른 값이 기본값으로 돌아가지 않게 지금 값을 그대로 같이 보냄
+      const st = (await api('/videos?part=status&id=' + current.id)).items[0].status;
+      const body = { privacyStatus: bPriv };
+      ['embeddable', 'license', 'publicStatsViewable', 'selfDeclaredMadeForKids'].forEach(k => { if (st[k] !== undefined) body[k] = st[k]; });
+      const r = await api('/videos?part=status', { method: 'PUT', body: JSON.stringify({ id: current.id, status: body }) });
+      current = { ...current, status: r.status };
+      done.push('공개 범위(' + PRIV[bPriv] + ')');
+    }
+    const pl = $('plSel').value;
+    if (pl) {
+      const have = await api('/playlistItems?part=id&playlistId=' + pl + '&videoId=' + current.id);
+      const name = $('plSel').selectedOptions[0].textContent;
+      if (!(have.items || []).length) {
+        await api('/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: pl, resourceId: { kind: 'youtube#video', videoId: current.id } } }) });
+        done.push('재생목록(' + name + ')');
+      }
+      $('plSel').value = ''; plTouched = false; $('plInfo').textContent = '';
+    }
+    if (!done.length) return status('바뀐 게 없어요. 제목·썸네일·공개 범위·재생목록 중 하나를 바꾼 뒤 눌러 주세요.', 'ok');
+    const msg = '✅ 적용: ' + done.join(' · ') + '\n제목: ' + current.snippet.title + ' (시청자 화면엔 조금 늦게 보일 수 있어요)';
+    status(msg + '\n새로고침 중...', 'ok');
+    await loadLive(current.id).catch(() => {});
+    status(msg, 'ok');
   } catch (e) { status('적용 실패: ' + e.message, 'err'); }
   finally { $('saveBtn').disabled = false; }
 };
@@ -539,7 +577,7 @@ function renderSvc() {
     const b = document.createElement('button'); b.textContent = name;
     if (name === bSvc) b.className = 'on';
     // 선택된 버튼을 한 번 더 누르면 선택 해제 → 제목을 설정된 유튜브 제목으로 되돌림
-    b.onclick = () => { autoQuiet = false; if (bSvc === name) { bSvc = ''; renderSvc(); renderDefThumb(); if (current) { $('title').value = current.snippet.title; localStorage.removeItem('yt_draft_' + current.id); updateCount(); } return; } bSvc = name; renderSvc(); buildTitle(); };
+    b.onclick = () => { autoQuiet = false; if (bSvc === name) { bSvc = ''; renderSvc(); renderDefThumb(); setDefaultTitle(); plDefault(); return; } bSvc = name; renderSvc(); buildTitle(); };
     box.appendChild(b);
   });
 }
@@ -551,7 +589,7 @@ function buildTitle() {
   if (MAIN_SVC.includes(bSvc)) t = `[4K LIVE] ${date} 임마누엘교회(${bLoc}) - ${bSvc}`;
   else if (bSvc === '수요예배' || bSvc === '금요기도회' || bSvc === '주일 새벽기도' || bSvc === '토요 전도학교') t = `${date} ${bSvc}`;
   else t = `${date} (${WD[d.getDay()]}) ${bSvc}`;
-  $('title').value = t; lastBuilt = t; $('title').oninput(); renderDefThumb();
+  $('title').value = t; lastBuilt = t; $('title').oninput(); renderDefThumb(); plDefault();
   if (!$('nextCard').hidden) $('nextTitle').value = t;
 }
 $('bDate').onchange = () => { autoQuiet = false; bSvc = ''; renderDays(); renderSvc(); autoLoc(); };
@@ -576,7 +614,8 @@ function showCurTitle() { $('curTitle').textContent = current ? current.snippet.
 $('resetBtn').onclick = () => {
   if (!current) return;
   localStorage.removeItem('yt_draft_' + current.id);
-  bSvc = ''; $('title').value = current.snippet.title; updateCount();
+  bSvc = ''; plTouched = false; $('title').value = current.snippet.title; updateCount();
+  bPriv = current.status ? current.status.privacyStatus : ''; renderPriv();
   autoPick();
   status('처음 상태로 되돌렸어요.', 'ok');
 };
@@ -592,7 +631,68 @@ function autoPick() {
   else if (w === 5 && m < 22 * 60 + 30) svc = '금요기도회';
   else { d.setDate(d.getDate() + (w === 5 ? 2 : 1)); svc = d.getDay() === 0 ? '주일 새벽기도' : '새벽기도'; }
   autoQuiet = true; $('bDate').value = ymd(d); bSvc = svc; renderDays(); renderSvc(); autoLoc();
+  if (!svc) setDefaultTitle();
 }
+// 예배를 안 고르면 제목은 "실시간 스트리밍" (급하게 비공개로 녹화할 때 그대로 적용해서 씀)
+const DEFAULT_TITLE = '실시간 스트리밍';
+function setDefaultTitle() {
+  $('title').value = DEFAULT_TITLE; updateCount();
+  if (current) localStorage.removeItem('yt_draft_' + current.id);
+}
+
+// 공개 범위: 처음엔 지금 유튜브 설정 그대로, 누른 것만 바뀜
+const PRIV = { public: '공개', unlisted: '일부 공개', private: '비공개' };
+let bPriv = '';
+function renderPriv() {
+  const box = $('privChips'); box.innerHTML = '';
+  Object.keys(PRIV).forEach(k => {
+    const b = document.createElement('button'); b.textContent = PRIV[k];
+    if (k === bPriv) b.className = 'on';
+    b.onclick = () => { bPriv = k; renderPriv(); };
+    box.appendChild(b);
+  });
+  const now = current && current.status ? current.status.privacyStatus : '';
+  $('privWarn').hidden = !(bPriv === 'public' && now && now !== 'public');
+}
+
+// 재생목록: 내 채널 목록을 불러와 고름. 새벽·수요·금요·주일 새벽은 "새벽, 수요, 금요기도회"를 미리 골라 둠
+const REG_SVC = ['새벽기도', '주일 새벽기도', '수요예배', '금요기도회'], REG_PL = '새벽, 수요, 금요기도회';
+let plTouched = false, plLoaded = false;
+async function loadPlaylists() {
+  if (plLoaded) return;
+  const items = [];
+  let tok = '';
+  do {
+    const d = await api('/playlists?part=snippet&mine=true&maxResults=50' + (tok ? '&pageToken=' + tok : ''));
+    items.push(...(d.items || [])); tok = d.nextPageToken || '';
+  } while (tok);
+  const sel = $('plSel'); sel.innerHTML = '<option value="">추가 안 함</option>';
+  items.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.snippet.title; sel.appendChild(o); });
+  plLoaded = true; plDefault();
+}
+function plDefault() {
+  if (plTouched) return;
+  const sel = $('plSel'), want = REG_SVC.includes(bSvc) ? REG_PL : '';
+  const o = [...sel.options].find(x => want && x.textContent === want);
+  sel.value = o ? o.value : '';
+  $('plInfo').textContent = sel.value ? '이미 들어 있으면 그대로 둬요.' : '';
+}
+$('plSel').onchange = () => { plTouched = true; $('plInfo').textContent = $('plSel').value ? '이미 들어 있으면 그대로 둬요.' : ''; };
+
+// 위에서 아래로 당기면 새로고침 (페이지를 다시 열지 않고 방송 정보만 다시 불러와서 로그인이 안 풀림)
+let ptrY = null, ptrGo = false;
+addEventListener('touchstart', e => { ptrY = scrollY <= 0 ? e.touches[0].clientY : null; ptrGo = false; }, { passive: true });
+addEventListener('touchmove', e => {
+  if (ptrY === null) return;
+  ptrGo = scrollY <= 0 && e.touches[0].clientY - ptrY > 90;
+  $('ptr').hidden = !ptrGo;
+}, { passive: true });
+addEventListener('touchend', () => {
+  $('ptr').hidden = true;
+  if (ptrGo && token && Date.now() < tokenExp - 60000) loadLive(current ? current.id : undefined).then(() => status('새로고침했어요.', 'ok')).catch(e => status(e.message, 'err'));
+  else if (ptrGo) $('loginBtn').click();
+  ptrY = null; ptrGo = false;
+});
 renderDays(); renderSvc();
 
 // 예배별 기본 썸네일 (아이폰에 저장, IndexedDB)
