@@ -52,9 +52,9 @@
   .live.soon { background:#555; }
   .pvb { display:inline-block; font-size:15px; font-weight:700; padding:2px 9px; border-radius:6px; margin-left:8px; vertical-align:2px; }
   .pvb.public { background:#1a73e8; color:#fff; } .pvb.unlisted { background:#ffcc33; color:#000; } .pvb.private { background:var(--red); color:#fff; }
-  #autoLine .ab { display:inline-block; font-size:17px; padding:2px 10px; border-radius:6px; margin-right:8px; }
+  #autoLine .ab { display:table; font-size:17px; padding:2px 10px; border-radius:6px; margin:0 auto 6px; }
   #autoLine.wait .ab { background:#ffcc33; color:#000; } #autoLine.ok .ab { background:var(--green); color:#000; } #autoLine.err .ab { background:var(--red); color:#fff; }
-  #autoLine .nt { color:#fff; } #autoLine .why { color:var(--muted); font-weight:400; font-size:17px; margin-left:6px; }
+  #autoLine .nt { color:#fff; } #autoLine .why { display:block; color:var(--muted); font-weight:400; font-size:17px; margin-top:4px; }
   #status .sub { display:block; font-weight:400; font-size:17px; color:var(--muted); }
   .live { display:inline-block; background:var(--red); color:#fff; font-size:16px; font-weight:700; padding:3px 10px; border-radius:6px; margin-right:6px; }
   .bc { padding:10px; border:1px solid var(--line); border-radius:10px; margin-top:8px; }
@@ -89,7 +89,7 @@
   #ptr { position:fixed; top:calc(14px + env(safe-area-inset-top)); left:50%; width:30px; height:30px; margin-left:-15px; z-index:20; border-radius:50%; border:3px solid #555; border-top-color:#ddd; }
   #ptr.spin { animation:ptrspin .8s linear infinite; }
   @keyframes ptrspin { to { transform:rotate(360deg); } }
-  #autoLine { font-size:19px; font-weight:600; color:var(--green); margin:-2px 0 12px; }
+  #autoLine { text-align:center; font-size:19px; font-weight:600; color:var(--green); margin:-2px 0 12px; }
   #preview { font-size:16px; line-height:1.45; color:var(--text); background:#121212; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:14px; white-space:pre-wrap; }
   select.big { width:100%; font-size:21px; padding:14px; border-radius:10px; background:#121212; color:var(--text); border:1px solid var(--line); }
   a.acct { flex:1; display:block; text-align:center; margin-top:10px; font-size:17px; font-weight:600; color:#fff; }
@@ -206,7 +206,7 @@
 </details>
 
 <script>
-const VERSION = '2026-12-19-1';
+const VERSION = '2026-12-19-2';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
 async function loadAuto() {
