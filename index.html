@@ -206,7 +206,7 @@
 </details>
 
 <script>
-const VERSION = '2026-12-18-18';
+const VERSION = '2026-12-19-1';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
 async function loadAuto() {
@@ -219,7 +219,9 @@ async function loadAuto() {
   } catch {}
 }
 // 공개 범위는 로그인 뒤 불러온 방송 목록에서 같은 제목을 찾아 표시
+// 로그인 전(토큰 만료)에도 보이도록 마지막으로 확인한 값을 저장해 두었다가 표시, 로그인하면 최신값으로 갱신
 let autoData = null, bcPriv = {}, nextPriv = '';
+try { const c = JSON.parse(localStorage.getItem('yt_priv_cache') || '{}'); bcPriv = c.bc || {}; nextPriv = c.next || ''; } catch {}
 function renderAuto() {
   if (!autoData) return;
   const { next, kind, why } = autoData;
@@ -391,6 +393,7 @@ async function loadLive(keepId) {
   if (keepId && !items.some(x => x.b.id === keepId)) select(keepId, null, true).catch(e => status(e.message, 'err'));
   bcPriv = {}; items.forEach(({ b }) => { if (b.status) bcPriv[b.snippet.title] = b.status.privacyStatus; });
   nextPriv = upcoming.length && upcoming[0].b.status ? upcoming[0].b.status.privacyStatus : ''; renderAuto();
+  localStorage.setItem('yt_priv_cache', JSON.stringify({ bc: bcPriv, next: nextPriv }));
   if (keepId) return;
   status('방송 중 ' + live.length + '개, 예정 ' + upcoming.length + '개를 찾았습니다.', 'ok', live.length ? '' : '예정 방송의 제목과 썸네일을 미리 바꿔 둘 수 있어요.');
 }
