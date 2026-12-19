@@ -235,7 +235,11 @@ def prepare_next(done):
     if not move_time_passed(last, last['snippet']['title']):  # 재생목록 이동 시각 뒤에 제목 변경
         return log('  지난 방송 재생목록 이동 시각 전이라 제목 변경은 나중에:', last['snippet']['title'])
     sid = last['contentDetails']['boundStreamId']
-    if any(b['contentDetails'].get('boundStreamId') == sid for b in broadcasts('active', 10)):
+    live = [b for b in broadcasts('active', 10) if b['contentDetails'].get('boundStreamId') == sid]
+    if live:  # 방송 중에는 못 바꿈: 알리고 10분마다 다시 시도(워크플로의 retry 실행)
+        why = '실시간 방송 중이라 자동화가 늦어짐 (끝나면 이어서 진행): ' + live[0]['snippet']['title'][:60]
+        set_state('retry', why)
+        notice(why)
         return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
     start = next_event(done)
     if not start:
@@ -263,9 +267,8 @@ def prepare_next(done):
             if not (os.path.exists(p) and open(p, encoding='utf-8').readline().strip() == b['snippet']['title']):
                 write_file('next.txt', b['snippet']['title'] + '\n' + f'moved: {last["snippet"]["title"]}\n')
             return
-        if svc == '주일 새벽기도' and not svc_of_title(b['snippet']['title']):  # 토요 행사 등 사용자가 만든 방송은 그대로 둠
-            set_state('waiting', '예정 방송이 직접 만든 방송이라 그대로 둠: ' + b['snippet']['title'][:60])
-            return log('  예정 방송이 정규 예배 제목이 아니라 건드리지 않음:', b['snippet']['title'])
+        if not svc_of_title(b['snippet']['title']):  # 직접 만든 제목이어도 알리고 그대로 진행(사용자 요청 2026-12-19)
+            notice(f'예정 방송 제목이 정규 예배가 아니었음: {b["snippet"]["title"][:60]} → {title}로 바꿈')
         log('  예정 방송 제목 바꾸기:', b['snippet']['title'], '→', title)
         v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
         sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
@@ -277,7 +280,8 @@ def prepare_next(done):
         if b['status']['privacyStatus'] != 'public':
             make_public(vid, title)
     else:  # 정규 예배는 새로 만들지 않음: 장비가 쓰는 다음 방송이 생기면 다음 실행에서 제목만 바꿈
-        set_state('waiting', '장비 다음 방송이 아직 안 생김')
+        set_state('retry', '장비 다음 방송(예정 방송)이 아직 안 생김')
+        notice(f'예정 방송이 없어서 {title} 설정이 늦어짐 (생기면 이어서 진행)')
         return log('  예정 방송이 아직 없어서 다음 실행 때 다시 확인')
     jpg = thumb_for(svc, done)
     if jpg:
@@ -337,6 +341,12 @@ def write_file(name, text):
 def set_state(kind, why):
     if not DRY:
         write_file('state.txt', f'{kind}\n{why}\n')
+
+
+def notice(msg):
+    """맥 미리 알림으로 한 번 알릴 내용 (notice.txt가 바뀌면 맥이 알림)"""
+    if not DRY:
+        write_file('notice.txt', msg + '\n')
 
 
 def write_link(text):

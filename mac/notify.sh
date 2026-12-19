@@ -54,6 +54,12 @@ if [ -n "$NEXT" ] && [ "$NEXT" != "$(cat "$DIR/last_next" 2>/dev/null)" ]; then
   remind "$MSG" "" && printf '%s' "$NEXT" > "$DIR/last_next" && echo "done notified"
 fi
 
+# 1-1) 자동화 알림: 예정 방송 문제·방송 중 지연 등 (notice.txt가 바뀌면 한 번)
+NOTE=$(curl -fsSL "$BASE/notice.txt?t=$(date +%s)" 2>/dev/null)
+if [ -n "$NOTE" ] && [ "$NOTE" != "$(cat "$DIR/last_notice" 2>/dev/null)" ]; then
+  remind "⚠️ $(echo "$NOTE" | head -n1)" "" && printf '%s' "$NOTE" > "$DIR/last_notice" && echo "notice notified"
+fi
+
 # 2) 지연·실패 경고: 기준 시각이 지났는데 다음 방송 제목이 기대와 다르면 (기준 시각부터 4시간 안에 한 번)
 DOW=$(date +%u); HM=$((10#$(date +%H)*60 + 10#$(date +%M))); EXP=""; KEY=""
 if [ "$DOW" != 6 ] && [ $HM -ge 450 ] && [ $HM -lt 690 ]; then          # 07:30~11:30, 토요일 제외
