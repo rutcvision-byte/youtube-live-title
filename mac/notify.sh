@@ -61,16 +61,16 @@ if [ -n "$NOTE" ] && [ "$NOTE" != "$(cat "$DIR/last_notice" 2>/dev/null)" ]; the
   remind "⚠️ $(echo "$NOTE" | head -n1)" "" && printf '%s' "$NOTE" > "$DIR/last_notice" && echo "notice notified"
 fi
 
-# 1-2) 조찬당회 링크를 '메모' 앱에 저장: 제목 "[2026. 12. 20. 부산 조찬당회 링크]" + 링크 한 줄 (같은 제목 있으면 건너뜀)
+# 1-2) 조찬당회 링크를 '메모' 앱에 저장: 제목 "2026. 12. 20. 부산 조찬당회 링크" + 링크 한 줄, 둘 다 큰 제목 글씨 (같은 제목 있으면 건너뜀)
 JC=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
 JURL=$(echo "$JC" | grep -oE 'https://youtube\.com/live/[A-Za-z0-9_-]+' | head -n1)
 JD=$(echo "$JC" | head -n1 | grep -oE '^[0-9]{4}\. *[0-9]+\. *[0-9]+\.')
-if [ -n "$JURL" ] && [ -n "$JD" ] && [ ! -f "$DIR/memo_${JURL##*/}" ]; then
-  osascript - "[$JD 부산 조찬당회 링크]" "$JURL" <<'AS' && touch "$DIR/memo_${JURL##*/}" && echo "memo saved"
+if [ -n "$JURL" ] && [ -n "$JD" ] && [ ! -f "$DIR/memo2_${JURL##*/}" ]; then
+  osascript - "$JD 부산 조찬당회 링크" "$JURL" <<'AS' && touch "$DIR/memo2_${JURL##*/}" && echo "memo saved"
 on run {t, u}
   tell application "Notes"
     if (count of (notes whose name is t)) > 0 then return
-    make new note with properties {body:"<div>" & t & "</div><div><a href=\"" & u & "\">" & u & "</a></div>"}
+    make new note with properties {body:"<h1>" & t & "</h1><h1><a href=\"" & u & "\">" & u & "</a></h1>"}
   end tell
 end run
 AS
