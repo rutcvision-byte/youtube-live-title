@@ -88,7 +88,7 @@ if [ "$DOW" = 6 ] && [ "$(date +%H)" -ge 22 ]; then
 이유: $WHY"; fi
     TXT=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
     if echo "$TXT" | grep -q "youtube.com/live/" && echo "$TXT" | head -n1 | grep -qF "$SUN"; then
-      remind "📌 조찬당회 링크 카톡 예약 (07:10)" "$TXT
+      remind "조찬당회 링크 카톡 예약 (07:10)" "$TXT
 $SAE" && touch "$MARK" && echo "sunday notified (jochan)"
     else
       remind "$SAE" "이번 주일은 조찬당회 예약이 없어요." && touch "$MARK" && echo "sunday notified"
