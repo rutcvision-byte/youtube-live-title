@@ -9,6 +9,7 @@ on:
     - cron: '0,10,20 12 * * 3'  # 수요 21:00~21:20 KST
     - cron: '40,50 13 * * 5'    # 금요 22:40, 22:50 KST
     - cron: '50 21 * * *' # 매일 06:50 KST: 새벽기도 재생목록 이동
+    - cron: '*/10 * * * *' # 재시도: state.txt가 retry/error일 때만 실행 (방송 중, 예정 방송 없음 등)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -26,7 +27,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Check retry
+        id: chk
+        run: |
+          if [ "${{ github.event.schedule }}" = "*/10 * * * *" ] && ! head -n1 state.txt 2>/dev/null | grep -qE '^(retry|error)$'; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "재시도할 일 없음"
+          fi
       - name: Run
+        if: steps.chk.outputs.skip != '1'
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -39,7 +47,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in jochan.txt next.txt state.txt; do [ -f "$f" ] && git add "$f"; done
+          for f in jochan.txt next.txt state.txt notice.txt; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "Update status files"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
