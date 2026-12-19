@@ -3,6 +3,7 @@
 # 1) 재생목록 지정 + 다음 방송 설정이 끝나면 완료 알림
 # 2) 기준 시각 + 40분(새벽 07:30, 수요 21:40)까지 안 끝나면 경고 (금요 뒤 주일 새벽은 토요일 21시에 설정)
 # 3) 토요일 22시: 주일 새벽기도 설정 여부 알림 (부산 주일이면 조찬당회 링크)
+# 4) 조찬당회 링크가 생기면 '메모' 앱에 한 번 저장
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
@@ -58,6 +59,21 @@ fi
 NOTE=$(curl -fsSL "$BASE/notice.txt?t=$(date +%s)" 2>/dev/null)
 if [ -n "$NOTE" ] && [ "$NOTE" != "$(cat "$DIR/last_notice" 2>/dev/null)" ]; then
   remind "⚠️ $(echo "$NOTE" | head -n1)" "" && printf '%s' "$NOTE" > "$DIR/last_notice" && echo "notice notified"
+fi
+
+# 1-2) 조찬당회 링크를 '메모' 앱에 저장: 제목 "[2026. 12. 20. 부산 조찬당회 링크]" + 링크 한 줄 (같은 제목 있으면 건너뜀)
+JC=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
+JURL=$(echo "$JC" | grep -oE 'https://youtube\.com/live/[A-Za-z0-9_-]+' | head -n1)
+JD=$(echo "$JC" | head -n1 | grep -oE '^[0-9]{4}\. *[0-9]+\. *[0-9]+\.')
+if [ -n "$JURL" ] && [ -n "$JD" ] && [ ! -f "$DIR/memo_${JURL##*/}" ]; then
+  osascript - "[$JD 부산 조찬당회 링크]" "$JURL" <<'AS' && touch "$DIR/memo_${JURL##*/}" && echo "memo saved"
+on run {t, u}
+  tell application "Notes"
+    if (count of (notes whose name is t)) > 0 then return
+    make new note with properties {body:"<div>" & t & "</div><div><a href=\"" & u & "\">" & u & "</a></div>"}
+  end tell
+end run
+AS
 fi
 
 # 2) 지연·실패 경고: 기준 시각이 지났는데 다음 방송 제목이 기대와 다르면 (기준 시각부터 4시간 안에 한 번)
