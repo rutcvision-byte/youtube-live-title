@@ -79,9 +79,10 @@ fi
 # 2) 지연·실패 경고: 기준 시각이 지났는데 다음 방송 제목이 기대와 다르면 (기준 시각부터 4시간 안에 한 번)
 DOW=$(date +%u); HM=$((10#$(date +%H)*60 + 10#$(date +%M))); EXP=""; KEY=""
 if [ "$DOW" != 6 ] && [ $HM -ge 450 ] && [ $HM -lt 690 ]; then          # 07:30~11:30, 토요일 제외
-  case $DOW in 3) EXP="$(dstr 0) 수요예배";; 5) EXP="$(dstr 0) 금요기도회";; *) EXP="$(dstr 1)";; esac
+  case $DOW in 3) EXP="$(dstr 0) 수요예배";; 5) EXP="$(dstr 0) 금요기도회";; 7) EXP="$(dstr 0) 임마누엘교회(부산) - 구역공과";; *) EXP="$(dstr 1)";; esac
   KEY="dawn"
 elif [ "$DOW" = 3 ] && [ $HM -ge 1300 ]; then EXP="$(dstr 1)"; KEY="wed"   # 수 21:40~
+elif [ "$DOW" = 7 ] && [ $HM -ge 1300 ]; then EXP="$(dstr 1)"; KEY="sun"   # 주일 21:40~ 월요 새벽
 fi
 if [ -n "$EXP" ]; then
   WMARK="$DIR/warn_$(date +%Y%m%d)_$KEY"
