@@ -255,6 +255,9 @@ def prepare_next(done):
     if sk.weekday() == 6 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=21):
         set_state('waiting', '주일 새벽기도는 토요일 21:00에 설정')  # 토요일 행사 때는 사용자가 직접 만듦
         return log('  주일 새벽기도는 토요일 21:00 이후에 설정함')
+    if sk.weekday() == 0 and sk.hour < 12 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=21):
+        set_state('waiting', '월요일 새벽기도는 주일 21:00에 설정')  # 그 전에는 구역공과 제목 유지 (사용자 요청 2026-12-20)
+        return log('  월요일 새벽기도는 주일 21:00 이후에 설정함')
     svc = '구역공과' if sk is nk else service_for(sk)
     if not svc:
         return log('  예배를 알 수 없는 일정:', sk)
