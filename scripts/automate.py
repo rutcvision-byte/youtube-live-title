@@ -3,7 +3,7 @@
 
 1. 끝난 새벽/수요/금요/주일 새벽 방송 → "새벽, 수요, 금요기도회" 재생목록에 넣기
 2. 끝난 조찬당회 → 종료 15분 뒤 비공개 + "조찬당회 메시지" 재생목록에 넣기
-3. 다음 정규 예배 → 장비가 쓰는 예정 방송의 제목·썸네일만 바꾸고 (새로 만들지 않음) 날짜 제목과 썸네일 넣기
+3. 다음 정규 예배 (주일 새벽기도 뒤에는 구역공과) → 장비가 쓰는 예정 방송의 제목·썸네일만 바꾸고 (새로 만들지 않음) 날짜 제목과 썸네일 넣기
 4. 그 주 주일이 부산(임마누엘교회)이면 조찬당회 방송 예약 → jochan.txt 에 링크 저장
 
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
@@ -127,13 +127,15 @@ def service_for(start_kst):
 
 
 def title_for(svc, d):
+    if svc == '구역공과':
+        return f'[4K LIVE] {date_str(d)} 임마누엘교회(부산) - 구역공과'
     if svc in ('수요예배', '금요기도회', '주일 새벽기도'):
         return f'{date_str(d)} {svc}'
     return f'{date_str(d)} ({WD[d.weekday()]}) {svc}'
 
 
 def svc_of_title(t):
-    for s in ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회'):
+    for s in ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회', '구역공과'):
         if t.rstrip().endswith(s):
             return s
     return None
@@ -228,7 +230,7 @@ def thumb_for(svc, done):
 
 
 def prepare_next(done):
-    regular = [b for b in done if REGULAR_RE.search(b['snippet']['title']) and b['contentDetails'].get('boundStreamId')]
+    regular = [b for b in done if svc_of_title(b['snippet']['title']) and b['contentDetails'].get('boundStreamId')]  # 구역공과 포함
     if not regular:
         return log('  지난 정규 방송을 못 찾아서 건너뜀')
     last = regular[0]
@@ -241,15 +243,19 @@ def prepare_next(done):
         set_state('retry', why)
         notice(why)
         return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
-    start = next_event(done)
-    if not start:
-        return log('  캘린더에 다음 일정이 없음')
-    sk = start.astimezone(KST)
     nk = NOW.astimezone(KST)
+    end = parse_t(last['snippet'].get('actualEndTime'))
+    if svc_of_title(last['snippet']['title']) == '주일 새벽기도' and end and end.astimezone(KST).date() == nk.date():
+        sk = nk  # 주일 새벽기도 끝나면 그날 구역공과 (사용자 요청 2026-12-20)
+    else:
+        start = next_event(done)
+        if not start:
+            return log('  캘린더에 다음 일정이 없음')
+        sk = start.astimezone(KST)
     if sk.weekday() == 6 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=21):
         set_state('waiting', '주일 새벽기도는 토요일 21:00에 설정')  # 토요일 행사 때는 사용자가 직접 만듦
         return log('  주일 새벽기도는 토요일 21:00 이후에 설정함')
-    svc = service_for(sk)
+    svc = '구역공과' if sk is nk else service_for(sk)
     if not svc:
         return log('  예배를 알 수 없는 일정:', sk)
     title = title_for(svc, sk)
@@ -283,9 +289,11 @@ def prepare_next(done):
         set_state('retry', '장비 다음 방송(예정 방송)이 아직 안 생김')
         notice(f'예정 방송이 없어서 {title} 설정이 늦어짐 (생기면 이어서 진행)')
         return log('  예정 방송이 아직 없어서 다음 실행 때 다시 확인')
-    jpg = thumb_for(svc, done)
+    jpg = None if svc == '구역공과' else thumb_for(svc, done)  # 구역공과 썸네일은 매번 달라서 사용자가 직접 지정
     if jpg:
         set_thumb(vid, jpg)
+    elif svc == '구역공과':
+        log('  구역공과 썸네일은 직접 지정')
     else:
         log('  썸네일을 찾지 못함 (thumbs/ 폴더에 넣으면 그걸 씀)')
     if not DRY:  # 맥 알림용: 다음 방송 제목과 링크
