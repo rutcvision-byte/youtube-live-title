@@ -61,8 +61,10 @@
   .bc.sel { border-color:var(--blue); }
   .bc img { width:100%; border-radius:8px; margin-bottom:6px; }
   .muted { color:var(--muted); font-size:16px; }
-  .bc .t { display:block; margin-top:6px; font-size:19px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; word-break:keep-all; }
-  .bc .t + .pvb { margin:4px 0 0; }
+  .bc .th { position:relative; }
+  .bc .th .live { position:absolute; top:8px; left:8px; margin:0; font-size:19px; padding:4px 12px; }
+  .bc .tl { margin-top:6px; }
+  .bc .t { font-size:19px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; word-break:keep-all; }
   #status { min-height:20px; font-size:19px; font-weight:600; line-height:1.4; margin-top:8px; white-space:pre-wrap; text-align:center; }
   .ok { color:var(--green); } .err { color:var(--red); }
   .preset { display:flex; gap:6px; align-items:stretch; margin-top:8px; }
@@ -380,7 +382,8 @@ async function loadLive(keepId) {
   items.forEach(({ b, live, main }, i) => {
     const el = document.createElement('div'); el.className = 'bc';
     const th = b.snippet.thumbnails && (b.snippet.thumbnails.medium || b.snippet.thumbnails.default);
-    el.innerHTML = (th ? '<img alt="">' : '') + (live ? '<span class="live">LIVE</span>' : (main ? '<span class="live soon" style="background:#1a73e8">예정</span>' : '<span class="live soon">예정</span>')) + '<span class="t"></span>' + (PRIV[b.status && b.status.privacyStatus] ? '<span class="pvb ' + b.status.privacyStatus + '">' + PRIV[b.status.privacyStatus] + '</span>' : '');
+    const badge = live ? '<span class="live">LIVE</span>' : '<span class="live soon">예정</span>';
+    el.innerHTML = (th ? '<div class="th"><img alt="">' + badge + '</div>' : badge) + '<div class="tl"><span class="t"></span>' + (PRIV[b.status && b.status.privacyStatus] ? '<span class="pvb ' + b.status.privacyStatus + '">' + PRIV[b.status.privacyStatus] + '</span>' : '') + '</div>';
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
     const cp = document.createElement('button'); cp.className = 'small copy'; cp.style.display = 'block'; cp.textContent = '링크 복사';
