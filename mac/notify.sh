@@ -3,7 +3,7 @@
 # 1) 재생목록 지정 + 다음 방송 설정이 끝나면 완료 알림
 # 2) 기준 시각 + 40분(새벽 07:30, 수요 21:40)까지 안 끝나면 경고 (금요 뒤 주일 새벽은 토요일 21시에 설정)
 # 3) 토요일 22시: 주일 새벽기도 설정 여부 알림 (부산 주일이면 조찬당회 링크)
-# 4) 조찬당회 링크가 생기면 '메모' 앱에 한 번 저장
+# 4) 조찬당회 전날(또는 당일)에 링크를 '메모' 앱에 한 번 저장
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
@@ -65,7 +65,7 @@ fi
 JC=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
 JURL=$(echo "$JC" | grep -oE 'https://youtube\.com/live/[A-Za-z0-9_-]+' | head -n1)
 JD=$(echo "$JC" | head -n1 | grep -oE '^[0-9]{4}\. *[0-9]+\. *[0-9]+\.')
-if [ -n "$JURL" ] && [ -n "$JD" ] && [ ! -f "$DIR/memo2_${JURL##*/}" ]; then
+if [ -n "$JURL" ] && [ -n "$JD" ] && { [ "$JD" = "$(dstr 1)" ] || [ "$JD" = "$(dstr 0)" ]; } && [ ! -f "$DIR/memo2_${JURL##*/}" ]; then  # 미리 만든 예약은 전날부터 저장
   osascript - "$JD 부산 조찬당회 링크" "$JURL" <<'AS' && touch "$DIR/memo2_${JURL##*/}" && echo "memo saved"
 on run {t, u}
   tell application "Notes"
