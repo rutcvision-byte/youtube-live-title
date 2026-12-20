@@ -10,7 +10,7 @@
 (교회 유튜브 계정으로 발급, 권한: youtube + calendar.readonly)
 DRY_RUN=1 이면 읽기만 하고 아무것도 바꾸지 않음.
 """
-import json, os, re, sys, urllib.parse, urllib.request, urllib.error
+import glob, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
@@ -22,6 +22,9 @@ REGULAR_PLAYLIST = os.environ.get('REGULAR_PLAYLIST', '새벽, 수요, 금요기
 JOCHAN_PLAYLIST = os.environ.get('JOCHAN_PLAYLIST', '조찬당회 메시지')
 JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')  # 지난 방송은 비공개로 바뀌므로 복사하지 않음
 REGULAR_RE = re.compile(r'새벽기도|수요예배|금요기도회')
+SUNDAY_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
+SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '')  # 구역공과·주일 1부 재생목록 (사용자 확인 중)
+THUMB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '예배자동화')
 NOW = datetime.now(timezone.utc)
 TOKEN = None
 
@@ -110,8 +113,41 @@ def set_thumb(vid, jpg):
     log('  썸네일 올리기', len(jpg), 'bytes')
     if DRY:
         return
+    ct = 'image/png' if jpg[:4] == b'\x89PNG' else 'image/jpeg'
     http('POST', f'https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId={vid}',
-         jpg, {'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'image/jpeg'})
+         jpg, {'Authorization': 'Bearer ' + TOKEN, 'Content-Type': ct})
+
+
+def shrink(path):
+    """유튜브 썸네일은 2MB까지라 크면 JPG로 줄임 (ImageMagick)"""
+    b = open(path, 'rb').read()
+    if len(b) <= 2_000_000:
+        return b
+    out = os.path.join(tempfile.gettempdir(), 'thumb.jpg')
+    for cmd in ('magick', 'convert'):
+        try:
+            subprocess.run([cmd, path, '-resize', '1920x1080>', '-quality', '85', out], check=True, capture_output=True)
+            return open(out, 'rb').read()
+        except Exception:
+            continue
+    raise RuntimeError(f'썸네일이 2MB보다 커요: {os.path.basename(path)}')
+
+
+def rotation_thumb():
+    """예배자동화/실시간 01.png, 실시간 02.png … 를 차례로 돌려 씀. 쓴 번호는 thumb_rotation.txt에 기록"""
+    files = sorted((f for f in glob.glob(os.path.join(THUMB_DIR, '실시간*'))
+                    if re.search(r'실시간\s*(\d+)\.(png|jpe?g)$', f, re.I)),
+                   key=lambda f: int(re.search(r'(\d+)\.\w+$', f).group(1)))
+    if not files:
+        return None
+    p = os.path.join(ROOT, 'thumb_rotation.txt')
+    last = open(p, encoding='utf-8').readline().strip() if os.path.exists(p) else ''
+    names = [os.path.basename(f) for f in files]
+    f = files[(names.index(last) + 1) % len(files)] if last in names else files[0]
+    log('  기본 썸네일:', os.path.basename(f))
+    if not DRY:
+        write_file('thumb_rotation.txt', os.path.basename(f) + '\n')
+    return shrink(f)
 
 
 def date_str(d):  # 2026. 12. 17.
@@ -138,7 +174,7 @@ def svc_of_title(t):
     for s in ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회', '구역공과'):
         if t.rstrip().endswith(s):
             return s
-    return None
+    return '구역공과' if SUNDAY_RE.search(t) else None  # 주일 1부로 바뀐 제목도 같은 방송
 
 
 def recent(b, days=3):
@@ -178,6 +214,12 @@ def finish_completed(done):
                     'publicStatsViewable': v.get('publicStatsViewable', True), 'selfDeclaredMadeForKids': v.get('madeForKids', False)}})
             jo_pl = jo_pl or find_playlist(JOCHAN_PLAYLIST)
             add_to_playlist(jo_pl, vid, t)
+        elif SUNDAY_RE.search(t):  # 구역공과·주일 1부: 끝나면 바로 이동
+            if not SUNDAY_PLAYLIST:
+                log('  구역공과·주일 1부 재생목록이 아직 정해지지 않아 건너뜀:', t)
+                continue
+            sun_pl = find_playlist(SUNDAY_PLAYLIST)
+            add_to_playlist(sun_pl, vid, t)
         elif REGULAR_RE.search(t):
             if not move_time_passed(b, t):
                 continue
@@ -238,7 +280,10 @@ def prepare_next(done):
         return log('  지난 방송 재생목록 이동 시각 전이라 제목 변경은 나중에:', last['snippet']['title'])
     sid = last['contentDetails']['boundStreamId']
     live = [b for b in broadcasts('active', 10) if b['contentDetails'].get('boundStreamId') == sid]
-    if live:  # 방송 중에는 못 바꿈: 알리고 10분마다 다시 시도(워크플로의 retry 실행)
+    if live and svc_of_title(live[0]['snippet']['title']) == '구역공과':  # 구역공과·주일 1부 방송 중: 끝나면 재생목록 이동 후 월요 새벽 설정
+        set_state('waiting', '구역공과·주일 1부 방송 중')
+        return log('  구역공과·주일 1부 방송 중')
+    if live:  # 방송 중에는 못 바꿈: 알리고 15분마다 다시 시도(워크플로의 retry 실행)
         why = '실시간 방송 중이라 자동화가 늦어짐 (끝나면 이어서 진행): ' + live[0]['snippet']['title'][:60]
         set_state('retry', why)
         notice(why)
@@ -255,9 +300,9 @@ def prepare_next(done):
     if sk.weekday() == 6 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=21):
         set_state('waiting', '주일 새벽기도는 토요일 21:00에 설정')  # 토요일 행사 때는 사용자가 직접 만듦
         return log('  주일 새벽기도는 토요일 21:00 이후에 설정함')
-    if sk.weekday() == 0 and sk.hour < 12 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=21):
-        set_state('waiting', '월요일 새벽기도는 주일 21:00에 설정')  # 그 전에는 구역공과 제목 유지 (사용자 요청 2026-12-20)
-        return log('  월요일 새벽기도는 주일 21:00 이후에 설정함')
+    if sk.weekday() == 0 and sk.hour < 12 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=23):
+        set_state('waiting', '월요일 새벽기도는 주일 23:00에 설정')  # 그 전 돌발 방송은 사용자가 직접 (사용자 요청 2026-12-20)
+        return log('  월요일 새벽기도는 주일 23:00 이후에 설정함')
     svc = '구역공과' if sk is nk else service_for(sk)
     if not svc:
         return log('  예배를 알 수 없는 일정:', sk)
@@ -292,11 +337,11 @@ def prepare_next(done):
         set_state('retry', '장비 다음 방송(예정 방송)이 아직 안 생김')
         notice(f'예정 방송이 없어서 {title} 설정이 늦어짐 (생기면 이어서 진행)')
         return log('  예정 방송이 아직 없어서 다음 실행 때 다시 확인')
-    jpg = None if svc == '구역공과' else thumb_for(svc, done)  # 구역공과 썸네일은 매번 달라서 사용자가 직접 지정
+    jpg = rotation_thumb() if svc == '구역공과' else thumb_for(svc, done)  # 구역공과는 기본 썸네일을 차례로
     if jpg:
         set_thumb(vid, jpg)
     elif svc == '구역공과':
-        log('  구역공과 썸네일은 직접 지정')
+        log('  기본 썸네일이 없음 (예배자동화 폴더에 실시간 01.png 넣기)')
     else:
         log('  썸네일을 찾지 못함 (thumbs/ 폴더에 넣으면 그걸 씀)')
     if not DRY:  # 맥 알림용: 다음 방송 제목과 링크
