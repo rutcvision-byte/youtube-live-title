@@ -23,7 +23,7 @@ JOCHAN_PLAYLIST = os.environ.get('JOCHAN_PLAYLIST', '조찬당회 메시지')
 JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')  # 지난 방송은 비공개로 바뀌므로 복사하지 않음
 REGULAR_RE = re.compile(r'새벽기도|수요예배|금요기도회')
 SUNDAY_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
-SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '')  # 구역공과·주일 1부 재생목록 (사용자 확인 중)
+SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '주일 예배 다시보기')  # 끝나면 제목 "날짜 구역공과, 주일 1부 다시보기"
 THUMB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '예배자동화')
 NOW = datetime.now(timezone.utc)
 TOKEN = None
@@ -278,16 +278,6 @@ def prepare_next(done):
     last = regular[0]
     if not move_time_passed(last, last['snippet']['title']):  # 재생목록 이동 시각 뒤에 제목 변경
         return log('  지난 방송 재생목록 이동 시각 전이라 제목 변경은 나중에:', last['snippet']['title'])
-    sid = last['contentDetails']['boundStreamId']
-    live = [b for b in broadcasts('active', 10) if b['contentDetails'].get('boundStreamId') == sid]
-    if live and svc_of_title(live[0]['snippet']['title']) == '구역공과':  # 구역공과·주일 1부 방송 중: 끝나면 재생목록 이동 후 월요 새벽 설정
-        set_state('waiting', '구역공과·주일 1부 방송 중')
-        return log('  구역공과·주일 1부 방송 중')
-    if live:  # 방송 중에는 못 바꿈: 알리고 15분마다 다시 시도(워크플로의 retry 실행)
-        why = '실시간 방송 중이라 자동화가 늦어짐 (끝나면 이어서 진행): ' + live[0]['snippet']['title'][:60]
-        set_state('retry', why)
-        notice(why)
-        return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
     nk = NOW.astimezone(KST)
     end = parse_t(last['snippet'].get('actualEndTime'))
     if svc_of_title(last['snippet']['title']) == '주일 새벽기도' and end and end.astimezone(KST).date() == nk.date():
@@ -303,6 +293,16 @@ def prepare_next(done):
     if sk.weekday() == 0 and sk.hour < 12 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=23):
         set_state('waiting', '월요일 새벽기도는 주일 23:00에 설정')  # 그 전 돌발 방송은 사용자가 직접 (사용자 요청 2026-12-20)
         return log('  월요일 새벽기도는 주일 23:00 이후에 설정함')
+    sid = last['contentDetails']['boundStreamId']
+    live = [b for b in broadcasts('active', 10) if b['contentDetails'].get('boundStreamId') == sid]
+    if live and svc_of_title(live[0]['snippet']['title']) == '구역공과':  # 구역공과·주일 1부 방송 중: 끝나면 재생목록 이동 후 월요 새벽 설정
+        set_state('waiting', '구역공과·주일 1부 방송 중')
+        return log('  구역공과·주일 1부 방송 중')
+    if live:  # 방송 중에는 못 바꿈: 알리고 15분마다 다시 시도(워크플로의 retry 실행)
+        why = '실시간 방송 중이라 자동화가 늦어짐 (끝나면 이어서 진행): ' + live[0]['snippet']['title'][:60]
+        set_state('retry', why)
+        notice(why)
+        return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
     svc = '구역공과' if sk is nk else service_for(sk)
     if not svc:
         return log('  예배를 알 수 없는 일정:', sk)
