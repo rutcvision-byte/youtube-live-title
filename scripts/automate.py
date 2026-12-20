@@ -74,8 +74,27 @@ def parse_t(s):
     return datetime.fromisoformat(s.replace('Z', '+00:00')) if s else None
 
 
-def broadcasts(status, n=50):
-    return api('GET', f'/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus={status}&broadcastType=all&maxResults={n}').get('items', [])
+def load_jochan_ids():
+    """자동화가 만든 조찬당회 방송 id (jochan_ids.txt + jochan.txt 링크)"""
+    ids = set()
+    for name in ('jochan_ids.txt', 'jochan.txt'):
+        p = os.path.join(ROOT, name)
+        if os.path.exists(p):
+            ids |= set(re.findall(r'(?:live/|^)([A-Za-z0-9_-]{11})\s*$', open(p, encoding='utf-8').read(), re.M))
+    return ids
+
+
+JOCHAN_IDS = load_jochan_ids()
+
+
+def mine(b):
+    """일부 공개 방송은 사용자가 따로 만든 것이라 건드리지 않음 (자동화가 만든 조찬당회만 예외, 사용자 요청 2026-12-20)"""
+    return b['status']['privacyStatus'] != 'unlisted' or b['id'] in JOCHAN_IDS
+
+
+def broadcasts(status, n=50, all=False):
+    items = api('GET', f'/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus={status}&broadcastType=all&maxResults={n}').get('items', [])
+    return items if all else [b for b in items if mine(b)]
 
 
 def find_playlist(name):
@@ -203,6 +222,8 @@ def finish_completed(done):
         if not recent(b):
             continue
         if '조찬' in t:
+            if vid not in JOCHAN_IDS:  # 자동화가 만든 조찬당회만 처리
+                continue
             end = parse_t(b['snippet']['actualEndTime'])
             if NOW - end < timedelta(minutes=15):
                 continue
@@ -414,18 +435,26 @@ def write_link(text):
 
 
 def jochan(done):
-    today = NOW.astimezone(KST).date()
+    """다음 부산 주일 조찬당회를 미리 예약 (지난 조찬당회가 끝나면 바로 다음 것, 사용자 요청 2026-12-20)"""
+    now = NOW.astimezone(KST)
+    today = now.date()
+    if any('조찬' in b['snippet']['title'] for b in broadcasts('active', 10, all=True)):
+        return log('  조찬당회 방송 중이라 다음 예약은 끝난 뒤에')
     sun = today + timedelta(days=(6 - today.weekday()) % 7)
-    if (sun - today).days > 3:  # 목요일부터 준비
-        return
-    if (sun - today).days == 0 and NOW.astimezone(KST).hour >= 12:
-        return
-    if sunday_loc(sun) != '부산':
-        return write_link(f'{date_str(sun)} 주일은 부산(임마누엘교회) 일정이 아니어서 조찬당회 예약이 없어요.\n')
+    done_all = broadcasts('completed', all=True)
+    if sun == today and (now.hour >= 12 or any('조찬' in b['snippet']['title'] and date_str(today) in b['snippet']['title'] for b in done_all)):
+        sun += timedelta(days=7)  # 오늘 조찬당회는 끝남
+    for _ in range(12):
+        if sunday_loc(sun) == '부산':
+            break
+        sun += timedelta(days=7)
+    else:
+        return write_link('앞으로 12주 안에 부산(임마누엘교회) 주일 일정이 없어서 조찬당회 예약이 없어요.\n')
     ds = date_str(sun)
-    for b in broadcasts('upcoming'):
+    for b in broadcasts('upcoming', all=True):  # 같은 날짜 예약이 있으면 새로 만들지 않음
         if '조찬' in b['snippet']['title'] and ds in b['snippet']['title']:
             return write_link(f'{b["snippet"]["title"]}\nhttps://youtube.com/live/{b["id"]}\n')
+    done = done + sorted(done_all, key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)  # 기록에 없으면 다른 조찬당회를 본보기로
     prev = [b for b in done if '조찬' in b['snippet']['title'] and b['contentDetails'].get('boundStreamId')]
     if not prev:
         return log('  지난 조찬당회 방송을 못 찾아 예약하지 못함')
@@ -461,6 +490,8 @@ def jochan(done):
     set_thumb(vid, open(os.path.join(ROOT, 'thumbs', 'jochan.jpg'), 'rb').read())
     if not DRY:
         write_link(f'{title}\nhttps://youtube.com/live/{vid}\n')
+        with open(os.path.join(ROOT, 'jochan_ids.txt'), 'a', encoding='utf-8') as f:
+            f.write(vid + '\n')
 
 
 def reset_next(done):
