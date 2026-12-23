@@ -100,10 +100,10 @@
   .chips button.pv-private { color:#ff6b61; } .chips button.pv-unlisted { color:#ffcc33; }
   .chips button.pv-private.on { background:var(--red); color:#fff; } .chips button.pv-unlisted.on { background:#ffcc33; color:#000; }
   /* 자동화 확인: 오늘 할 일, 실패 기록, 지난 결과 */
-  #monCard > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--text); font-size:19px; font-weight:600; list-style:none; }
-  #monCard > summary::-webkit-details-marker { display:none; }
-  #monCard > summary::after { content:'›'; color:var(--muted); font-size:24px; line-height:1; transform:rotate(90deg); }
-  #monCard[open] > summary::after { transform:rotate(-90deg); }
+  :is(#monCard, #ntCard) > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--text); font-size:19px; font-weight:600; list-style:none; }
+  :is(#monCard, #ntCard) > summary::-webkit-details-marker { display:none; }
+  :is(#monCard, #ntCard) > summary::after { content:'›'; color:var(--muted); font-size:24px; line-height:1; transform:rotate(90deg); }
+  :is(#monCard, #ntCard)[open] > summary::after { transform:rotate(-90deg); }
   #monCard > summary .mp { margin-left:auto; }
   .mp { flex:none; font-size:15px; font-weight:700; padding:3px 10px; border-radius:6px; background:#3a3a3a; color:var(--text); }
   .mp.done { background:var(--green); color:#000; } .mp.fail { background:var(--red); color:#fff; } .mp.retry { background:#ffcc33; color:#000; }
@@ -113,6 +113,14 @@
   .monR .lb { flex:1; min-width:0; font-size:18px; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
   .monR .lb .muted { display:block; margin-top:2px; }
   #monBody a { color:var(--blue); }
+  /* 알림 설정 스위치 */
+  .ntR { display:flex; align-items:center; gap:12px; margin:0; padding:14px 0; border-bottom:1px solid var(--line); color:var(--text); font-weight:500; word-break:keep-all; }
+  .ntR > span { flex:1; min-width:0; }
+  .ntR input { -webkit-appearance:none; appearance:none; flex:none; width:58px; height:34px; margin:0; padding:0; border:0; border-radius:17px; background:#555; position:relative; transition:background .15s; cursor:pointer; }
+  .ntR input::after { content:''; position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:50%; background:#fff; transition:transform .15s; }
+  .ntR input:checked { background:var(--green); } .ntR input:checked::after { transform:translateX(24px); }
+  .ntR input:disabled { opacity:.45; }
+  .ntR input:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
   details summary { cursor:pointer; color:var(--muted); font-size:17px; padding:6px 0; }
 </style>
 </head>
@@ -123,6 +131,14 @@
 
 <details class="card" id="monCard" hidden><summary><span>자동화 확인</span><span class="mp" id="monBadge"></span></summary>
   <div id="monBody"></div>
+</details>
+
+<details class="card" id="ntCard"><summary>알림 설정</summary>
+  <label class="ntR"><span>제목·썸네일 설정 완료</span><input type="checkbox" role="switch" data-k="setup" disabled></label>
+  <label class="ntR"><span>예배 재생목록 이동 완료</span><input type="checkbox" role="switch" data-k="move" disabled></label>
+  <label class="ntR"><span>주일 다시보기·조찬당회 이동 완료</span><input type="checkbox" role="switch" data-k="replay" disabled></label>
+  <p id="ntMsg" class="muted" role="status" style="margin:12px 0 0"></p>
+  <p class="muted" style="margin:6px 0 0">조찬당회 링크와 ⚠️ 문제 알림은 항상 와요.</p>
 </details>
 
 <div class="card" id="setupCard">
@@ -237,7 +253,7 @@
 </details>
 
 <script>
-const VERSION = '2026-12-23-5';
+const VERSION = '2026-12-24-1';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
 async function loadAuto() {
@@ -386,6 +402,7 @@ $('resetClient').onclick = () => { localStorage.removeItem('yt_client_id'); loca
 // 다시 받은 토큰의 채널이 기억한 채널과 다르면 버리고 다음엔 계정 선택 화면을 띄움 (채널 오선택 방지).
 // 여러 요청이 동시에 토큰을 찾을 때(방송 목록은 3개를 한꺼번에 부름) 로그인 창이 여러 번 뜨며 꼬이지 않도록 하나만 진행
 let forcePick = false, tokenWait = null;
+let plTouched = false, plLoaded = false;  // 재생목록 칸. 저장된 로그인으로 바로 불러올 때 먼저 쓰여서 위에 둠
 // 로그인 중계(relay/Code.gs)가 연결돼 있으면 구글 화면 없이 토큰을 받음.
 // 실패하면 relayDown으로 표시해 다음 탭은 구글 로그인으로 감 (탭 없이 구글 창을 띄우면 아이폰이 막음)
 let relay = null, relayDown = false;
@@ -922,7 +939,6 @@ function renderPriv() {
 
 // 재생목록: 내 채널 목록을 불러와 고름. 새벽·수요·금요·주일 새벽은 "새벽, 수요, 금요기도회"를 미리 골라 둠
 const REG_SVC = ['새벽기도', '주일 새벽기도', '수요예배', '금요기도회'], REG_PL = '새벽, 수요, 금요기도회';
-let plTouched = false, plLoaded = false;
 // 이 앱에서 재생목록을 지정할 때마다 맨 앞으로 (이 기기에 저장)
 function plRecent() { try { return JSON.parse(localStorage.getItem('yt_pl_recent') || '[]'); } catch { return []; } }
 function plUsed(id) {
@@ -930,14 +946,18 @@ function plUsed(id) {
   const sel = $('plSel'), o = [...sel.options].find(x => x.value === id);
   if (o) sel.insertBefore(o, sel.options[1] || null);
 }
-async function loadPlaylists() {
-  if (plLoaded) return;
+async function allPlaylists() {
   const items = [];
   let tok = '';
   do {
     const d = await api('/playlists?part=snippet&mine=true&maxResults=50' + (tok ? '&pageToken=' + tok : ''));
     items.push(...(d.items || [])); tok = d.nextPageToken || '';
   } while (tok);
+  return items;
+}
+async function loadPlaylists() {
+  if (plLoaded) return;
+  const items = (await allPlaylists()).filter(p => !NT_RE.test(p.snippet.description || ''));
   const sel = $('plSel'); sel.innerHTML = '<option value="">추가 안 함</option>';
   const recent = plRecent(), rk = id => { const i = recent.indexOf(id); return i < 0 ? 1e9 : i; };
   items.sort((a, b) => rk(a.id) - rk(b.id) || (b.snippet.publishedAt || '').localeCompare(a.snippet.publishedAt || ''));
@@ -953,6 +973,42 @@ function plDefault() {
   renderPreview();
 }
 $('plSel').onchange = () => { plTouched = true; renderPreview(); $('plInfo').textContent = $('plSel').value ? '이미 들어 있으면 그대로 둬요.' : ''; };
+
+// 알림 설정: 끈 알림을 비공개 재생목록 설명에 "notify-off=setup,move"로 적어 두면 자동화(automate.py의 muted)가 읽음.
+// 자동화와 이 앱이 둘 다 이미 쓸 수 있는 곳이라 여기에 저장. 재생목록이 없으면 모두 켜진 것
+const NT_RE = /^notify-off=([\w,]*)/m, NT_TITLE = '앱 알림 설정 (지우지 마세요)';
+const ntBoxes = [...document.querySelectorAll('#ntCard input')];
+let ntMade = null;  // 방금 만든 재생목록은 목록에 늦게 나타날 수 있어 기억해 둠
+async function ntRead() {
+  const p = (await allPlaylists()).find(x => NT_RE.test(x.snippet.description || '')) || ntMade;
+  return { p, off: p ? p.snippet.description.match(NT_RE)[1].split(',').filter(Boolean) : [] };
+}
+function ntShow(off) { ntBoxes.forEach(b => { b.checked = !off.includes(b.dataset.k); b.disabled = false; }); }
+async function ntLoad() {
+  ntBoxes.forEach(b => { b.disabled = true; });
+  $('ntMsg').textContent = '불러오는 중...';
+  try { ntShow((await ntRead()).off); $('ntMsg').textContent = ''; }
+  catch (e) { $('ntMsg').textContent = '알림 설정을 불러오지 못했어요. ' + e.message + ' 로그인한 뒤 닫았다가 다시 열어 주세요.'; }
+}
+$('ntCard').ontoggle = () => { if ($('ntCard').open) ntLoad(); };
+ntBoxes.forEach(b => b.onchange = async () => {
+  const k = b.dataset.k, on = b.checked;
+  ntBoxes.forEach(x => { x.disabled = true; });
+  $('ntMsg').textContent = '저장하는 중...';
+  try {
+    const { p, off } = await ntRead();  // 다른 기기에서 바꾼 것을 덮어쓰지 않게 다시 읽고 이것만 바꿈
+    const now = off.filter(x => x !== k).concat(on ? [] : [k]);
+    const snippet = { title: p ? p.snippet.title : NT_TITLE, description: '앱의 알림 설정을 저장하는 곳이에요. 지우면 알림이 모두 켜져요.\nnotify-off=' + now.join(',') };
+    if (p) await api('/playlists?part=snippet', { method: 'PUT', body: JSON.stringify({ id: p.id, snippet }) });
+    else if (!on) ntMade = await api('/playlists?part=snippet,status', { method: 'POST', body: JSON.stringify({ snippet, status: { privacyStatus: 'private' } }) });
+    if (ntMade) ntMade.snippet.description = snippet.description;
+    ntShow(now);
+    $('ntMsg').textContent = on ? '켰어요.' : '껐어요.';
+  } catch (e) {
+    b.checked = !on; ntBoxes.forEach(x => { x.disabled = false; });
+    $('ntMsg').textContent = '저장하지 못했어요. ' + e.message;
+  }
+});
 
 // 위에서 아래로 당기면 새로고침 (페이지를 다시 열지 않고 방송 정보만 다시 불러와서 로그인이 안 풀림)
 let ptrY = null, ptrGo = false;

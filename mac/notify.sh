@@ -1,7 +1,8 @@
 #!/bin/bash
-# 맥 '미리 알림'으로 방송 알림 (iCloud로 아이폰·아이패드에서도 울림). launchd가 10분마다 실행.
+# 방송 알림을 swing2app 푸시(테스터 대상)로 보내고, 푸시가 안 되면 맥 '미리 알림'으로 대신 보냄 (iCloud로 아이폰에서도 울림).
+# 이 폴더에 push.py가 없으면 미리 알림만 씀. launchd가 10분마다 실행.
 # 무엇을 언제 알릴지는 자동화(scripts/automate.py)가 정해서 alerts.txt에 적음. 여기서는
-# 1) 처음 보는 알림을 한 번 보내고, 문제가 풀리면 그 경고를 목록에서 지움
+# 1) 처음 보는 알림을 한 번 보내고, 문제가 풀리면 그 경고를 미리 알림 목록에서 지움 (이미 간 푸시는 못 지움)
 # 2) 자동화가 2시간 넘게 실행되지 않으면 경고
 # 3) 조찬당회 전날(또는 당일)에 링크를 '메모' 앱에 한 번 저장
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -19,6 +20,20 @@ on run {t, b, n}
   end tell
 end run
 AS
+}
+PY="$HOME/Library/Application Support/Daily25Share/app/.venv/bin/python"
+push() {  # 제목, 내용 → swing2app 푸시. 보낸 것이 확인됐을 때만 성공. 실패해도 다시 보내지 않음 (두 번 가지 않게)
+  local body link
+  link=$(printf '%s' "$2" | grep -oE 'https://[^[:space:]]+' | head -n1)
+  body=$("$PY" -c 'import sys; print(" ".join(sys.argv[1].split())[:140])' "${2:-방송 자동화 알림}") || return 1
+  perl -e 'alarm 240; exec @ARGV' "$PY" "$DIR/push.py" -- "$1" "$body" "${link:-$BASE/}"   # 4분 넘게 멈춰 있으면 끊음
+}
+notify() {  # 제목, 내용 → 푸시, 안 되면 미리 알림
+  if [ -f "$DIR/push.py" ] && [ -x "$PY" ]; then
+    push "$1" "$2" </dev/null && return 0
+    echo "push failed ($?)"
+  fi
+  remind "$1" "$2"
 }
 cleanup() {  # '방송 미리 알림' 목록에서 만든 지 하루(24시간) 지난 것만 삭제
   osascript - "$LIST" <<'AS' >/dev/null 2>&1
@@ -45,7 +60,7 @@ dstr() { echo "$(date -v+${1}d +%Y). $((10#$(date -v+${1}d +%m))). $((10#$(date 
 
 if [ -f "$DIR/.test" ]; then
   rm -f "$DIR/.test"
-  remind "방송 알림 설정 완료" "재생목록 이동, 조찬당회 링크, 그리고 문제가 있을 때만 알려 드려요." && echo "test reminder"
+  notify "방송 알림 설정 완료" "제목·썸네일 설정, 재생목록 이동, 조찬당회 링크, 문제가 있을 때 알려 드려요." && echo "test reminder"
 fi
 cleanup
 
@@ -56,7 +71,7 @@ if ALERTS=$(curl -fsSL "$BASE/alerts.txt?t=$(date +%s)" 2>/dev/null) && [ -n "$A
   while IFS="$TAB" read -r ID TITLE BODY; do
     case "$ID" in ''|'#'*) continue;; esac
     cut -f1 "$SENT" | grep -qxF -- "$ID" && continue
-    remind "$TITLE" "$(printf '%b' "$BODY")" </dev/null && printf '%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "sent $ID"
+    notify "$TITLE" "$(printf '%b' "$BODY")" </dev/null && printf '%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "sent $ID"
   done <<< "$ALERTS"
   while IFS="$TAB" read -r ID TITLE; do   # 풀린 문제(w-로 시작)는 지움
     case "$ID" in w-*) ;; *) continue;; esac
@@ -73,7 +88,7 @@ if [ -n "$LAST" ]; then
   AGE=$(( ( $(date -u +%s) - $(date -j -u -f "%Y-%m-%dT%H:%M:%S" "$LAST" +%s) ) / 60 ))
   STALL="⚠️ 방송 자동화가 멈춰 있음"
   if [ "$AGE" -gt 120 ]; then
-    [ -f "$DIR/stalled" ] || { remind "$STALL" "마지막 실행: ${AGE}분 전" && touch "$DIR/stalled" && echo "stalled"; }
+    [ -f "$DIR/stalled" ] || { notify "$STALL" "마지막 실행: ${AGE}분 전" && touch "$DIR/stalled" && echo "stalled"; }
   elif [ -f "$DIR/stalled" ]; then unremind "$STALL"; rm -f "$DIR/stalled"; fi
 fi
 
