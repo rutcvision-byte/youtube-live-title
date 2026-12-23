@@ -6,6 +6,12 @@
   "GhNKS2qXzzk": "지난 수요예배"
  },
  "jochan": {},
- "events": {},
+ "events": {
+  "moved-GhNKS2qXzzk": {
+   "t": "2026-12-23T12:25:04.659144+00:00",
+   "title": "수요예배 재생목록 이동",
+   "body": ""
+  }
+ },
  "problems": {}
 }
