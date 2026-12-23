@@ -221,6 +221,17 @@
 </details>
 
 <p class="muted" style="text-align:center">버전 2026-12-18-18</p>
+<details style="margin-top:6px" id="relayBox"><summary>로그인 유지 설정 <span id="relayState"></span></summary>
+  <div id="relayForm">
+    <label for="relayUrl">웹 앱 URL</label>
+    <input id="relayUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off">
+    <label for="relayKey" style="margin-top:10px">앱 비밀번호</label>
+    <input id="relayKey" type="password" autocomplete="off" autocapitalize="off">
+    <button class="primary" id="relaySave" style="margin-top:10px">연결</button>
+  </div>
+  <button id="relayOffBtn" hidden>연결 끊기</button>
+  <p class="muted" id="relayMsg"></p>
+</details>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
@@ -349,7 +360,7 @@ function clearToken() { token = null; tokenExp = 0; localStorage.removeItem('yt_
 
 $('origin').textContent = location.origin;
 $('clientId').value = localStorage.getItem('yt_client_id') || '';
-if ($('clientId').value) $('setupCard').hidden = true;
+if ($('clientId').value || localStorage.getItem('yt_relay')) $('setupCard').hidden = true;
 
 // 경고(err)는 화면 위 고정 타이틀 오른쪽에, 나머지는 로그인 칸 아래에
 function status(msg, cls, sub) {
@@ -371,12 +382,44 @@ $('resetClient').onclick = () => { localStorage.removeItem('yt_client_id'); loca
 // 다시 받은 토큰의 채널이 기억한 채널과 다르면 버리고 다음엔 계정 선택 화면을 띄움 (채널 오선택 방지).
 // 여러 요청이 동시에 토큰을 찾을 때(방송 목록은 3개를 한꺼번에 부름) 로그인 창이 여러 번 뜨며 꼬이지 않도록 하나만 진행
 let forcePick = false, tokenWait = null;
+// 로그인 중계(relay/Code.gs)가 연결돼 있으면 구글 화면 없이 토큰을 받음.
+// 실패하면 relayDown으로 표시해 다음 탭은 구글 로그인으로 감 (탭 없이 구글 창을 띄우면 아이폰이 막음)
+let relay = null, relayDown = false;
+try { relay = JSON.parse(localStorage.getItem('yt_relay') || 'null'); } catch {}
+function saveToken(t, sec) {
+  token = t; tokenExp = Date.now() + sec * 1000;
+  localStorage.setItem('yt_token', token); localStorage.setItem('yt_token_exp', tokenExp);
+}
+async function channelOf(t) {
+  const res = await fetch(API + '/channels?part=id&mine=true', { headers: { Authorization: 'Bearer ' + t } });
+  const id = (await res.json()).items?.[0]?.id;
+  if (!id) throw new Error('채널 확인 실패. 다시 눌러 주세요.');
+  return id;
+}
+async function askRelay(cfg) {
+  let d;
+  try {
+    // Content-Type을 따로 주지 않아야(text/plain) 사전 요청 없이 Apps Script가 받음
+    d = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ key: cfg.key }), signal: AbortSignal.timeout(20000) }).then(x => x.json());
+  } catch { throw new Error('로그인 중계에 연결하지 못했어요.'); }
+  if (!d.access_token) throw new Error(d.error === 'bad_key' ? '로그인 중계의 앱 비밀번호가 달라요.' : d.error === 'expired' ? '로그인 중계의 장기 키가 만료됐어요.' : '로그인 중계가 구글 로그인을 받지 못했어요.');
+  const ch = await channelOf(d.access_token), known = localStorage.getItem('yt_channel');
+  if (known && ch !== known) throw new Error('로그인 중계가 다른 채널에 연결돼 있어요.');
+  localStorage.setItem('yt_channel', ch);
+  saveToken(d.access_token, d.expires_in);
+  return token;
+}
 function getToken() {
   if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
-  if (!tokenWait) tokenWait = askToken().finally(() => { tokenWait = null; });
+  if (!tokenWait) tokenWait = (relay && !relayDown ? relayToken() : askToken()).finally(() => { tokenWait = null; });
   return tokenWait;
 }
+async function relayToken() {
+  try { return await askRelay(relay); }
+  catch (e) { relayDown = true; throw new Error(e.message + ' 로그인 버튼을 누르면 구글 로그인으로 들어가요.'); }
+}
 function askToken() {
+  relayDown = false;
   return new Promise((resolve, reject) => {
     const cid = localStorage.getItem('yt_client_id');
     if (!cid) { $('setupCard').hidden = false; return reject(new Error('먼저 클라이언트 ID를 저장하세요.')); }
@@ -392,8 +435,7 @@ function askToken() {
           else if (cidNow !== localStorage.getItem('yt_channel')) { forcePick = true; return reject(new Error('다른 채널로 로그인됐어요. 다시 누르면 계정 선택 화면이 떠요.')); }
         } catch (e) { forcePick = true; return reject(new Error('채널 확인 실패. 다시 눌러 주세요.')); }
         forcePick = false;
-        token = r.access_token; tokenExp = Date.now() + r.expires_in * 1000;
-        localStorage.setItem('yt_token', token); localStorage.setItem('yt_token_exp', tokenExp); localStorage.setItem('yt_consented', '1');
+        saveToken(r.access_token, r.expires_in); localStorage.setItem('yt_consented', '1');
         resolve(token);
       },
       error_callback: e => reject(new Error(e.type === 'popup_closed' ? '로그인 창이 닫혔습니다.' : (e.message || e.type)))
@@ -419,9 +461,11 @@ $('loginBtn').onclick = async () => {
   catch (e) { status(e.message, 'err'); }
 };
 // 저장된 로그인이 아직 유효하면 바로 방송 불러오기
-if (token && Date.now() < tokenExp - 60000 && localStorage.getItem('yt_client_id')) {
+if (token && Date.now() < tokenExp - 60000 && (relay || localStorage.getItem('yt_client_id'))) {
   $('loginBtn').textContent = '로그인됨 ✓'; $('refreshBtn').disabled = false;
   loadLive().catch(e => status(e.message, 'err'));
+} else if (relay) {
+  $('loginBtn').click();
 } else if (localStorage.getItem('yt_consented')) {
   $('loginBtn').textContent = localStorage.getItem('yt_channel') ? '탭해서 이어서 로그인' : '탭해서 로그인 (계정·채널 선택)';
 }
@@ -432,9 +476,38 @@ $('switchAcct').onclick = e => {
   const b = $('switchAcct');
   if (Date.now() > acctArm) { acctArm = Date.now() + 3000; b.textContent = '한 번 더 누르면 초기화'; b.classList.add('arm'); setTimeout(() => { if (Date.now() >= acctArm) { b.textContent = '다른 계정으로'; b.classList.remove('arm'); } }, 3100); return; }
   acctArm = 0; b.textContent = '다른 계정으로'; b.classList.remove('arm');
-  clearToken(); localStorage.removeItem('yt_channel'); $('loginBtn').click();
+  clearToken(); localStorage.removeItem('yt_channel'); setRelay(null); $('loginBtn').click();
 };
-setInterval(() => { if (token && Date.now() > tokenExp - 60000) { clearToken(); $('loginBtn').textContent = '탭해서 이어서 로그인'; } }, 30000);
+// 만료되면: 중계가 있으면 화면을 건드리지 않고 새로 받고, 없으면 다시 탭하도록 안내
+function checkExpiry() {
+  if (!token || Date.now() < tokenExp - 60000 || document.hidden) return;
+  if (relay && !relayDown) return void getToken().catch(e => { clearToken(); $('loginBtn').textContent = '탭해서 이어서 로그인'; status(e.message, 'err'); });
+  clearToken(); $('loginBtn').textContent = '탭해서 이어서 로그인';
+}
+setInterval(checkExpiry, 30000);
+document.addEventListener('visibilitychange', checkExpiry);
+
+function setRelay(cfg) {
+  relay = cfg; relayDown = false;
+  if (cfg) localStorage.setItem('yt_relay', JSON.stringify(cfg)); else localStorage.removeItem('yt_relay');
+  renderRelay();
+}
+function renderRelay() {
+  $('relayState').textContent = relay ? '· 연결됨 ✓' : '';
+  $('relayForm').hidden = !!relay; $('relayOffBtn').hidden = !relay;
+  if (relay) $('setupCard').hidden = true;
+}
+renderRelay();
+$('relaySave').onclick = async () => {
+  const cfg = { url: $('relayUrl').value.trim(), key: $('relayKey').value.trim() }, m = $('relayMsg');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cfg.url)) { m.textContent = '웹 앱 URL 형식이 아니에요. /exec 로 끝나는 주소를 넣으세요.'; return; }
+  if (!cfg.key) { m.textContent = '앱 비밀번호를 넣으세요.'; return; }
+  $('relaySave').disabled = true; m.textContent = '확인하는 중...';
+  try { await askRelay(cfg); setRelay(cfg); $('relayKey').value = ''; m.textContent = '연결됐어요. 이제 구글 로그인 화면 없이 이어져요.'; $('loginBtn').click(); }
+  catch (e) { m.textContent = e.message; }
+  $('relaySave').disabled = false;
+};
+$('relayOffBtn').onclick = () => { setRelay(null); $('relayMsg').textContent = '연결을 끊었어요. 다음부터 구글 로그인을 써요.'; };
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
 async function loadLive(keepId) {

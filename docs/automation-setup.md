@@ -21,7 +21,7 @@ GitHub Actions가 약 15분마다 `scripts/automate.py`를 실행해요. 맥과 
 
 ## 1. Google Cloud (지금 앱에 쓰는 클라이언트 ID가 있는 프로젝트)
 1. API 및 서비스 → 라이브러리 → **Google Calendar API** 사용 설정 (YouTube Data API는 이미 켜져 있음)
-2. OAuth 동의 화면 → 게시 상태를 **프로덕션**으로 (테스트 상태면 7일마다 로그인이 풀려요)
+2. OAuth 동의 화면 → 게시 상태를 **프로덕션**으로 (테스트 상태에서 받은 키는 7일 뒤 만료돼요. 프로덕션으로 바꾼 뒤 2번의 키를 새로 받으세요)
 3. 사용자 인증 정보 → 지금 쓰는 웹 클라이언트 → 승인된 리디렉션 URI에
    `https://developers.google.com/oauthplayground` 추가 → 저장
    → **클라이언트 ID**와 **클라이언트 보안 비밀번호** 복사
