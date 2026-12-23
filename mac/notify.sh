@@ -45,7 +45,7 @@ dstr() { echo "$(date -v+${1}d +%Y). $((10#$(date -v+${1}d +%m))). $((10#$(date 
 
 if [ -f "$DIR/.test" ]; then
   rm -f "$DIR/.test"
-  remind "방송 알림 설정 완료" "재생목록 이동, 조찬당회 링크, 그리고 문제가 있을 때만 알려 드려요." && echo "test reminder"
+  remind "방송 알림 설정 완료" "제목·썸네일 설정, 재생목록 이동, 조찬당회 링크, 문제가 있을 때 알려 드려요." && echo "test reminder"
 fi
 cleanup
 

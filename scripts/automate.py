@@ -2,13 +2,14 @@
 """예배 라이브 자동화 (GitHub Actions에서 약 15분마다 실행). 2026-12-23 사용자 점검표로 확정한 일정.
 
 시각은 모두 KST이고, 그 시각이 지난 뒤 첫 실행 때 한 번 함. 안 되면 실행할 때마다 다시 시도하고 1시간이 지나도 안 되면 한 번 알림.
-1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림)
-2. 다음 방송 제목·썸네일 (장비가 만든 예정 방송만 바꿈, 새로 만들지 않음)
+알림은 맥 미리 알림으로 보냄. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
+1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
+2. 다음 방송 제목·썸네일 (장비가 만든 예정 방송만 바꿈, 새로 만들지 않음. 성공 알림*)
    - 수 06:30 수요예배, 금 06:30 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
-4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림)
-5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 링크 알림, 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림)
+4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림*)
+5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 링크 알림, 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림*)
 
 결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 확인 화면)
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
@@ -87,17 +88,22 @@ def parse_t(s):
     return datetime.fromisoformat(s.replace('Z', '+00:00')) if s else None
 
 
-def find_playlist(name):
-    want = re.sub(r'[\s,]', '', name)
+def playlists():
     tok = ''
     while True:
         d = api('GET', '/playlists?part=snippet&mine=true&maxResults=50' + (f'&pageToken={tok}' if tok else ''))
-        for p in d.get('items', []):
-            if re.sub(r'[\s,]', '', p['snippet']['title']) == want:
-                return p['id']
+        yield from d.get('items', [])
         tok = d.get('nextPageToken')
         if not tok:
-            raise RuntimeError(f'재생목록 "{name}"을 찾지 못했어요.')
+            return
+
+
+def find_playlist(name):
+    want = re.sub(r'[\s,]', '', name)
+    for p in playlists():
+        if re.sub(r'[\s,]', '', p['snippet']['title']) == want:
+            return p['id']
+    raise RuntimeError(f'재생목록 "{name}"을 찾지 못했어요.')
 
 
 def add_to_playlist(pid, vid, title):
@@ -257,8 +263,24 @@ def service_thumb(vid, svc, d, done):
 
 
 # ---------- 알림 ----------
-def event(key, title, body=''):
-    """한 번 보내는 알림"""
+def muted(kind):
+    """앱의 "알림 설정"에서 끈 알림인지. 앱이 비공개 재생목록 설명에 "notify-off=setup,move"처럼 적어 둠. 못 읽으면 켜진 것으로 봄"""
+    try:
+        for p in playlists():
+            m = re.search(r'^notify-off=([\w,]*)', p['snippet'].get('description', ''), re.M)
+            if m:
+                return kind in m.group(1).split(',')
+    except Exception as e:
+        log('  알림 설정을 읽지 못함:', str(e)[:200])
+    return False
+
+
+def event(key, title, body='', kind=None):
+    """한 번 보내는 알림. kind(setup / move / replay)가 있으면 앱에서 끌 수 있음"""
+    if key in STATE['events']:
+        return
+    if kind and muted(kind):
+        return log('  꺼 둔 알림이라 보내지 않음:', title)
     STATE['events'].setdefault(key, {'t': NOW.isoformat(), 'title': title, 'body': body})
 
 
@@ -288,7 +310,7 @@ def move_regular(done, live):
     def move(b, svc):
         pl[:] = pl or [find_playlist(REGULAR_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], title_of(b)):
-            event('moved-' + b['id'], f'{svc} 재생목록 이동 완료')
+            event('moved-' + b['id'], f'{svc} 재생목록 이동 완료', kind='move')
     for b in done:
         svc, end = regular_of(title_of(b)), ended(b)
         if not svc or not mine(b) or not end or NOW - end > timedelta(days=3):
@@ -372,6 +394,7 @@ def set_next(slot, done, live, up):
         set_privacy(b['id'], title, 'public')
     service_thumb(b['id'], svc, d, done)
     STATE['slots'][key] = b['id']
+    event('set-' + key, f'{WD[d.weekday()] + "요일 " if svc == "새벽기도" else ""}{svc} 제목·썸네일 설정 완료', title, 'setup')
     return title
 
 
@@ -420,7 +443,7 @@ def sunday_replay(done, live):
         rename(b['id'], f'{date_str(d)} {name}')
         pl[:] = pl or [find_playlist(SUNDAY_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], name):
-            event('moved-' + b['id'], f'주일 {part}부 다시보기 재생목록 이동 완료')
+            event('moved-' + b['id'], f'주일 {part}부 다시보기 재생목록 이동 완료', kind='replay')
         if NOW - ended(b) < timedelta(days=2):  # 지난주 영상의 썸네일은 그대로 둠
             p = weekly_image('구역-1부 다시보기' if part == 1 else '2부 다시보기', d)
             if not p:
@@ -559,7 +582,7 @@ def jochan(done, live, up):
         if b['status']['privacyStatus'] != 'private':
             set_privacy(b['id'], title_of(b), 'private')
         if add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b)):
-            event('moved-' + b['id'], '조찬당회 재생목록 이동 완료')
+            event('moved-' + b['id'], '조찬당회 재생목록 이동 완료', kind='replay')
 
     def wait():
         raise Pending('방송이 아직 끝나지 않음')
