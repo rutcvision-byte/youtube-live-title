@@ -12,9 +12,9 @@ on:
       reset_next:
         description: '다음 방송 제목·썸네일을 지난 정규 방송 것으로 되돌리기 (1)'
         default: '0'
-      push:
-        description: '푸시만 확인: check(보내지 않음) 또는 test(시험 푸시 1건)'
-        default: ''
+      push_test:
+        description: '시험 푸시 1건만 보내기 (1)'
+        default: '0'
 permissions:
   contents: write
 concurrency: live-automation
@@ -31,11 +31,8 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run || '0' }}
           RESET_NEXT: ${{ inputs.reset_next || '0' }}
-          PUSH: ${{ inputs.push || '' }}
-          SWING_APP_ID: ${{ secrets.SWING_APP_ID }}
-          SWING_API_KEY: ${{ secrets.SWING_API_KEY }}
-          PUSH_APP_ID: ${{ secrets.PUSH_APP_ID }}
-          PUSH_DEVICE_ID: ${{ secrets.PUSH_DEVICE_ID }}
+          PUSH_TEST: ${{ inputs.push_test || '0' }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 scripts/automate.py
       - name: Save status files
         if: always()

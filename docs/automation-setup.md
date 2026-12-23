@@ -45,20 +45,15 @@ Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
 아무것도 바꾸지 않고 "할 일"만 기록에 보여줘요. 괜찮으면 그 뒤로는 자동으로 돌아요.
 
 ## 5. 푸시로 알림 받기 (맥이 꺼져 있어도 옴)
-기기 상세정보의 항목으로 보아 swing2app 앱의 푸시는 OneSignal로 나가는 것으로 보여요 (`check`로 확인). 자동화가 [OneSignal](https://documentation.onesignal.com/reference/push-notification)로 정해 둔 아이폰 1대에 직접 보내요. 회원 로그인은 필요 없어요.
+자동화가 무료 앱 [ntfy](https://ntfy.sh)로 직접 보내요. 가입은 필요 없어요.
 
-1. GitHub 레포 → Settings → Secrets and variables → Actions → **New repository secret**으로 4개를 넣어요. 채팅이나 파일에는 적지 마세요.
-   - `SWING_APP_ID`, `SWING_API_KEY`: swing2app에서 받은 app_id와 API 키. 키가 `os_v2_app_`으로 시작해야 푸시를 보낼 수 있어요
-   - `PUSH_APP_ID`: swing2app 기기 상세정보의 `app_id`
-   - `PUSH_DEVICE_ID`: 같은 화면에서 `app_id` 바로 위에 있는 `id` (맨 위의 `id`가 아니에요)
-2. Actions → Live automation → Run workflow → push에 `check` → 실행. 보내지 않고 값이 맞는지만 확인해요.
-3. 같은 곳에서 push에 `test` → 실행. 시험 푸시가 1건 와요.
+1. 폰에 **ntfy** 앱을 깔고, + 를 눌러 알림 주소(topic)를 등록해요. 주소를 아는 사람은 누구나 알림을 볼 수 있으니, 짐작하기 어려운 긴 주소를 쓰고 공개된 곳에 적지 마세요.
+2. GitHub 레포 → Settings → Secrets and variables → Actions → **New repository secret** → 이름 `NTFY_TOPIC`, 값은 같은 주소.
+3. Actions → Live automation → Run workflow → push_test에 `1` → 실행. 시험 푸시가 1건 와요.
 
-- 기기 번호 하나가 아니면 보내지 않고 멈춰요. 전체로 보내는 기능은 없어요.
-- 앱을 지웠다가 다시 깔면 기기 번호가 바뀔 수 있어요. 그때는 `PUSH_DEVICE_ID`를 새 값으로 바꿔 주세요.
 - 푸시를 못 보내면 아래 6번의 맥이 대신 보내요. 갔는지 확인하지 못한 때는 둘 다 올 수 있어요.
 - 자동화가 2시간 넘게 멈췄다는 경고와 조찬당회 링크 메모 저장은 계속 맥이 해요.
-- 끄려면 `SWING_API_KEY` 비밀값을 지우면 돼요. 그러면 모든 알림을 맥이 보내요.
+- 끄려면 `NTFY_TOPIC` 비밀값을 지우면 돼요. 그러면 모든 알림을 맥이 보내요.
 
 ## 6. 맥으로 알림 받기 (5번이 안 될 때 대신 보내고, 메모도 저장)
 터미널에서 한 줄 실행:
