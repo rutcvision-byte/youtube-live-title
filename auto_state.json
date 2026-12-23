@@ -1,9 +1,11 @@
 {
  "slots": {
-  "2026-12-23-수요예배": "GhNKS2qXzzk"
+  "2026-12-23-수요예배": "GhNKS2qXzzk",
+  "2026-12-24-새벽기도": "cns9iZGLKSE"
  },
  "thumbs": {
-  "GhNKS2qXzzk": "지난 수요예배"
+  "GhNKS2qXzzk": "지난 수요예배",
+  "cns9iZGLKSE": "지난 새벽기도"
  },
  "jochan": {},
  "events": {
