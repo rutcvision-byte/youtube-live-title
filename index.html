@@ -99,6 +99,20 @@
   /* 공개 범위 색: 비공개 붉은색, 일부 공개 노란색, 공개 파란색(기본) */
   .chips button.pv-private { color:#ff6b61; } .chips button.pv-unlisted { color:#ffcc33; }
   .chips button.pv-private.on { background:var(--red); color:#fff; } .chips button.pv-unlisted.on { background:#ffcc33; color:#000; }
+  /* 자동화 확인: 오늘 할 일, 실패 기록, 지난 결과 */
+  #monCard > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--text); font-size:19px; font-weight:600; list-style:none; }
+  #monCard > summary::-webkit-details-marker { display:none; }
+  #monCard > summary::after { content:'›'; color:var(--muted); font-size:24px; line-height:1; transform:rotate(90deg); }
+  #monCard[open] > summary::after { transform:rotate(-90deg); }
+  #monCard > summary .mp { margin-left:auto; }
+  .mp { flex:none; font-size:15px; font-weight:700; padding:3px 10px; border-radius:6px; background:#3a3a3a; color:var(--text); }
+  .mp.done { background:var(--green); color:#000; } .mp.fail { background:var(--red); color:#fff; } .mp.retry { background:#ffcc33; color:#000; }
+  .monH { font-size:18px; font-weight:700; margin:18px 0 2px; }
+  .monR { display:flex; align-items:flex-start; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .monR .at { flex:none; min-width:52px; color:var(--muted); font-size:17px; line-height:1.5; font-variant-numeric:tabular-nums; }
+  .monR .lb { flex:1; min-width:0; font-size:18px; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
+  .monR .lb .muted { display:block; margin-top:2px; }
+  #monBody a { color:var(--blue); }
   details summary { cursor:pointer; color:var(--muted); font-size:17px; padding:6px 0; }
 </style>
 </head>
@@ -106,6 +120,10 @@
 <div id="ptr" hidden></div>
 <header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><span class="logo">Studio</span></h1><div id="topMsg" hidden></div></header>
 <div id="autoLine" hidden></div>
+
+<details class="card" id="monCard" hidden><summary><span>자동화 확인</span><span class="mp" id="monBadge"></span></summary>
+  <div id="monBody"></div>
+</details>
 
 <div class="card" id="setupCard">
   <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
@@ -208,7 +226,7 @@
 </details>
 
 <script>
-const VERSION = '2026-12-23-2';
+const VERSION = '2026-12-23-3';
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
 async function loadAuto() {
@@ -240,6 +258,69 @@ function renderAuto() {
   if (kind !== 'ok' && why2) { const w = document.createElement('span'); w.className = 'why'; w.textContent = '(' + why2 + ')'; el.append(w); }
 }
 loadAuto();
+// 자동화 확인 화면: monitor.json(날마다 할 일과 결과, 자동화가 적음) + GitHub 실행 기록(마지막 실행 시각). 로그인 없이 보임
+const MON_RUNS = 'https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1';
+const MON_S = { wait: '예정', retry: '다시 시도 중', fail: '실패', done: '완료', none: '기록 없음' };
+let monDays = null, monRun = null, monRunAt = 0;
+async function loadMon() {
+  try {
+    const r = await fetch('monitor.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) monDays = (await r.json()).days;
+  } catch {}
+  if (Date.now() - monRunAt > 240000) {  // GitHub은 로그인 없이 1시간에 60번까지만 읽을 수 있음
+    monRunAt = Date.now();
+    try { const r = await fetch(MON_RUNS); if (r.ok) monRun = (await r.json()).workflow_runs[0] || null; } catch {}
+  }
+  if (monDays) renderMon();
+}
+function renderMon() {
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const kst = ms => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);  // 한국 날짜
+  const today = kst(Date.now()), yest = kst(Date.now() - 86400000);
+  const dName = d => { const [y, m, n] = d.split('-').map(Number); return `${m}/${n}(${'일월화수목금토'[new Date(y, m - 1, n).getDay()]})`; };
+  const tName = (t, d) => (t.slice(0, 10) === d ? '' : dName(t.slice(0, 10)) + ' ') + t.slice(11);
+  const items = d => Object.values(monDays[d] || {}).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+  const row = (d, v, withDay) => {
+    const el = mk('div', 'monR'), lb = mk('div', 'lb', v.label), sub = [];
+    if (v.s === 'done' && v.t) sub.push(tName(v.t, d) + ' 완료');
+    if (v.failed) sub.push(tName(v.failed, d) + ' 실패' + (v.s === 'done' ? ', 뒤에 해결됨' : ''));
+    if (v.why && v.s !== 'none') sub.push('이유: ' + v.why);
+    if (v.note) sub.push(v.note);
+    if (v.s === 'none') sub.push('해당 방송이 없었거나 실행되지 않았어요');
+    sub.forEach(x => lb.append(mk('span', 'muted', x)));
+    el.append(mk('span', 'at', withDay ? dName(d) : v.at), lb, mk('span', 'mp ' + v.s, MON_S[v.s] || v.s));
+    return el;
+  };
+  const past = Object.keys(monDays).filter(d => d < today).sort().reverse(), now = items(today);
+  const age = monRun ? Math.floor((Date.now() - Date.parse(monRun.created_at)) / 60000) : 0, stalled = age > 120;
+  const bad = [...now, ...items(yest)].filter(v => v.s === 'fail').length;
+  const badge = $('monBadge');
+  badge.className = 'mp ' + (stalled || bad ? 'fail' : now.length && now.every(v => v.s === 'done') ? 'done' : '');
+  badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : now.length ? `오늘 ${now.filter(v => v.s === 'done').length}/${now.length} 완료` : '오늘 기록 없음';
+
+  const body = $('monBody'), open = new Set([...body.querySelectorAll('details[open]')].map(e => e.dataset.d));
+  body.innerHTML = '';
+  if (monRun) {
+    const p = mk('p', stalled ? 'err' : 'muted', `마지막 실행: ${age < 1 ? '방금' : age < 60 ? age + '분 전' : Math.floor(age / 60) + '시간 ' + age % 60 + '분 전'}` + (monRun.conclusion === 'failure' ? ' (오류로 끝남)' : '') + ' ');
+    p.style.margin = '10px 0 0';
+    const a = mk('a', '', '실행 기록 보기'); a.href = 'https://github.com/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml'; a.target = '_blank'; a.rel = 'noopener';
+    p.append(a); body.append(p);
+  }
+  body.append(mk('div', 'monH', `오늘 할 일 ${dName(today)}`));
+  if (now.length) now.forEach(v => body.append(row(today, v))); else body.append(mk('p', 'muted', '오늘 기록이 아직 없어요. 자동화가 다음에 실행되면 나타나요.'));
+  body.append(mk('div', 'monH', '실패 기록 (최근 2주)'));
+  const fails = [today, ...past].flatMap(d => items(d).filter(v => v.failed).map(v => row(d, v, true)));
+  if (fails.length) body.append(...fails); else body.append(mk('p', 'muted', '실패한 일이 없어요.'));
+  if (past.length) body.append(mk('div', 'monH', '지난 실행 결과'));
+  past.forEach(d => {
+    const l = items(d), n = l.filter(v => v.s === 'fail').length, dt = mk('details'); dt.dataset.d = d; dt.open = open.has(d);
+    dt.append(mk('summary', '', `${dName(d)}  완료 ${l.filter(v => v.s === 'done').length}/${l.length}` + (n ? `, 실패 ${n}` : '')), ...l.map(v => row(d, v)));
+    body.append(dt);
+  });
+  $('monCard').hidden = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMon(); });
+setInterval(() => { if (!document.hidden) loadMon(); }, 300000);
 // 1분마다 방송 상태 확인: 예정 → LIVE, 끝남, 새 예정이 생기면 목록만 새로 그림 (만들던 제목은 그대로 둠)
 let lastSig = '';
 function liveSig(a, u) { return [a, u].map(x => (x.items || []).map(b => b.id + ':' + (b.status && b.status.lifeCycleStatus)).sort().join(',')).join('|'); }
@@ -262,6 +343,7 @@ fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.t
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
 const API = 'https://www.googleapis.com/youtube/v3';
 const $ = id => document.getElementById(id);
+loadMon();
 let token = localStorage.getItem('yt_token'), tokenExp = +localStorage.getItem('yt_token_exp') || 0, tokenClient = null, current = null;
 function clearToken() { token = null; tokenExp = 0; localStorage.removeItem('yt_token'); localStorage.removeItem('yt_token_exp'); }
 

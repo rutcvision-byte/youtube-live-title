@@ -10,7 +10,7 @@
 4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록
 5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 링크 알림, 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록
 
-결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일)
+결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 확인 화면)
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
 DRY_RUN=1 이면 읽기만 하고 아무것도 바꾸지 않음.
 """
@@ -35,6 +35,7 @@ IMG_DIR = '예배자동화'
 NOW = datetime.now(timezone.utc)
 TOKEN = None
 STATE = {}
+RESULTS = {}  # 이번 실행 결과: (날짜, 할 일 id) → [됐는지, 예외, 메모, 1시간 넘게 늦었는지]
 
 
 class Pending(Exception):
@@ -261,8 +262,8 @@ def event(key, title, body=''):
     STATE['events'].setdefault(key, {'t': NOW.isoformat(), 'title': title, 'body': body})
 
 
-def attempt(key, due, label, fn):
-    """fn을 해 보고, due에서 1시간이 지나도 안 되면 알림. 되면 그 알림을 거둠"""
+def attempt(key, due, label, fn, task=None):
+    """fn을 해 보고, due에서 1시간이 지나도 안 되면 알림. 되면 그 알림을 거둠. task=(날짜, 할 일 id)는 확인 화면용"""
     log(f'[{label}]')
     try:
         fn()
@@ -271,8 +272,12 @@ def attempt(key, due, label, fn):
         log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
         if NOW >= due + GRACE:
             STATE['problems'].setdefault(key, {'t': NOW.isoformat(), 'title': f'⚠️ {label} 안 됨'})['body'] = f'이유: {why}'
+        if task:
+            RESULTS[task] = [False, e, '', NOW >= due + GRACE]
         return False
     STATE['problems'].pop(key, None)
+    if task:
+        RESULTS.setdefault(task, [True, None, '', False])  # 같은 일에 방송이 둘이면 하나라도 안 된 쪽을 남김
     return True
 
 
@@ -290,7 +295,7 @@ def move_regular(done, live):
             continue
         due = max(end, at(end.astimezone(KST).date(), *MOVE_AT[svc]))
         if NOW >= due:
-            attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', lambda: move(b, svc))
+            attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', lambda: move(b, svc), (day_of(b), 'move' if '새벽' in svc else 'move-evening'))
     for b in live:
         svc = regular_of(title_of(b))
         if svc and mine(b):
@@ -299,7 +304,7 @@ def move_regular(done, live):
             def wait():
                 raise Pending('방송이 아직 끝나지 않음')
             if NOW >= due:
-                attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', wait)
+                attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', wait, (day_of(b), 'move' if '새벽' in svc else 'move-evening'))
 
 
 # ---------- 2. 다음 방송 제목·썸네일 ----------
@@ -377,7 +382,10 @@ def prepare_next(done, live, up):
     cur = [s for s in all_slots if s[0] <= NOW < s[1]]
     if cur:
         s, got = cur[-1], []
-        if attempt(f'next-{s[3]}-{s[2]}', s[0], f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up))):
+        task = (s[0].date(), 'next' if s[4] else 'service')
+        if attempt(f'next-{s[3]}-{s[2]}', s[0], f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up)), task):
+            if got[0] != title_for(s[2], s[3]):
+                RESULTS[task][2] = '직접 만든 제목은 그대로 두었어요'
             return show(got[0], 'ok', '')
         return show(plain(s), 'waiting', '다음 방송은 준비되는 대로 설정')
     s = next(s for s in all_slots if s[0] > NOW)
@@ -431,14 +439,14 @@ def sunday_replay(done, live):
             continue
         again = (d, part) in seen
         seen[d, part] = 1
-        attempt('replay-' + b['id'], at(d, 17), f'주일 {part}부 다시보기 정리', twice if again else lambda: finish(b, d, part))
+        attempt('replay-' + b['id'], at(d, 17), f'주일 {part}부 다시보기 정리', twice if again else lambda: finish(b, d, part), (d, 'replay-2' if again else f'replay-{part}'))
     for b in live:
         d = day_of(b)
 
         def wait():
             raise Pending('방송이 아직 끝나지 않음')
         if mine(b) and d.weekday() == 6 and NOW >= at(d, 17) and (PART1_RE.search(title_of(b)) or PART2_RE.search(title_of(b))):
-            attempt('replay-' + b['id'], at(d, 17), '주일 다시보기 정리', wait)
+            attempt('replay-' + b['id'], at(d, 17), '주일 다시보기 정리', wait, (d, 'replay-2' if PART2_RE.search(title_of(b)) else 'replay-1'))
 
 
 # ---------- 5. 조찬당회 ----------
@@ -542,8 +550,8 @@ def jochan(done, live, up):
     sun = now.date() + timedelta(days=(6 - now.weekday()) % 7)
     due = at(sun - timedelta(days=1), 22)
     if due <= NOW < at(sun, 8) and sunday_loc(sun) == '부산':
-        if attempt(f'jochan-{sun}', due, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up)):
-            attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun))
+        if attempt(f'jochan-{sun}', due, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up), (due.date(), 'jochan-book')):
+            attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun), (due.date(), 'jochan-thumb'))
     ids = jochan_ids()
 
     def finish(b):
@@ -558,7 +566,7 @@ def jochan(done, live, up):
             continue
         due = at(day_of(b), 9, 10)
         if NOW >= due:
-            attempt('jochan-end-' + b['id'], due, '조찬당회 비공개·재생목록 정리', (lambda: finish(b)) if ended(b) else wait)
+            attempt('jochan-end-' + b['id'], due, '조찬당회 비공개·재생목록 정리', (lambda: finish(b)) if ended(b) else wait, (day_of(b), 'jochan-end'))
 
 
 def reset_next(done, up):
@@ -570,6 +578,98 @@ def reset_next(done, up):
             rename(b['id'], title_of(last))
             STATE['thumbs'].pop(b['id'], None)
             service_thumb(b['id'], regular_of(title_of(last)), day_of(last), done)
+
+
+# ---------- 확인 화면 (monitor.json) ----------
+# 누구나 볼 수 있는 파일이라 방송 id, 링크, 사용자가 만든 방송 제목, 오류 원문은 넣지 않음
+MONITOR_DAYS = 14
+
+
+def plan(d):
+    """그날 할 일: {id: (시각, 이름)}"""
+    w, sat, sun = d.weekday(), d.weekday() == 5, d.weekday() == 6
+    out = {}
+    svc = {2: '수요예배', 4: '금요기도회'}.get(w)
+    if not sat:
+        out['move'] = ('06:30', '새벽기도 재생목록 이동')
+    if svc or sun:
+        out['service'] = ('06:30', f'{svc or "구역공과"} 제목·썸네일 설정')
+    if svc:
+        out['move-evening'] = ('%02d:%02d' % MOVE_AT[svc], f'{svc} 재생목록 이동')
+    if sun:
+        out['live-thumb'] = ('06:30', '주일 생방송 썸네일')
+        if sunday_loc(d) == '부산':
+            out['jochan-end'] = ('09:10', '조찬당회 비공개·재생목록 정리')
+        out['replay-1'] = ('17:00', '주일 1부 다시보기 정리')
+        out['replay-2'] = ('17:00', '주일 2부 다시보기 정리')
+    if sat and sunday_loc(d + timedelta(days=1)) == '부산':
+        out['jochan-book'] = ('22:00', '조찬당회 예약·링크 알림')
+        out['jochan-thumb'] = ('22:00', '조찬당회 썸네일')
+    if w != 4:
+        out['next'] = ('23:00', '다음 날 새벽기도 제목·썸네일 설정')
+    return out
+
+
+def public_why(e):
+    """공개해도 되는 이유만 남김 (방송 제목과 API 응답은 뺌)"""
+    s = str(e)
+    if isinstance(e, Pending):
+        return re.split(r': | \(건너뛴', s)[0]
+    m = re.search(r' → (\d{3}): ', s)
+    if m:
+        return f'유튜브가 요청을 거절했어요 (오류 {m.group(1)})'
+    if isinstance(e, urllib.error.HTTPError):
+        return f'유튜브 로그인 키를 확인해 주세요 (오류 {e.code})'
+    if isinstance(e, OSError):
+        return '인터넷 연결에 실패했어요'
+    if s.startswith(('재생목록 "', '썸네일이 2MB')):
+        return s
+    return '예상하지 못한 오류예요. 실행 기록을 확인해 주세요'
+
+
+def save_monitor(ok):
+    """날마다 할 일과 결과를 모아 둠. s: wait(예정) / retry(다시 시도 중) / fail / done / none(해당 방송이 없음)"""
+    p = os.path.join(ROOT, 'monitor.json')
+    first = not os.path.exists(p)
+    days = {} if first else json.load(open(p, encoding='utf-8'))['days']
+    now = NOW.astimezone(KST)
+    today, stamp = now.date(), now.strftime('%Y-%m-%dT%H:%M')
+    for d in (today, today + timedelta(days=1)):
+        old = days.get(str(d), {})
+        new = {i: {**old.get(i, {'s': 'wait'}), 'at': a, 'label': l} for i, (a, l) in plan(d).items()}
+        days[str(d)] = {**{i: v for i, v in old.items() if v['s'] != 'wait'}, **new}  # 달력이 바뀌어 없어진 예정은 뺌
+    for (d, i), (good, e, note, late) in RESULTS.items():
+        v = days.get(str(d), {}).get(i)
+        if v is None:
+            continue
+        if good:
+            if v['s'] != 'done':
+                v.update(s='done', t='' if first else stamp)  # 화면이 생기기 전에 한 일은 시각을 모름
+                if note:
+                    v['note'] = note
+                if not v.get('failed'):
+                    v.pop('why', None)
+        elif v['s'] != 'done' or isinstance(e, Pending):  # 이미 끝낸 일을 다시 확인하다 난 일시 오류는 무시
+            v.update(s='fail' if late else 'retry', why=public_why(e))
+            v.pop('t', None)
+            if late:
+                v.setdefault('failed', stamp)
+    if ok:
+        for d, items in days.items():
+            for v in items.values():
+                if v['s'] == 'wait' and NOW >= at(date.fromisoformat(d), *map(int, v['at'].split(':'))) + GRACE:
+                    v['s'] = 'none'
+        for v in (items['login'] for items in days.values() if 'login' in items):
+            if v['s'] == 'fail':
+                v.update(s='done', t=stamp)
+    elif NOW - datetime.fromisoformat(STATE['failed_since']) >= GRACE and not any(
+            items.get('login', {}).get('s') == 'fail' for items in days.values()):
+        since = datetime.fromisoformat(STATE['failed_since']).astimezone(KST)
+        days[str(today)]['login'] = {'s': 'fail', 'at': since.strftime('%H:%M'), 'label': '유튜브 연결',
+                                     'why': '유튜브에 연결하지 못했어요. 실행 기록을 확인해 주세요', 'failed': stamp}
+    keep = str(today - timedelta(days=MONITOR_DAYS - 1))
+    days = {d: days[d] for d in sorted(days) if d >= keep}
+    write_file('monitor.json', json.dumps({'days': days}, ensure_ascii=False, indent=1, sort_keys=True) + '\n')
 
 
 # ---------- 실행 ----------
@@ -603,7 +703,7 @@ def run():
     prepare_next(done, live, up)
     now = NOW.astimezone(KST)
     if now.weekday() == 6 and at(now.date(), 6, 30) <= NOW < at(now.date(), 17):
-        attempt(f'live-thumb-{now.date()}', at(now.date(), 6, 30), '주일 생방송 썸네일', lambda: sunday_live_thumb(live, up, done))
+        attempt(f'live-thumb-{now.date()}', at(now.date(), 6, 30), '주일 생방송 썸네일', lambda: sunday_live_thumb(live, up, done), (now.date(), 'live-thumb'))
     sunday_replay(done, live)
     jochan(done, live, up)
 
@@ -617,6 +717,11 @@ def main():
     if not ok:
         STATE['failed_since'] = failed or NOW.isoformat()
     save_state()
+    try:
+        if os.environ.get('RESET_NEXT') != '1':
+            save_monitor(ok)
+    except Exception as e:  # 확인 화면 때문에 자동화가 실패로 끝나지 않게
+        log('monitor.json 저장 실패:', e)
     sys.exit(0 if ok else 1)
 
 

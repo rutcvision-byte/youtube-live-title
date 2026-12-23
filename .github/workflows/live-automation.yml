@@ -34,7 +34,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in jochan.txt next.txt state.txt alerts.txt auto_state.json jochan_ids.txt; do [ -f "$f" ] && git add "$f"; done
+          for f in jochan.txt next.txt state.txt alerts.txt auto_state.json jochan_ids.txt monitor.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "Update status files"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
