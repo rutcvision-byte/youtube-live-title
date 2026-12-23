@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""예배 라이브 자동화 (GitHub Actions에서 30분마다 실행).
+"""예배 라이브 자동화 (GitHub Actions에서 약 15분마다 실행). 2026-12-23 사용자 점검표로 확정한 일정.
 
-1. 끝난 새벽/수요/금요/주일 새벽 방송 → "새벽, 수요, 금요기도회" 재생목록에 넣기
-2. 끝난 조찬당회 → 종료 15분 뒤 비공개 + "조찬당회 메시지" 재생목록에 넣기
-3. 다음 정규 예배 (주일 새벽기도 뒤에는 구역공과) → 장비가 쓰는 예정 방송의 제목·썸네일만 바꾸고 (새로 만들지 않음) 날짜 제목과 썸네일 넣기
-4. 그 주 주일이 부산(임마누엘교회)이면 조찬당회 방송 예약 → jochan.txt 에 링크 저장
+시각은 모두 KST이고, 그 시각이 지난 뒤 첫 실행 때 한 번 함. 안 되면 실행할 때마다 다시 시도하고 1시간이 지나도 안 되면 한 번 알림.
+1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림)
+2. 다음 방송 제목·썸네일 (장비가 만든 예정 방송만 바꿈, 새로 만들지 않음)
+   - 수 06:30 수요예배, 금 06:30 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠
+   - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
+3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
+4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록
+5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 링크 알림, 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록
 
-필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
-(교회 유튜브 계정으로 발급, 권한: youtube + calendar.readonly)
+결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일)
+필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
 DRY_RUN=1 이면 읽기만 하고 아무것도 바꾸지 않음.
 """
-import glob, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request, urllib.error
-from datetime import datetime, timedelta, timezone
+import glob, json, os, re, subprocess, sys, tempfile, unicodedata, urllib.parse, urllib.request, urllib.error
+from datetime import date, datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
 API = 'https://www.googleapis.com/youtube/v3'
@@ -20,13 +24,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WD = '월화수목금토일'  # datetime.weekday(): 월=0
 REGULAR_PLAYLIST = os.environ.get('REGULAR_PLAYLIST', '새벽, 수요, 금요기도회')
 JOCHAN_PLAYLIST = os.environ.get('JOCHAN_PLAYLIST', '조찬당회 메시지')
-JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')  # 지난 방송은 비공개로 바뀌므로 복사하지 않음
-REGULAR_RE = re.compile(r'새벽기도|수요예배|금요기도회')
-SUNDAY_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
-SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '주일 예배 다시보기')  # 끝나면 제목 "날짜 구역공과, 주일 1부 다시보기"
-THUMB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '예배자동화')
+SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '주일 예배 다시보기')
+JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')
+REGULAR = ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회')
+PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
+PART2_RE = re.compile(r'주일\s*2부')  # 2부는 사용자가 제목을 바꾸고 직접 시작
+MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예배': (21, 0), '금요기도회': (22, 30)}
+GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
+IMG_DIR = '예배자동화'
 NOW = datetime.now(timezone.utc)
 TOKEN = None
+STATE = {}
+
+
+class Pending(Exception):
+    """아직 할 수 없음 (다음 실행 때 다시)"""
 
 
 def log(*a):
@@ -74,29 +86,6 @@ def parse_t(s):
     return datetime.fromisoformat(s.replace('Z', '+00:00')) if s else None
 
 
-def load_jochan_ids():
-    """자동화가 만든 조찬당회 방송 id (jochan_ids.txt + jochan.txt 링크)"""
-    ids = set()
-    for name in ('jochan_ids.txt', 'jochan.txt'):
-        p = os.path.join(ROOT, name)
-        if os.path.exists(p):
-            ids |= set(re.findall(r'(?:live/|^)([A-Za-z0-9_-]{11})\s*$', open(p, encoding='utf-8').read(), re.M))
-    return ids
-
-
-JOCHAN_IDS = load_jochan_ids()
-
-
-def mine(b):
-    """일부 공개 방송은 사용자가 따로 만든 것이라 건드리지 않음 (자동화가 만든 조찬당회만 예외, 사용자 요청 2026-12-20)"""
-    return b['status']['privacyStatus'] != 'unlisted' or b['id'] in JOCHAN_IDS
-
-
-def broadcasts(status, n=50, all=False):
-    items = api('GET', f'/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus={status}&broadcastType=all&maxResults={n}').get('items', [])
-    return items if all else [b for b in items if mine(b)]
-
-
 def find_playlist(name):
     want = re.sub(r'[\s,]', '', name)
     tok = ''
@@ -111,20 +100,19 @@ def find_playlist(name):
 
 
 def add_to_playlist(pid, vid, title):
-    try:
-        if api('GET', f'/playlistItems?part=id&playlistId={pid}&videoId={vid}').get('items'):
-            return
-    except RuntimeError as e:  # 가끔 404가 남. 중복 방지를 위해 이번엔 건너뛰고 다음 실행 때 다시 시도
-        return log('  재생목록 확인 실패, 다음에 다시:', title, str(e)[:80])
+    """새로 넣었으면 True. 확인이 실패하면(가끔 404) 예외 → 중복을 막으려고 다음 실행 때 다시 시도"""
+    if api('GET', f'/playlistItems?part=id&playlistId={pid}&videoId={vid}').get('items'):
+        return False
     log('  재생목록에 추가:', title)
     write('POST', '/playlistItems?part=snippet', {'snippet': {'playlistId': pid, 'resourceId': {'kind': 'youtube#video', 'videoId': vid}}})
+    return True
 
 
-def make_public(vid, title):
+def set_privacy(vid, title, privacy):
     v = api('GET', f'/videos?part=status&id={vid}')['items'][0]['status']
-    log('  공개로 바꾸기:', title)
+    log(f'  공개 범위를 {privacy}로:', title)
     write('PUT', '/videos?part=status', {'id': vid, 'status': {
-        'privacyStatus': 'public', 'embeddable': v.get('embeddable', True), 'license': v.get('license', 'youtube'),
+        'privacyStatus': privacy, 'embeddable': v.get('embeddable', True), 'license': v.get('license', 'youtube'),
         'publicStatsViewable': v.get('publicStatsViewable', True), 'selfDeclaredMadeForKids': v.get('madeForKids', False)}})
 
 
@@ -152,225 +140,308 @@ def shrink(path):
     raise RuntimeError(f'썸네일이 2MB보다 커요: {os.path.basename(path)}')
 
 
-def rotation_thumb():
-    """예배자동화/실시간 01.png, 실시간 02.png … 를 차례로 돌려 씀. 쓴 번호는 thumb_rotation.txt에 기록"""
-    files = sorted((f for f in glob.glob(os.path.join(THUMB_DIR, '실시간*'))
-                    if re.search(r'실시간\s*(\d+)\.(png|jpe?g)$', f, re.I)),
-                   key=lambda f: int(re.search(r'(\d+)\.\w+$', f).group(1)))
-    if not files:
-        return None
-    p = os.path.join(ROOT, 'thumb_rotation.txt')
-    last = open(p, encoding='utf-8').readline().strip() if os.path.exists(p) else ''
-    names = [os.path.basename(f) for f in files]
-    f = files[(names.index(last) + 1) % len(files)] if last in names else files[0]
-    log('  기본 썸네일:', os.path.basename(f))
-    if not DRY:
-        write_file('thumb_rotation.txt', os.path.basename(f) + '\n')
-    return shrink(f)
+# ---------- 공통 ----------
+def broadcasts(status, n=50):
+    return api('GET', f'/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus={status}&broadcastType=all&maxResults={n}').get('items', [])
+
+
+def title_of(b):
+    return b['snippet']['title']
+
+
+def sid_of(b):
+    return b['contentDetails'].get('boundStreamId')
+
+
+def ended(b):
+    return parse_t(b['snippet'].get('actualEndTime'))
+
+
+def day_of(b):
+    """방송을 시작한 날(KST)"""
+    t = parse_t(b['snippet'].get('actualStartTime')) or ended(b)
+    return t.astimezone(KST).date()
+
+
+def at(d, h, m=0):
+    return datetime(d.year, d.month, d.day, h, m, tzinfo=KST)
 
 
 def date_str(d):  # 2026. 12. 17.
     return f'{d.year}. {d.month}. {d.day}.'
 
 
-def service_for(start_kst):
-    """캘린더 일정 시작 시각 → 예배 이름"""
-    w = start_kst.weekday()
-    if start_kst.hour < 12:
-        return '주일 새벽기도' if w == 6 else '새벽기도'
-    return {2: '수요예배', 4: '금요기도회'}.get(w)
+def jochan_ids():
+    """자동화가 만든 조찬당회 방송 id"""
+    p = os.path.join(ROOT, 'jochan_ids.txt')
+    return set(open(p, encoding='utf-8').read().split()) if os.path.exists(p) else set()
+
+
+def mine(b):
+    """일부 공개 방송은 사용자가 따로 만든 것이라 건드리지 않음 (자동화가 만든 조찬당회만 예외)"""
+    return b['status']['privacyStatus'] != 'unlisted' or b['id'] in jochan_ids()
+
+
+def regular_of(t):
+    return next((s for s in REGULAR if t.rstrip().endswith(s)), None)
+
+
+def regular_sid(done):
+    """정규 예배가 쓰는 스트림 키 (가장 최근에 끝난 새벽·수요·금요 방송 기준)"""
+    for b in done:
+        if mine(b) and regular_of(title_of(b)) and sid_of(b):
+            return sid_of(b)
+    raise Pending('지난 정규 방송을 찾지 못함')
+
+
+def rename(vid, title):
+    v = api('GET', f'/videos?part=snippet&id={vid}')['items'][0]['snippet']
+    if v['title'] == title:
+        return
+    log('  제목 바꾸기:', v['title'], '→', title)
+    sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
+    for k in ('tags', 'defaultLanguage'):
+        if v.get(k):
+            sn[k] = v[k]
+    write('PUT', '/videos?part=snippet', {'id': vid, 'snippet': sn})
+
+
+# ---------- 썸네일 ----------
+def images(name, year):
+    """예배자동화 폴더의 "2027 <이름> 01.png" 들을 번호 순서로. 그 해 그림이 없으면 그 전 해 것, 연도 없는 파일은 2026년 것"""
+    found = {}
+    for p in glob.glob(os.path.join(ROOT, IMG_DIR, '*')):
+        m = re.fullmatch(r'(?:(\d{4}) )?(.+?)(?: (\d+))?\.(?:png|jpe?g)', unicodedata.normalize('NFC', os.path.basename(p)), re.I)
+        if m and m.group(2) == name and int(m.group(1) or 2026) <= year:
+            found.setdefault(int(m.group(1) or 2026), []).append((int(m.group(3) or 0), p))
+    return [p for _, p in sorted(found[max(found)])] if found else []
+
+
+def weekly_image(name, d):
+    """주일마다 차례로 (2027-01-03 주일이 첫 번째)"""
+    fs = images(name, d.year)
+    return fs[(d - date(2027, 1, 3)).days // 7 % len(fs)] if fs else None
+
+
+def put_thumb(vid, path):
+    """같은 방송에 같은 그림은 한 번만 올림"""
+    key = unicodedata.normalize('NFC', os.path.basename(path))
+    if STATE['thumbs'].get(vid) == key:
+        return
+    log('  썸네일:', key)
+    set_thumb(vid, shrink(path))
+    STATE['thumbs'][vid] = key
+
+
+def service_thumb(vid, svc, d, done):
+    if svc == '구역공과':
+        p = weekly_image('실시간', d)
+    else:
+        p = next(iter(images({'새벽기도': '새벽기도회', '주일 새벽기도': '새벽기도회'}.get(svc, svc), d.year)), None)
+    if p:
+        return put_thumb(vid, p)
+    base = svc.replace('주일 ', '')
+    if STATE['thumbs'].get(vid) == '지난 ' + base:
+        return
+    # 폴더에 그림이 없으면 같은 예배의 지난 방송 썸네일을 다시 씀
+    for b in done:
+        if (regular_of(title_of(b)) or '').replace('주일 ', '') == base:
+            th = b['snippet'].get('thumbnails', {})
+            k = next((k for k in ('maxres', 'standard', 'high') if k in th), None)
+            if k:
+                set_thumb(vid, http('GET', th[k]['url'], raw=True))
+                STATE['thumbs'][vid] = '지난 ' + base
+                return
+    raise Pending(f'{svc} 썸네일 이미지가 없음')
+
+
+# ---------- 알림 ----------
+def event(key, title, body=''):
+    """한 번 보내는 알림"""
+    STATE['events'].setdefault(key, {'t': NOW.isoformat(), 'title': title, 'body': body})
+
+
+def attempt(key, due, label, fn):
+    """fn을 해 보고, due에서 1시간이 지나도 안 되면 알림. 되면 그 알림을 거둠"""
+    log(f'[{label}]')
+    try:
+        fn()
+    except Exception as e:
+        why = str(e)[:200]
+        log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
+        if NOW >= due + GRACE:
+            STATE['problems'].setdefault(key, {'t': NOW.isoformat(), 'title': f'⚠️ {label} 안 됨'})['body'] = f'이유: {why}'
+        return False
+    STATE['problems'].pop(key, None)
+    return True
+
+
+# ---------- 1. 정규 예배 재생목록 ----------
+def move_regular(done, live):
+    pl = []
+
+    def move(b, svc):
+        pl[:] = pl or [find_playlist(REGULAR_PLAYLIST)]
+        if add_to_playlist(pl[0], b['id'], title_of(b)):
+            event('moved-' + b['id'], f'{svc} 재생목록 이동')
+    for b in done:
+        svc, end = regular_of(title_of(b)), ended(b)
+        if not svc or not mine(b) or not end or NOW - end > timedelta(days=3):
+            continue
+        due = max(end, at(end.astimezone(KST).date(), *MOVE_AT[svc]))
+        if NOW >= due:
+            attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', lambda: move(b, svc))
+    for b in live:
+        svc = regular_of(title_of(b))
+        if svc and mine(b):
+            due = at(day_of(b), *MOVE_AT[svc])
+
+            def wait():
+                raise Pending('방송이 아직 끝나지 않음')
+            if NOW >= due:
+                attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', wait)
+
+
+# ---------- 2. 다음 방송 제목·썸네일 ----------
+def slots(today):
+    """(설정 시각, 끝, 예배, 방송 날짜, 직접 만든 제목도 덮어쓸지)"""
+    out = []
+    for i in range(-1, 4):
+        d = today + timedelta(days=i)
+        if d.weekday() != 4:  # 금요일 밤은 없음 (토요일은 새벽기도 없음)
+            n = d + timedelta(days=1)
+            out.append((at(d, 23), at(n, 5, 10), '주일 새벽기도' if n.weekday() == 6 else '새벽기도', n, True))
+        day = {2: ('수요예배', (19, 30)), 4: ('금요기도회', (20, 0)), 6: ('구역공과', (10, 0))}.get(d.weekday())
+        if day:
+            out.append((at(d, 6, 30), at(d, *day[1]), day[0], d, False))
+    return sorted(out)
 
 
 def title_for(svc, d):
     if svc == '구역공과':
-        return f'[4K LIVE] {date_str(d)} 임마누엘교회(부산) - 구역공과'
-    if svc in ('수요예배', '금요기도회', '주일 새벽기도'):
-        return f'{date_str(d)} {svc}'
-    return f'{date_str(d)} ({WD[d.weekday()]}) {svc}'
+        loc = sunday_loc(d)
+        if not loc:
+            raise Pending('전도협회 달력에서 서울·부산을 알 수 없음')
+        return f'[4K LIVE] {date_str(d)} 임마누엘교회({loc}) - 구역공과'
+    if svc == '새벽기도':
+        return f'{date_str(d)} ({WD[d.weekday()]}) {svc}'
+    return f'{date_str(d)} {svc}'
 
 
-def svc_of_title(t):
-    for s in ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회', '구역공과'):
-        if t.rstrip().endswith(s):
-            return s
-    return '구역공과' if SUNDAY_RE.search(t) else None  # 주일 1부로 바뀐 제목도 같은 방송
-
-
-def recent(b, days=3):
-    end = parse_t(b['snippet'].get('actualEndTime'))
-    return end and NOW - end < timedelta(days=days)
-
-
-# ---------- 1, 2. 끝난 방송 정리 ----------
-MOVE_AT = {'새벽기도': (6, 50), '주일 새벽기도': (6, 50), '수요예배': (21, 0), '금요기도회': (22, 30)}  # 재생목록 옮기는 시각(KST)
-
-
-def move_time_passed(b, t):
-    """방송이 끝난 날 정해진 시각(KST)이 지났는지"""
-    hm = MOVE_AT.get(svc_of_title(t))
-    end = parse_t(b['snippet'].get('actualEndTime'))
-    if not hm or not end:
-        return True
-    e = end.astimezone(KST)
-    return NOW >= max(end, e.replace(hour=hm[0], minute=hm[1], second=0, microsecond=0))
-
-
-def finish_completed(done):
-    reg_pl = jo_pl = None
-    for b in done:
-        t, vid = b['snippet']['title'], b['id']
-        if not recent(b):
-            continue
-        if '조찬' in t:
-            if vid not in JOCHAN_IDS:  # 자동화가 만든 조찬당회만 처리
-                continue
-            end = parse_t(b['snippet']['actualEndTime'])
-            if NOW - end < timedelta(minutes=15):
-                continue
-            if b['status']['privacyStatus'] != 'private':
-                v = api('GET', f'/videos?part=status&id={vid}')['items'][0]['status']
-                log('  비공개로 바꾸기:', t)
-                write('PUT', '/videos?part=status', {'id': vid, 'status': {
-                    'privacyStatus': 'private', 'embeddable': v.get('embeddable', True), 'license': v.get('license', 'youtube'),
-                    'publicStatsViewable': v.get('publicStatsViewable', True), 'selfDeclaredMadeForKids': v.get('madeForKids', False)}})
-            jo_pl = jo_pl or find_playlist(JOCHAN_PLAYLIST)
-            add_to_playlist(jo_pl, vid, t)
-        elif SUNDAY_RE.search(t):  # 구역공과·주일 1부: 끝나면 바로 이동
-            if not SUNDAY_PLAYLIST:
-                log('  구역공과·주일 1부 재생목록이 아직 정해지지 않아 건너뜀:', t)
-                continue
-            sun_pl = find_playlist(SUNDAY_PLAYLIST)
-            add_to_playlist(sun_pl, vid, t)
-        elif REGULAR_RE.search(t):
-            if not move_time_passed(b, t):
-                continue
-            reg_pl = reg_pl or find_playlist(REGULAR_PLAYLIST)
-            add_to_playlist(reg_pl, vid, t)
-
-
-# ---------- 3. 다음 방송 ----------
-def next_event(done):
-    """다음 정규 예배 시각. 새벽은 월~금과 주일(토요일 없음), 수요/금요는 저녁.
-    (교회 계정 캘린더는 채널(브랜드 계정) 로그인으로 읽을 수 없어서 고정 일정 + 지난 방송 시각을 씀.
-    방송은 장비가 송출을 시작할 때 자동 시작되므로 예약 시각이 몇 분 달라도 괜찮음)"""
-    def tod(svc, default):
-        for b in done:
-            if (svc_of_title(b['snippet']['title']) or '').replace('주일 ', '') == svc:
-                t = parse_t(b['snippet'].get('scheduledStartTime') or b['snippet'].get('actualStartTime'))
-                if t:
-                    t = t.astimezone(KST)
-                    return t.hour, t.minute
-        return default
-    times = {'새벽기도': tod('새벽기도', (5, 10)), '수요예배': tod('수요예배', (19, 30)), '금요기도회': tod('금요기도회', (20, 0))}
-    now = NOW.astimezone(KST)
-    cands = []
-    for i in range(3):
-        d = (now + timedelta(days=i)).date()
-        for svc, (h, m) in times.items():
-            if svc == '수요예배' and d.weekday() != 2 or svc == '금요기도회' and d.weekday() != 4:
-                continue
-            if svc == '새벽기도' and d.weekday() == 5:  # 토요일은 방송 없음
-                continue
-            t = datetime(d.year, d.month, d.day, h, m, tzinfo=KST)
-            if t > now:
-                cands.append(t)
-    return min(cands)
-
-
-def thumb_for(svc, done):
-    svc = '새벽기도' if svc == '주일 새벽기도' else svc  # 새벽과 주일 새벽은 같은 썸네일
-    f = os.path.join(ROOT, 'thumbs', svc.replace(' ', '_') + '.jpg')
-    if os.path.exists(f):
-        return open(f, 'rb').read()
-    for b in done:  # 같은 예배의 지난 방송 썸네일을 그대로 다시 씀
-        if (svc_of_title(b['snippet']['title']) or '').replace('주일 ', '') == svc:
-            th = b['snippet'].get('thumbnails', {})
-            for k in ('maxres', 'standard', 'high'):
-                if k in th:
-                    return http('GET', th[k]['url'], raw=True)
-            return None
-    return None
-
-
-def prepare_next(done):
-    regular = [b for b in done if svc_of_title(b['snippet']['title']) and b['contentDetails'].get('boundStreamId')]  # 구역공과 포함
-    if not regular:
-        return log('  지난 정규 방송을 못 찾아서 건너뜀')
-    last = regular[0]
-    if not move_time_passed(last, last['snippet']['title']):  # 재생목록 이동 시각 뒤에 제목 변경
-        return log('  지난 방송 재생목록 이동 시각 전이라 제목 변경은 나중에:', last['snippet']['title'])
-    nk = NOW.astimezone(KST)
-    end = parse_t(last['snippet'].get('actualEndTime'))
-    if svc_of_title(last['snippet']['title']) == '주일 새벽기도' and end and end.astimezone(KST).date() == nk.date():
-        sk = nk  # 주일 새벽기도 끝나면 그날 구역공과 (사용자 요청 2026-12-20)
-    else:
-        start = next_event(done)
-        if not start:
-            return log('  캘린더에 다음 일정이 없음')
-        sk = start.astimezone(KST)
-    if sk.weekday() == 6 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=21):
-        set_state('waiting', '주일 새벽기도는 토요일 21:00에 설정')  # 토요일 행사 때는 사용자가 직접 만듦
-        return log('  주일 새벽기도는 토요일 21:00 이후에 설정함')
-    if sk.weekday() == 0 and sk.hour < 12 and NOW < datetime.combine(sk.date() - timedelta(days=1), datetime.min.time(), KST).replace(hour=23):
-        set_state('waiting', '월요일 새벽기도는 주일 23:00에 설정')  # 그 전 돌발 방송은 사용자가 직접 (사용자 요청 2026-12-20)
-        return log('  월요일 새벽기도는 주일 23:00 이후에 설정함')
-    sid = last['contentDetails']['boundStreamId']
-    live = [b for b in broadcasts('active', 10) if b['contentDetails'].get('boundStreamId') == sid]
-    if live and svc_of_title(live[0]['snippet']['title']) == '구역공과':  # 구역공과·주일 1부 방송 중: 끝나면 재생목록 이동 후 월요 새벽 설정
-        set_state('waiting', '구역공과·주일 1부 방송 중')
-        return log('  구역공과·주일 1부 방송 중')
-    if live:  # 방송 중에는 못 바꿈: 알리고 15분마다 다시 시도(워크플로의 retry 실행)
-        why = '실시간 방송 중이라 자동화가 늦어짐 (끝나면 이어서 진행): ' + live[0]['snippet']['title'][:60]
-        set_state('retry', why)
-        notice(why)
-        return log('  지금 방송 중이라 다음 방송은 나중에 만듦')
-    svc = '구역공과' if sk is nk else service_for(sk)
-    if not svc:
-        return log('  예배를 알 수 없는 일정:', sk)
-    title = title_for(svc, sk)
-    up = [b for b in broadcasts('upcoming') if b['contentDetails'].get('boundStreamId') == sid]
+def set_next(slot, done, live, up):
+    due, _, svc, d, overwrite = slot
+    key, title, sid = f'{d}-{svc}', title_for(svc, d), regular_sid(done)
+    now_live = [b for b in live if sid_of(b) == sid]
+    if now_live:
+        if key in STATE['slots'] or title_of(now_live[0]) == title:
+            return title_of(now_live[0])
+        raise Pending('방송 중이라 기다림: ' + title_of(now_live[0])[:60])
+    limit = at(d, 5, 10) + GRACE if overwrite else at(d, 23)
+    same = [b for b in up if sid_of(b) == sid]
     for b in up:
-        log('  예정 방송:', b['id'], b['snippet']['title'], b['snippet'].get('scheduledStartTime', ''), b['status']['privacyStatus'])
-    if up:
-        b = min(up, key=lambda x: x['snippet'].get('scheduledStartTime', ''))
-        if date_str(sk) in b['snippet']['title'] and svc_of_title(b['snippet']['title']) == svc:  # 이미 그 날짜·예배 제목이면 그대로 둠
-            set_state('ok', '')
-            log('  다음 방송 이미 준비됨:', b['snippet']['title'])
-            if b['status']['privacyStatus'] != 'public':
-                make_public(b['id'], b['snippet']['title'])
-            p = os.path.join(ROOT, 'next.txt')
-            if not (os.path.exists(p) and open(p, encoding='utf-8').readline().strip() == b['snippet']['title']):
-                write_file('next.txt', b['snippet']['title'] + '\n' + f'moved: {last["snippet"]["title"]}\n')
-            return
-        if not svc_of_title(b['snippet']['title']):  # 직접 만든 제목이어도 알리고 그대로 진행(사용자 요청 2026-12-19)
-            notice(f'예정 방송 제목이 정규 예배가 아니었음: {b["snippet"]["title"][:60]} → {title}로 바꿈')
-        log('  예정 방송 제목 바꾸기:', b['snippet']['title'], '→', title)
-        v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
-        sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
-        for k in ('tags', 'defaultLanguage'):
-            if v.get(k):
-                sn[k] = v[k]
-        write('PUT', '/videos?part=snippet', {'id': b['id'], 'snippet': sn})
-        vid = b['id']
-        if b['status']['privacyStatus'] != 'public':
-            make_public(vid, title)
-    else:  # 정규 예배는 새로 만들지 않음: 장비가 쓰는 다음 방송이 생기면 다음 실행에서 제목만 바꿈
-        set_state('retry', '장비 다음 방송(예정 방송)이 아직 안 생김')
-        notice(f'예정 방송이 없어서 {title} 설정이 늦어짐 (생기면 이어서 진행)')
-        return log('  예정 방송이 아직 없어서 다음 실행 때 다시 확인')
-    jpg = rotation_thumb() if svc == '구역공과' else thumb_for(svc, done)  # 구역공과는 기본 썸네일을 차례로
-    if jpg:
-        set_thumb(vid, jpg)
-    elif svc == '구역공과':
-        log('  기본 썸네일이 없음 (예배자동화 폴더에 실시간 01.png 넣기)')
-    else:
-        log('  썸네일을 찾지 못함 (thumbs/ 폴더에 넣으면 그걸 씀)')
-    if not DRY:  # 맥 알림용: 다음 방송 제목과 링크
-        write_file('next.txt', title + '\n' + f'moved: {last["snippet"]["title"]}\n' + ('' if jpg else '(썸네일 없음)\n'))
-        set_state('ok', '')
+        if b not in same or not mine(b):
+            log('  건너뜀:', title_of(b), b['status']['privacyStatus'], '' if b in same else '(다른 스트림 키)')
+    ok = [b for b in same if mine(b) and (not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= limit)]
+    if not ok:
+        if key in STATE['slots']:
+            return title  # 이미 설정했고 방송까지 끝남
+        why = '예정 방송이 없어요. 확인해 주세요.'
+        if up:
+            why += ' (건너뛴 예정 방송: ' + ', '.join(f'{title_of(b)[:40]} {"일부 공개" if b["status"]["privacyStatus"] == "unlisted" else "다른 스트림 키 또는 나중 일정"}' for b in up[:3]) + ')'
+        raise Pending(why)
+    # 제목이 이미 맞는 것 → 장비가 만든 것(예약 시각 없음) → 가장 최근 예약
+    ok.sort(key=lambda b: b['snippet'].get('scheduledStartTime') or '9', reverse=True)
+    b = next((b for b in ok if title_of(b) == title), ok[0])
+    if STATE['slots'].get(key) == b['id']:  # 한 번 설정한 뒤에 사용자가 바꾼 것은 그대로 둠
+        return title_of(b)
+    old = title_of(b)
+    dated = re.findall(r'(\d{4})\.\s*(\d+)\.\s*(\d+)\.', old)
+    stale = dated and (str(d.year), str(d.month), str(d.day)) not in dated  # 지난 방송 제목이 남아 있는 것
+    if not overwrite and old != title and not regular_of(old) and not stale:
+        log('  직접 만든 제목이라 그대로 둠:', old)
+        return old
+    if old != title:
+        rename(b['id'], title)
+        b['snippet']['title'] = title
+    if b['status']['privacyStatus'] != 'public':
+        set_privacy(b['id'], title, 'public')
+    service_thumb(b['id'], svc, d, done)
+    STATE['slots'][key] = b['id']
+    return title
 
 
-# ---------- 4. 조찬당회 ----------
+def prepare_next(done, live, up):
+    now = NOW.astimezone(KST)
+    all_slots = slots(now.date())
+    plain = lambda s: title_for(s[2], s[3]) if s[2] != '구역공과' else f'{date_str(s[3])} 구역공과'
+    cur = [s for s in all_slots if s[0] <= NOW < s[1]]
+    if cur:
+        s, got = cur[-1], []
+        if attempt(f'next-{s[3]}-{s[2]}', s[0], f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up))):
+            return show(got[0], 'ok', '')
+        return show(plain(s), 'waiting', '다음 방송은 준비되는 대로 설정')
+    s = next(s for s in all_slots if s[0] > NOW)
+    gap = (s[0].date() - now.date()).days
+    when = ('오늘', '내일')[gap] if gap < 2 else WD[s[0].weekday()] + '요일'
+    show(plain(s), 'waiting', f'다음 방송은 {when} {s[0]:%H:%M}에 설정')
+
+
+def show(title, kind, why):
+    """앱 첫 화면의 자동 설정 상태"""
+    write_file('next.txt', title + '\n')
+    write_file('state.txt', f'{kind}\n{why}\n')
+
+
+# ---------- 3, 4. 주일 ----------
+def sunday_live_thumb(live, up, done):
+    today = NOW.astimezone(KST).date()
+    p = weekly_image('실시간', today)
+    if not p:
+        raise Pending('실시간 썸네일 이미지가 없음')
+    for b in live + up:
+        t = title_of(b)
+        if mine(b) and '다시보기' not in t and (PART1_RE.search(t) or PART2_RE.search(t)) and (b in live or sid_of(b) == regular_sid(done)):
+            put_thumb(b['id'], p)
+
+
+def sunday_replay(done, live):
+    pl, seen = [], {}
+
+    def finish(b, d, part):
+        name = '구역공과, 주일 1부 다시보기' if part == 1 else '주일 2부 다시보기'
+        rename(b['id'], f'{date_str(d)} {name}')
+        pl[:] = pl or [find_playlist(SUNDAY_PLAYLIST)]
+        add_to_playlist(pl[0], b['id'], name)
+        if NOW - ended(b) < timedelta(days=2):  # 지난주 영상의 썸네일은 그대로 둠
+            p = weekly_image('구역-1부 다시보기' if part == 1 else '2부 다시보기', d)
+            if not p:
+                raise Pending(f'{name} 썸네일 이미지가 없음')
+            put_thumb(b['id'], p)
+
+    def twice():
+        raise Pending('같은 제목의 방송이 두 개라 2부인지 알 수 없음. 제목에 "주일 2부"를 넣어 주세요')
+    for b in sorted((b for b in done if ended(b)), key=ended):
+        t = title_of(b)
+        part = 2 if PART2_RE.search(t) else 1 if PART1_RE.search(t) else 0
+        if not part or not mine(b) or NOW - ended(b) > timedelta(days=8):
+            continue
+        d = day_of(b)
+        start = parse_t(b['snippet'].get('actualStartTime'))
+        if d.weekday() != 6 or NOW < at(d, 17) or (start and ended(b) - start < timedelta(minutes=30)):  # 짧은 시험 방송은 뺌
+            continue
+        again = (d, part) in seen
+        seen[d, part] = 1
+        attempt('replay-' + b['id'], at(d, 17), f'주일 {part}부 다시보기 정리', twice if again else lambda: finish(b, d, part))
+    for b in live:
+        d = day_of(b)
+
+        def wait():
+            raise Pending('방송이 아직 끝나지 않음')
+        if mine(b) and d.weekday() == 6 and NOW >= at(d, 17) and (PART1_RE.search(title_of(b)) or PART2_RE.search(title_of(b))):
+            attempt('replay-' + b['id'], at(d, 17), '주일 다시보기 정리', wait)
+
+
+# ---------- 5. 조찬당회 ----------
 def sunday_loc(day):
     """calendar.ics(전도협회 일정)에서 그 주일이 서울/부산인지. 앱의 calLoc과 같은 규칙."""
     p = os.path.join(ROOT, 'calendar.ics')
@@ -411,127 +482,142 @@ def write_file(name, text):
     p = os.path.join(ROOT, name)
     old = open(p, encoding='utf-8').read() if os.path.exists(p) else None
     if old != text:
-        log(f'  {name} 갱신:', text.replace('\n', ' / '))
+        log(f'  {name} 갱신:', text.replace('\n', ' / ')[:300])
+        if DRY:
+            return
         open(p, 'w', encoding='utf-8').write(text)
 
 
-def set_state(kind, why):
-    if not DRY:
-        write_file('state.txt', f'{kind}\n{why}\n')
+def is_jochan_on(b, d):
+    t = title_of(b)
+    return '조찬' in t and re.search(rf'{d.year}\s*[.년]\s*{d.month}\s*[.월]\s*{d.day}\s*[.일]', t)
 
 
-def notice(msg):
-    """맥 미리 알림으로 한 번 알릴 내용 (notice.txt가 바뀌면 맥이 알림)"""
-    if not DRY:
-        write_file('notice.txt', msg + '\n')
-
-
-def write_link(text):
-    p = os.path.join(ROOT, 'jochan.txt')
-    old = open(p, encoding='utf-8').read() if os.path.exists(p) else None
-    if old != text:
-        log('  jochan.txt 갱신:', text.replace('\n', ' / '))
-        open(p, 'w', encoding='utf-8').write(text)
-
-
-def jochan(done):
-    """다음 부산 주일 조찬당회를 미리 예약 (지난 조찬당회가 끝나면 바로 다음 것, 사용자 요청 2026-12-20)"""
-    now = NOW.astimezone(KST)
-    today = now.date()
-    if any('조찬' in b['snippet']['title'] for b in broadcasts('active', 10, all=True)):
-        return log('  조찬당회 방송 중이라 다음 예약은 끝난 뒤에')
-    sun = today + timedelta(days=(6 - today.weekday()) % 7)
-    done_all = broadcasts('completed', all=True)
-    if sun == today and (now.hour >= 12 or any('조찬' in b['snippet']['title'] and date_str(today) in b['snippet']['title'] for b in done_all)):
-        sun += timedelta(days=7)  # 오늘 조찬당회는 끝남
-    for _ in range(12):
-        if sunday_loc(sun) == '부산':
-            break
-        sun += timedelta(days=7)
+def book_jochan(sun, done, live, up):
+    """예약은 날짜마다 한 번만. 만든 뒤에 사용자가 지우거나 제목을 바꿔도 다시 만들지 않음"""
+    title, key = f'{date_str(sun)} 조찬당회', str(sun)
+    if key in STATE['jochan']:
+        return
+    old = next((b for b in live + up + done if is_jochan_on(b, sun)), None)
+    if old:
+        vid = old['id']
+        log('  같은 날짜 예약이 이미 있음:', title_of(old))
+        if vid in jochan_ids() and old in up:
+            rename(vid, title)
     else:
-        return write_link('앞으로 12주 안에 부산(임마누엘교회) 주일 일정이 없어서 조찬당회 예약이 없어요.\n')
-    ds = date_str(sun)
-    for b in broadcasts('upcoming', all=True):  # 같은 날짜 예약이 있으면 새로 만들지 않음
-        if '조찬' in b['snippet']['title'] and ds in b['snippet']['title']:
-            return write_link(f'{b["snippet"]["title"]}\nhttps://youtube.com/live/{b["id"]}\n')
-    done = done + sorted(done_all, key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)  # 기록에 없으면 다른 조찬당회를 본보기로
-    prev = [b for b in done if '조찬' in b['snippet']['title'] and b['contentDetails'].get('boundStreamId')]
-    if not prev:
-        return log('  지난 조찬당회 방송을 못 찾아 예약하지 못함')
-    last = prev[0]
-    title = re.sub(r'\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.', ds, last['snippet']['title'], count=1)
-    if title == last['snippet']['title'] and ds not in title:
-        title = f'{ds} {title}'
-    pt = parse_t(last['snippet'].get('scheduledStartTime') or last['snippet']['actualStartTime']).astimezone(KST)
-    start = datetime(sun.year, sun.month, sun.day, pt.hour, pt.minute, tzinfo=KST)
-    v = api('GET', f'/videos?part=snippet,status&id={last["id"]}')['items']
-    v = v[0] if v else None
-    cd = last['contentDetails']
-    log('  조찬당회 예약 만들기:', title, start.strftime('%H:%M'))
-    nb = write('POST', '/liveBroadcasts?part=snippet,status,contentDetails', {
-        'snippet': {'title': title, 'description': (v or last)['snippet'].get('description', ''),
-                    'scheduledStartTime': start.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')},
-        'status': {'privacyStatus': JOCHAN_PRIVACY,
-                   'selfDeclaredMadeForKids': bool(v and v['status'].get('madeForKids'))},
-        'contentDetails': {'enableAutoStart': bool(cd.get('enableAutoStart')), 'enableAutoStop': bool(cd.get('enableAutoStop')),
-                           'enableDvr': bool(cd.get('enableDvr')), 'latencyPreference': cd.get('latencyPreference', 'normal'),
-                           'monitorStream': {'enableMonitorStream': False}}})
-    vid = nb['id']
-    write('POST', f'/liveBroadcasts/bind?id={vid}&part=id,contentDetails&streamId={cd["boundStreamId"]}')
-    if v:
-        sn = {'title': title, 'description': v['snippet'].get('description', ''), 'categoryId': v['snippet']['categoryId']}
-        for k in ('tags', 'defaultLanguage'):
-            if v['snippet'].get(k):
-                sn[k] = v['snippet'][k]
-        try:
-            write('PUT', '/videos?part=snippet', {'id': vid, 'snippet': sn})
-        except RuntimeError as e:
-            log('  (카테고리/태그 복사 실패, 무시)', e)
-    set_thumb(vid, open(os.path.join(ROOT, 'thumbs', 'jochan.jpg'), 'rb').read())
-    if not DRY:
-        write_link(f'{title}\nhttps://youtube.com/live/{vid}\n')
-        with open(os.path.join(ROOT, 'jochan_ids.txt'), 'a', encoding='utf-8') as f:
-            f.write(vid + '\n')
+        reg = regular_sid(done)  # 조찬당회는 전용 스트림 키. 정규 예배 키와 같은 방송은 본보기로 쓰지 않음
+        prev = [b for b in done if '조찬' in title_of(b) and sid_of(b) and sid_of(b) != reg]
+        if not prev:
+            raise Pending('조찬당회 전용 스트림 키를 쓴 지난 방송을 찾지 못함')
+        last = prev[0]
+        cd = last['contentDetails']
+        pt = parse_t(last['snippet'].get('scheduledStartTime') or last['snippet']['actualStartTime']).astimezone(KST)
+        log('  조찬당회 예약 만들기:', title, pt.strftime('%H:%M'))
+        nb = write('POST', '/liveBroadcasts?part=snippet,status,contentDetails', {
+            'snippet': {'title': title, 'description': last['snippet'].get('description', ''),
+                        'scheduledStartTime': at(sun, pt.hour, pt.minute).astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')},
+            'status': {'privacyStatus': JOCHAN_PRIVACY, 'selfDeclaredMadeForKids': False},
+            'contentDetails': {'enableAutoStart': bool(cd.get('enableAutoStart')), 'enableAutoStop': bool(cd.get('enableAutoStop')),
+                               'enableDvr': bool(cd.get('enableDvr')), 'latencyPreference': cd.get('latencyPreference', 'normal'),
+                               'monitorStream': {'enableMonitorStream': False}}})
+        vid = nb['id']
+        STATE['jochan'][key] = vid  # 아래가 실패해도 두 번 만들지 않게 먼저 기록
+        if not DRY:
+            with open(os.path.join(ROOT, 'jochan_ids.txt'), 'a', encoding='utf-8') as f:
+                f.write(vid + '\n')
+        write('POST', f'/liveBroadcasts/bind?id={vid}&part=id,contentDetails&streamId={cd["boundStreamId"]}')
+    STATE['jochan'][key] = vid
+    link = f'https://youtube.com/live/{vid}'
+    write_file('jochan.txt', f'{title}\n{link}\n')
+    event('jochan-' + key, '조찬당회 링크 카톡 예약 (07:10)', f'{title}\n{link}')
 
 
-def reset_next(done):
-    """(수동 실행용) 장비 예정 방송 제목·썸네일을 지난 정규 방송 것으로 되돌림. next.txt는 그대로."""
-    last = [b for b in done if REGULAR_RE.search(b['snippet']['title']) and b['contentDetails'].get('boundStreamId')][0]
-    sid, title = last['contentDetails']['boundStreamId'], last['snippet']['title']
-    for b in broadcasts('upcoming'):
-        if b['contentDetails'].get('boundStreamId') != sid:
+def jochan_thumb(sun):
+    p = next(iter(images('조찬당회', sun.year)), os.path.join(ROOT, 'thumbs', 'jochan.jpg'))
+    put_thumb(STATE['jochan'][str(sun)], p)
+
+
+def jochan(done, live, up):
+    now = NOW.astimezone(KST)
+    sun = now.date() + timedelta(days=(6 - now.weekday()) % 7)
+    due = at(sun - timedelta(days=1), 22)
+    if due <= NOW < at(sun, 8) and sunday_loc(sun) == '부산':
+        if attempt(f'jochan-{sun}', due, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up)):
+            attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun))
+    ids = jochan_ids()
+
+    def finish(b):
+        if b['status']['privacyStatus'] != 'private':
+            set_privacy(b['id'], title_of(b), 'private')
+        add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b))
+
+    def wait():
+        raise Pending('방송이 아직 끝나지 않음')
+    for b in done + live:
+        if b['id'] not in ids or not b['snippet'].get('actualStartTime') or (ended(b) and NOW - ended(b) > timedelta(days=3)):
             continue
-        log('  되돌리기:', b['snippet']['title'], '→', title)
-        v = api('GET', f'/videos?part=snippet&id={b["id"]}')['items'][0]['snippet']
-        sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
-        for k in ('tags', 'defaultLanguage'):
-            if v.get(k):
-                sn[k] = v[k]
-        write('PUT', '/videos?part=snippet', {'id': b['id'], 'snippet': sn})
-        jpg = thumb_for(svc_of_title(title), done)
-        if jpg:
-            set_thumb(b['id'], jpg)
+        due = at(day_of(b), 9, 10)
+        if NOW >= due:
+            attempt('jochan-end-' + b['id'], due, '조찬당회 비공개·재생목록 정리', (lambda: finish(b)) if ended(b) else wait)
+
+
+def reset_next(done, up):
+    """(수동 실행용) 장비 예정 방송 제목·썸네일을 지난 정규 방송 것으로 되돌림"""
+    sid = regular_sid(done)
+    last = next(b for b in done if mine(b) and regular_of(title_of(b)) and sid_of(b) == sid)
+    for b in up:
+        if sid_of(b) == sid and mine(b):
+            rename(b['id'], title_of(last))
+            STATE['thumbs'].pop(b['id'], None)
+            service_thumb(b['id'], regular_of(title_of(last)), day_of(last), done)
+
+
+# ---------- 실행 ----------
+def load_state():
+    p = os.path.join(ROOT, 'auto_state.json')
+    STATE.clear()
+    STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
+    for k in ('slots', 'thumbs', 'jochan', 'events', 'problems'):
+        STATE.setdefault(k, {})
+
+
+def save_state():
+    """alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 맥은 처음 보는 id만 알리고, 사라진 w- 알림(풀린 문제)은 지움"""
+    for k in ('events', 'problems'):
+        STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
+    for k in ('slots', 'thumbs', 'jochan'):
+        STATE[k] = dict(list(STATE[k].items())[-60:])
+    rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
+    clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
+    write_file('alerts.txt', '# 맥 미리 알림용\n' + ''.join(f'{i}\t{clean(v["title"])}\t{clean(v["body"])}\n' for i, v in rows))
+    write_file('auto_state.json', json.dumps(STATE, ensure_ascii=False, indent=1) + '\n')
+
+
+def run():
+    auth()
+    done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
+    live, up = broadcasts('active', 10), broadcasts('upcoming')
+    if os.environ.get('RESET_NEXT') == '1':
+        return reset_next(done, up)
+    move_regular(done, live)
+    prepare_next(done, live, up)
+    now = NOW.astimezone(KST)
+    if now.weekday() == 6 and at(now.date(), 6, 30) <= NOW < at(now.date(), 17):
+        attempt(f'live-thumb-{now.date()}', at(now.date(), 6, 30), '주일 생방송 썸네일', lambda: sunday_live_thumb(live, up, done))
+    sunday_replay(done, live)
+    jochan(done, live, up)
 
 
 def main():
     if not os.environ.get('YT_REFRESH_TOKEN'):
         return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
-    auth()
-    done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
-    if os.environ.get('RESET_NEXT') == '1':
-        return reset_next(done)
-    failed = False
-    steps = [('끝난 방송 정리', finish_completed), ('다음 방송 준비', prepare_next), ('조찬당회', jochan)]
-    for name, fn in steps:
-        log(f'[{name}]')
-        try:
-            fn(done)
-        except Exception as e:  # 한 단계가 실패해도 나머지는 계속
-            failed = True
-            log('  실패:', e)
-            if name == '다음 방송 준비' and not DRY:
-                set_state('error', str(e)[:150])
-    sys.exit(1 if failed else 0)
+    load_state()
+    failed = STATE.pop('failed_since', None)
+    ok = attempt('login', datetime.fromisoformat(failed) if failed else NOW, '유튜브 연결', run)
+    if not ok:
+        STATE['failed_since'] = failed or NOW.isoformat()
+    save_state()
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == '__main__':
