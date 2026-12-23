@@ -284,8 +284,34 @@ def event(key, title, body='', kind=None):
     STATE['events'].setdefault(key, {'t': NOW.isoformat(), 'title': title, 'body': body})
 
 
-def attempt(key, due, label, fn, task=None):
-    """fn을 해 보고, due에서 1시간이 지나도 안 되면 알림. 되면 그 알림을 거둠. task=(날짜, 할 일 id)는 확인 화면용"""
+# 아이폰 잠금 화면에서 제목 한 줄, 내용 한 줄로 잘리지 않게 짧게 씀. 자세한 이유는 앱의 "자동화 확인"에 나옴
+def short(svc):
+    return svc.replace('주일 새벽기도', '주일 새벽')
+
+
+def md(d):  # 12. 24. (목)
+    return f'{d.month}. {d.day}. ({WD[d.weekday()]})'
+
+
+SHORT_WHY = (('방송이 아직 끝나지', '방송이 아직 안 끝남'), ('방송 중이라', '방송 중이라 기다림'), ('지난 정규 방송', '지난 방송을 못 찾음'),
+             ('이미지가 없음', '썸네일 이미지 없음'), ('서울·부산', '달력에서 지역 모름'), ('같은 제목의 방송', '같은 제목 방송이 2개'),
+             ('스트림 키', '전용 스트림 키 없음'), ('예정 방송이 없', '예정된 방송이 없음'), ('재생목록 "', '재생목록을 못 찾음'), ('2MB', '썸네일이 2MB보다 큼'))
+
+
+def short_why(e):
+    s = str(e)
+    m = re.search(r' → (\d{3}): ', s)
+    if m:
+        return f'유튜브 오류 {m.group(1)}'
+    if isinstance(e, urllib.error.HTTPError):
+        return f'로그인 키 오류 {e.code}'
+    if isinstance(e, OSError):
+        return '인터넷 연결 안 됨'
+    return next((v for k, v in SHORT_WHY if k in s), '앱에서 이유 확인')
+
+
+def attempt(key, due, label, fn, task=None, name=None):
+    """fn을 해 보고, due에서 1시간이 지나도 안 되면 알림. 되면 그 알림을 거둠. task=(날짜, 할 일 id)는 확인 화면용, name은 알림에 쓰는 짧은 이름"""
     log(f'[{label}]')
     try:
         fn()
@@ -293,7 +319,10 @@ def attempt(key, due, label, fn, task=None):
         why = str(e)[:200]
         log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
         if NOW >= due + GRACE:
-            STATE['problems'].setdefault(key, {'t': NOW.isoformat(), 'title': f'⚠️ {label} 안 됨'})['body'] = f'이유: {why}'
+            title = f'⚠️ {name or label} 안 됨'
+            if any(k != key and v['title'] == title for k, v in STATE['problems'].items()):  # 맥은 제목으로 지우므로 겹치면 날짜로 구분
+                title += f' ({due.astimezone(KST).day}일)'
+            STATE['problems'].setdefault(key, {'t': NOW.isoformat(), 'title': title})['body'] = short_why(e)
         if task:
             RESULTS[task] = [False, e, '', NOW >= due + GRACE]
         return False
@@ -310,14 +339,14 @@ def move_regular(done, live):
     def move(b, svc):
         pl[:] = pl or [find_playlist(REGULAR_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], title_of(b)):
-            event('moved-' + b['id'], f'{svc} 재생목록 이동 완료', kind='move')
+            event('moved-' + b['id'], f'{short(svc)} 이동 완료', f'{md(day_of(b))} 재생목록', 'move')
     for b in done:
         svc, end = regular_of(title_of(b)), ended(b)
         if not svc or not mine(b) or not end or NOW - end > timedelta(days=3):
             continue
         due = max(end, at(end.astimezone(KST).date(), *MOVE_AT[svc]))
         if NOW >= due:
-            attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', lambda: move(b, svc), (day_of(b), 'move' if '새벽' in svc else 'move-evening'))
+            attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', lambda: move(b, svc), (day_of(b), 'move' if '새벽' in svc else 'move-evening'), f'{short(svc)} 이동')
     for b in live:
         svc = regular_of(title_of(b))
         if svc and mine(b):
@@ -326,7 +355,7 @@ def move_regular(done, live):
             def wait():
                 raise Pending('방송이 아직 끝나지 않음')
             if NOW >= due:
-                attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', wait, (day_of(b), 'move' if '새벽' in svc else 'move-evening'))
+                attempt('move-' + b['id'], due, f'{svc} 재생목록 이동', wait, (day_of(b), 'move' if '새벽' in svc else 'move-evening'), f'{short(svc)} 이동')
 
 
 # ---------- 2. 다음 방송 제목·썸네일 ----------
@@ -394,7 +423,7 @@ def set_next(slot, done, live, up):
         set_privacy(b['id'], title, 'public')
     service_thumb(b['id'], svc, d, done)
     STATE['slots'][key] = b['id']
-    event('set-' + key, f'{WD[d.weekday()] + "요일 " if svc == "새벽기도" else ""}{svc} 제목·썸네일 설정 완료', title, 'setup')
+    event('set-' + key, f'{short(svc)} 설정 완료', f'{md(d)} 제목·썸네일', 'setup')
     return title
 
 
@@ -406,7 +435,7 @@ def prepare_next(done, live, up):
     if cur:
         s, got = cur[-1], []
         task = (s[0].date(), 'next' if s[4] else 'service')
-        if attempt(f'next-{s[3]}-{s[2]}', s[0], f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up)), task):
+        if attempt(f'next-{s[3]}-{s[2]}', s[0], f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up)), task, f'{short(s[2])} 설정'):
             if got[0] != title_for(s[2], s[3]):
                 RESULTS[task][2] = '직접 만든 제목은 그대로 두었어요'
             return show(got[0], 'ok', '')
@@ -443,7 +472,7 @@ def sunday_replay(done, live):
         rename(b['id'], f'{date_str(d)} {name}')
         pl[:] = pl or [find_playlist(SUNDAY_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], name):
-            event('moved-' + b['id'], f'주일 {part}부 다시보기 재생목록 이동 완료', kind='replay')
+            event('moved-' + b['id'], f'주일 {part}부 이동 완료', f'{md(d)} 다시보기', 'replay')
         if NOW - ended(b) < timedelta(days=2):  # 지난주 영상의 썸네일은 그대로 둠
             p = weekly_image('구역-1부 다시보기' if part == 1 else '2부 다시보기', d)
             if not p:
@@ -463,14 +492,14 @@ def sunday_replay(done, live):
             continue
         again = (d, part) in seen
         seen[d, part] = 1
-        attempt('replay-' + b['id'], at(d, 17), f'주일 {part}부 다시보기 정리', twice if again else lambda: finish(b, d, part), (d, 'replay-2' if again else f'replay-{part}'))
+        attempt('replay-' + b['id'], at(d, 17), f'주일 {part}부 다시보기 정리', twice if again else lambda: finish(b, d, part), (d, 'replay-2' if again else f'replay-{part}'), f'주일 {part}부 정리')
     for b in live:
         d = day_of(b)
 
         def wait():
             raise Pending('방송이 아직 끝나지 않음')
         if mine(b) and d.weekday() == 6 and NOW >= at(d, 17) and (PART1_RE.search(title_of(b)) or PART2_RE.search(title_of(b))):
-            attempt('replay-' + b['id'], at(d, 17), '주일 다시보기 정리', wait, (d, 'replay-2' if PART2_RE.search(title_of(b)) else 'replay-1'))
+            attempt('replay-' + b['id'], at(d, 17), '주일 다시보기 정리', wait, (d, 'replay-2' if PART2_RE.search(title_of(b)) else 'replay-1'), '주일 방송 정리')
 
 
 # ---------- 5. 조찬당회 ----------
@@ -561,7 +590,7 @@ def book_jochan(sun, done, live, up):
     STATE['jochan'][key] = vid
     link = f'https://youtube.com/live/{vid}'
     write_file('jochan.txt', f'{title}\n{link}\n')
-    event('jochan-' + key, '조찬당회 링크 카톡 예약 (07:10)', f'{title}\n{link}')
+    event('jochan-' + key, '조찬당회 링크 예약', f'{md(sun)} 카톡 07:10\n{link}')
 
 
 def jochan_thumb(sun):
@@ -574,15 +603,15 @@ def jochan(done, live, up):
     sun = now.date() + timedelta(days=(6 - now.weekday()) % 7)
     due = at(sun - timedelta(days=1), 22)
     if due <= NOW < at(sun, 8) and sunday_loc(sun) == '부산':
-        if attempt(f'jochan-{sun}', due, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up), (due.date(), 'jochan-book')):
-            attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun), (due.date(), 'jochan-thumb'))
+        if attempt(f'jochan-{sun}', due, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up), (due.date(), 'jochan-book'), '조찬당회 예약'):
+            attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun), (due.date(), 'jochan-thumb'), '조찬당회 썸네일')
     ids = jochan_ids()
 
     def finish(b):
         if b['status']['privacyStatus'] != 'private':
             set_privacy(b['id'], title_of(b), 'private')
         if add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b)):
-            event('moved-' + b['id'], '조찬당회 재생목록 이동 완료', kind='replay')
+            event('moved-' + b['id'], '조찬당회 이동 완료', f'{md(day_of(b))} 재생목록', 'replay')
 
     def wait():
         raise Pending('방송이 아직 끝나지 않음')
@@ -591,7 +620,7 @@ def jochan(done, live, up):
             continue
         due = at(day_of(b), 9, 10)
         if NOW >= due:
-            attempt('jochan-end-' + b['id'], due, '조찬당회 비공개·재생목록 정리', (lambda: finish(b)) if ended(b) else wait, (day_of(b), 'jochan-end'))
+            attempt('jochan-end-' + b['id'], due, '조찬당회 비공개·재생목록 정리', (lambda: finish(b)) if ended(b) else wait, (day_of(b), 'jochan-end'), '조찬당회 정리')
 
 
 def reset_next(done, up):
@@ -728,7 +757,7 @@ def run():
     prepare_next(done, live, up)
     now = NOW.astimezone(KST)
     if now.weekday() == 6 and at(now.date(), 6, 30) <= NOW < at(now.date(), 17):
-        attempt(f'live-thumb-{now.date()}', at(now.date(), 6, 30), '주일 생방송 썸네일', lambda: sunday_live_thumb(live, up, done), (now.date(), 'live-thumb'))
+        attempt(f'live-thumb-{now.date()}', at(now.date(), 6, 30), '주일 생방송 썸네일', lambda: sunday_live_thumb(live, up, done), (now.date(), 'live-thumb'), '주일 썸네일')
     sunday_replay(done, live)
     jochan(done, live, up)
 

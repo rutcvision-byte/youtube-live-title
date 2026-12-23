@@ -26,7 +26,7 @@ STOP="$HOME/Library/Application Support/SwingTestPush/stopped"   # 푸시가 3�
 push() {  # 제목, 내용 → swing2app 푸시. 보낸 것이 확인됐을 때만 성공. 실패해도 다시 보내지 않음 (두 번 가지 않게)
   local body link
   link=$(printf '%s' "$2" | grep -oE 'https://[^[:space:]]+' | head -n1)
-  body=$("$PY" -c 'import sys; print(" ".join(sys.argv[1].split())[:140])' "${2:-방송 자동화 알림}") || return 1
+  body=$("$PY" -c 'import sys; print(" ".join(sys.argv[1].split())[:140] or "방송 자동화 알림")' "$(printf '%s' "${2:-방송 자동화 알림}" | sed -E 's#https://[^[:space:]]+##g')") || return 1   # 링크는 누르면 열리니 글에서는 뺌
   perl -e 'alarm 240; exec @ARGV' "$PY" "$DIR/push.py" -- "$1" "$body" "${link:-$BASE/}"   # 4분 넘게 멈춰 있으면 끊음
 }
 notify() {  # 제목, 내용 → 푸시, 안 되면 미리 알림
@@ -43,7 +43,7 @@ warn_stop() {  # 푸시가 멈췄으면 미리 알림으로 한 번 경고
   [ -e "$STOP" ] || { rm -f "$DIR/stop_warned"; return 0; }
   [ -f "$DIR/stop_warned" ] && return 0
   why=$(head -n1 "$STOP")
-  remind "⚠️ 푸시가 여러 기기에 가서 멈췄어요" "${why:-받은 기기 수를 확인하지 못함}
+  remind "⚠️ 푸시 멈춤" "${why:-받은 기기 수를 확인하지 못함}
 swing2app 발송이력보기에서 확인해 주세요. 이제 알림은 미리 알림으로만 와요. 푸시를 다시 켜려면 클로드에게 말해 주세요." && touch "$DIR/stop_warned" && echo "push stopped"
 }
 cleanup() {  # '방송 미리 알림' 목록에서 만든 지 하루(24시간) 지난 것만 삭제
@@ -71,7 +71,7 @@ dstr() { echo "$(date -v+${1}d +%Y). $((10#$(date -v+${1}d +%m))). $((10#$(date 
 
 if [ -f "$DIR/.test" ]; then
   rm -f "$DIR/.test"
-  notify "방송 알림 설정 완료" "제목·썸네일 설정, 재생목록 이동, 조찬당회 링크, 문제가 있을 때 알려 드려요." && echo "test reminder"
+  notify "방송 알림 켜짐" "이제 여기로 알려 드려요." && echo "test reminder"
 fi
 cleanup
 
@@ -97,7 +97,7 @@ fi
 LAST=$(curl -fsSL "$RUNS" 2>/dev/null | grep -m1 '"created_at"' | sed 's/.*"\([0-9T:-]*\)Z".*/\1/')
 if [ -n "$LAST" ]; then
   AGE=$(( ( $(date -u +%s) - $(date -j -u -f "%Y-%m-%dT%H:%M:%S" "$LAST" +%s) ) / 60 ))
-  STALL="⚠️ 방송 자동화가 멈춰 있음"
+  STALL="⚠️ 자동화 멈춤"
   if [ "$AGE" -gt 120 ]; then
     [ -f "$DIR/stalled" ] || { notify "$STALL" "마지막 실행: ${AGE}분 전" && touch "$DIR/stalled" && echo "stalled"; }
   elif [ -f "$DIR/stalled" ]; then unremind "$STALL"; rm -f "$DIR/stalled"; fi
