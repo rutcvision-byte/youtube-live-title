@@ -45,16 +45,18 @@ Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
 아무것도 바꾸지 않고 "할 일"만 기록에 보여줘요. 괜찮으면 그 뒤로는 자동으로 돌아요.
 
 ## 5. 푸시로 알림 받기 (맥이 꺼져 있어도 옴)
-자동화가 [swing2app 푸시 API](https://documentation.swing2app.co.kr/developer/server-side-api/push-api-notification)로 직접 보내요 (유료앱만 가능).
+기기 상세정보의 항목으로 보아 swing2app 앱의 푸시는 OneSignal로 나가는 것으로 보여요 (`check`로 확인). 자동화가 [OneSignal](https://documentation.onesignal.com/reference/push-notification)로 정해 둔 아이폰 1대에 직접 보내요. 회원 로그인은 필요 없어요.
 
-1. GitHub 레포 → Settings → Secrets and variables → Actions → **New repository secret**으로 3개를 넣어요. 채팅이나 파일에는 적지 마세요.
-   - `SWING_APP_ID`, `SWING_API_KEY`: swing2app의 앱운영 → 서비스관리 → 앱 운영관리 → 앱 고급관리 → API KEY관리
-   - `SWING_USER_ID`: 알림을 받을 회원 1명의 아이디 (앱에 로그인할 때 쓰는 아이디). 그 회원으로 로그인한 폰에 와요
-2. Actions → Live automation → Run workflow → push에 `check` → 실행. 보내지 않고 회원이 있는지만 확인해요.
+1. GitHub 레포 → Settings → Secrets and variables → Actions → **New repository secret**으로 4개를 넣어요. 채팅이나 파일에는 적지 마세요.
+   - `SWING_APP_ID`, `SWING_API_KEY`: swing2app에서 받은 app_id와 API 키. 키가 `os_v2_app_`으로 시작해야 푸시를 보낼 수 있어요
+   - `PUSH_APP_ID`: swing2app 기기 상세정보의 `app_id`
+   - `PUSH_DEVICE_ID`: 같은 화면에서 `app_id` 바로 위에 있는 `id` (맨 위의 `id`가 아니에요)
+2. Actions → Live automation → Run workflow → push에 `check` → 실행. 보내지 않고 값이 맞는지만 확인해요.
 3. 같은 곳에서 push에 `test` → 실행. 시험 푸시가 1건 와요.
 
-- 전체 발송(`-1`, `ALL_TARGET`)이나 여러 명이 될 수 있는 값이면 보내지 않고 멈춰요.
-- 푸시를 못 보내면 다시 보내지 않고 아래 6번의 맥이 대신 보내요. 갔는지 확인하지 못한 때는 둘 다 올 수 있어요.
+- 기기 번호 하나가 아니면 보내지 않고 멈춰요. 전체로 보내는 기능은 없어요.
+- 앱을 지웠다가 다시 깔면 기기 번호가 바뀔 수 있어요. 그때는 `PUSH_DEVICE_ID`를 새 값으로 바꿔 주세요.
+- 푸시를 못 보내면 아래 6번의 맥이 대신 보내요. 갔는지 확인하지 못한 때는 둘 다 올 수 있어요.
 - 자동화가 2시간 넘게 멈췄다는 경고와 조찬당회 링크 메모 저장은 계속 맥이 해요.
 - 끄려면 `SWING_API_KEY` 비밀값을 지우면 돼요. 그러면 모든 알림을 맥이 보내요.
 

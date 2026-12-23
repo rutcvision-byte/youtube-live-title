@@ -34,7 +34,8 @@ jobs:
           PUSH: ${{ inputs.push || '' }}
           SWING_APP_ID: ${{ secrets.SWING_APP_ID }}
           SWING_API_KEY: ${{ secrets.SWING_API_KEY }}
-          SWING_USER_ID: ${{ secrets.SWING_USER_ID }}
+          PUSH_APP_ID: ${{ secrets.PUSH_APP_ID }}
+          PUSH_DEVICE_ID: ${{ secrets.PUSH_DEVICE_ID }}
         run: python3 scripts/automate.py
       - name: Save status files
         if: always()

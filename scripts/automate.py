@@ -2,7 +2,7 @@
 """예배 라이브 자동화 (GitHub Actions에서 약 15분마다 실행). 2026-12-23 사용자 점검표로 확정한 일정.
 
 시각은 모두 KST이고, 그 시각이 지난 뒤 첫 실행 때 한 번 함. 안 되면 실행할 때마다 다시 시도하고 1시간이 지나도 안 되면 한 번 알림.
-알림은 swing2app 푸시로 여기서 바로 보내고, 못 보낸 것만 alerts.txt에 적어 맥이 대신 보냄. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
+알림은 푸시로 여기서 바로 보내고, 못 보낸 것만 alerts.txt에 적어 맥이 대신 보냄. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (장비가 만든 예정 방송만 바꿈, 새로 만들지 않음. 성공 알림*)
    - 수 06:30 수요예배, 금 06:30 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠
@@ -13,10 +13,10 @@
 
 결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(푸시로 못 보내 맥이 보낼 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 확인 화면)
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
-푸시용 비밀값: SWING_APP_ID, SWING_API_KEY, SWING_USER_ID (받을 회원 1명의 아이디). 없으면 모든 알림을 맥이 보냄
+푸시용 비밀값: SWING_APP_ID, SWING_API_KEY, PUSH_APP_ID, PUSH_DEVICE_ID (받을 기기 1대). 없거나 OneSignal 키가 아니면 모든 알림을 맥이 보냄
 DRY_RUN=1 이면 읽기만 하고 아무것도 바꾸지 않음.
 """
-import glob, json, os, re, subprocess, sys, tempfile, unicodedata, urllib.parse, urllib.request, urllib.error
+import glob, json, os, re, subprocess, sys, tempfile, unicodedata, urllib.parse, urllib.request, urllib.error, uuid
 from datetime import date, datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
@@ -698,78 +698,120 @@ def save_monitor(ok):
     write_file('monitor.json', json.dumps({'days': days}, ensure_ascii=False, indent=1, sort_keys=True) + '\n')
 
 
-# ---------- swing2app 푸시 ----------
-# 문서: https://documentation.swing2app.co.kr/developer/server-side-api/push-api-notification
-# 레포와 로그가 공개라서 응답 원문, 회원 이름, 아이디는 로그에 남기지 않음
-SWING = 'https://www.swing2app.com/swapi/'
+# ---------- 푸시 ----------
+# swing2app 앱의 푸시는 OneSignal로 나가는 것으로 보임 (push=check로 확인). 회원 로그인이 없어도 기기 번호(subscription id) 하나를 지정해 보낼 수 있음.
+# 문서: https://documentation.onesignal.com/reference/push-notification
+# 레포와 로그가 공개라서 키, 기기 번호, 응답 원문, 회원 이름은 로그에 남기지 않음
+ONESIGNAL = 'https://api.onesignal.com'
 APP_URL = 'https://rutcvision-byte.github.io/youtube-live-title/'
+UUID_RE = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
 
 
-def swing(path, **form):
-    form = {'app_id': os.environ['SWING_APP_ID'].strip(), 'app_api_key': os.environ['SWING_API_KEY'].strip(), **form}
-    req = urllib.request.Request(SWING + path, data=urllib.parse.urlencode(form).encode())
+def secret(name):
+    return os.environ.get(name, '').strip()
+
+
+def onesignal_key():
+    """OneSignal 키일 때만 돌려줌. swing2app 키를 다른 회사(OneSignal)로 보내지 않게 앞부분으로 구분"""
+    return secret('SWING_API_KEY') if secret('SWING_API_KEY').startswith('os_v2_app_') else None
+
+
+def push_ids():
+    """앱 번호와 받을 기기 번호 하나. 둘 다 UUID 하나가 아니면 멈춤 (전체나 여러 대로 갈 수 없게)"""
+    ids = secret('PUSH_APP_ID'), secret('PUSH_DEVICE_ID')
+    for name, v in zip(('PUSH_APP_ID', 'PUSH_DEVICE_ID'), ids):
+        if not UUID_RE.fullmatch(v):
+            raise RuntimeError(f'{name}가 비어 있거나 번호 하나의 모양이 아님')
+    return ids
+
+
+def push_http(url, data=None, headers=None):
+    """(상태 코드, 응답). 오류 글에 번호가 섞일 수 있어 원문은 밖으로 내보내지 않음"""
+    req = urllib.request.Request(url, data=data, headers=headers or {})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
-            d = json.loads(r.read())
+            code, raw = r.status, r.read()
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f'swing2app 응답 {e.code}') from None
+        code, raw = e.code, b''
+    try:
+        d = json.loads(raw)
     except ValueError:
-        raise RuntimeError('swing2app 응답을 읽지 못함') from None
-    if not isinstance(d, dict) or str(d.get('result')).lower() not in ('true', '1'):
-        raise RuntimeError('swing2app이 거절함 (result가 true가 아님)')
-    return d
+        d = None
+    return code, d if isinstance(d, dict) else {}
 
 
-def swing_member():
-    """푸시를 받을 회원 1명의 아이디. 전체 발송(-1, ALL_TARGET)이나 여러 명이 될 수 있는 값이면 무조건 멈춤"""
-    uid = os.environ.get('SWING_USER_ID', '').strip()
-    if not re.fullmatch(r'\w[\w.@+-]*', uid) or uid.lower() in ('all', 'all_target'):
-        raise RuntimeError('SWING_USER_ID가 비어 있거나 회원 1명의 아이디가 아니라서 보내지 않음')
-    return uid
-
-
-def send_push(title, body):
+def send_push(title, body, key):
+    """기기 1대에 보냄. key가 같으면 OneSignal이 두 번 보내지 않으므로 연결이 끊긴 때는 한 번 더 시도"""
+    app, device = push_ids()
     link = re.search(r'https://\S+', body)
-    d = swing('push_api_send_message', send_target_list=swing_member(), send_type='push', message_title=title,
-              message_content=' '.join(body.split())[:140] or '방송 자동화 알림', message_link_url=link.group() if link else APP_URL)
-    if str(d.get('userCount')) == '0':
-        raise RuntimeError('받은 기기가 0대')
-    return d.get('userCount')
+    text = ' '.join(body.split())[:200] or '방송 자동화 알림'
+    data = json.dumps({'app_id': app, 'include_subscription_ids': [device], 'target_channel': 'push',
+                       'headings': {'en': title}, 'contents': {'en': text}, 'url': link.group() if link else APP_URL,
+                       'idempotency_key': str(uuid.uuid5(uuid.NAMESPACE_URL, APP_URL + key))}).encode()
+    head = {'Authorization': 'Key ' + onesignal_key(), 'Content-Type': 'application/json'}
+    for last in (False, True):
+        try:
+            code, d = push_http(ONESIGNAL + '/notifications?c=push', data, head)
+        except OSError as e:
+            if last:
+                raise RuntimeError(f'연결 안 됨 ({type(e).__name__})') from None
+            continue
+        if code < 500 or last:
+            break
+    if code != 200:
+        raise RuntimeError(f'OneSignal 응답 {code}')
+    if not d.get('id') or d.get('errors'):
+        raise RuntimeError('OneSignal이 이 기기로 보내지 못함 (앱을 지웠거나 알림이 꺼져 있을 수 있음)')
 
 
 def push_alerts():
-    """이번 실행에서 새로 생긴 알림을 한 번씩 푸시로 보냄. 보낸 것은 alerts.txt에서 빠져 맥이 또 보내지 않음.
-    실패하면 다시 보내지 않고 맥에 맡김 (갔는데 응답만 못 받은 때는 맥 알림도 올 수 있음)"""
-    if DRY or not (os.environ.get('SWING_APP_ID') and os.environ.get('SWING_API_KEY')):
+    """이번 실행에서 새로 생긴 알림을 푸시로 보냄. 보낸 것은 alerts.txt에서 빠져 맥이 또 보내지 않음.
+    못 보내면 맥에 맡김 (갔는데 응답만 못 받은 때는 맥 알림도 올 수 있음)"""
+    if DRY or not onesignal_key():
         return
     for k in ('events', 'problems'):
-        for v in STATE[k].values():
+        for i, v in STATE[k].items():
             if v['t'] != NOW.isoformat() or v.get('pushed'):
                 continue
             try:
-                log('푸시 보냄:', v['title'], f'(받은 수 {send_push(v["title"], v["body"])})')
+                send_push(v['title'], v['body'], i if k == 'events' else f'{i} {v["t"]}')
                 v['pushed'] = True
+                log('푸시 보냄:', v['title'])
             except Exception as e:
                 log('푸시 못 보냄, 맥이 대신 보냄:', v['title'], '-', str(e)[:200])
 
 
+def push_check():
+    """아무것도 보내지 않고 비밀값이 맞는지만 확인"""
+    app, device = push_ids()
+    log('앱 번호와 기기 번호의 모양: 맞음')
+    log('받은 app_id와 기기 상세정보의 app_id:', '같음' if secret('SWING_APP_ID').lower() == app.lower() else '다름')
+    if onesignal_key():
+        log('키 종류: OneSignal')
+        code, _ = push_http(f'{ONESIGNAL}/apps/{app}/subscriptions/{device}/user/identity', headers={'Authorization': 'Key ' + onesignal_key()})
+        if code == 200:
+            return log('확인됨: 이 키로 이 기기를 찾음. 푸시를 보낼 수 있음')
+        raise RuntimeError({400: '기기 번호나 앱 번호가 맞지 않음', 401: '키가 맞지 않음', 403: '키가 이 앱의 것이 아님',
+                            404: '이 기기를 찾지 못함'}.get(code, 'OneSignal 확인 실패') + f' ({code})')
+    log('키 종류: OneSignal 키가 아님 (os_v2_app_으로 시작하지 않음)')
+    form = {'app_id': secret('SWING_APP_ID'), 'app_api_key': secret('SWING_API_KEY'), 'page': 1, 'pageSize': 1000}
+    code, d = push_http('https://www.swing2app.com/swapi/get-user_list', urllib.parse.urlencode(form).encode())
+    ok = str(d.get('result')).lower() in ('true', '1')
+    log('swing2app 키로 회원 목록 읽기:', '됨' if ok else f'안 됨 ({code})')
+    if ok:
+        users = d.get('list') or []
+        log('첫 1000명 안에 이 기기 번호가 회원으로 있는지:', '있음' if any(device in (u.get('userStringId'), str(u.get('userId'))) for u in users) else '없음')
+    raise RuntimeError('이 키로는 기기 1대에 보내는 방법이 확인되지 않아 푸시를 보내지 않음. 알림은 맥이 보냄')
+
+
 def push_tool(mode):
-    """Actions에서 직접 실행. check: 보내지 않고 받을 회원이 있는지만 확인, test: 그 회원에게 시험 푸시 1건"""
-    uid = swing_member()
-    if mode == 'test':
-        return log('시험 푸시 보냄, 받은 수', send_push('방송 알림 시험', '맥이 꺼져 있어도 이 알림이 와요.'))
-    if mode != 'check':
+    """Actions에서 직접 실행. check: 보내지 않고 확인만, test: 확인한 뒤 시험 푸시 1건"""
+    if mode not in ('check', 'test'):
         raise RuntimeError('push에는 check나 test만 쓸 수 있음')
-    for page in range(1, 101):
-        users = swing('get-user_list', page=page, pageSize=1000).get('list') or []
-        for u in users:
-            if uid == u.get('userStringId'):
-                return log('확인됨: 로그인 아이디가 회원 목록에 있음')
-            if uid == str(u.get('userId')):
-                return log('확인됨: 회원 번호가 회원 목록에 있음 (로그인 아이디가 아니라 번호)')
-        if len(users) < 1000:
-            break
-    raise RuntimeError('회원 목록에서 SWING_USER_ID를 찾지 못함')
+    push_check()
+    if mode == 'test':
+        send_push('방송 알림 시험', '맥이 꺼져 있어도 이 알림이 와요.', 'test ' + NOW.isoformat())
+        log('시험 푸시 보냄')
 
 
 # ---------- 실행 ----------
@@ -810,7 +852,10 @@ def run():
 
 def main():
     if os.environ.get('PUSH'):
-        return push_tool(os.environ['PUSH'])
+        try:
+            return push_tool(os.environ['PUSH'])
+        except RuntimeError as e:
+            sys.exit(f'안 됨: {e}')
     if not os.environ.get('YT_REFRESH_TOKEN'):
         return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
     load_state()
