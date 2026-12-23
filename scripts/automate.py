@@ -7,8 +7,8 @@
    - 수 06:30 수요예배, 금 06:30 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
-4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록
-5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 링크 알림, 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록
+4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림)
+5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 링크 알림, 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림)
 
 결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 확인 화면)
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
@@ -288,7 +288,7 @@ def move_regular(done, live):
     def move(b, svc):
         pl[:] = pl or [find_playlist(REGULAR_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], title_of(b)):
-            event('moved-' + b['id'], f'{svc} 재생목록 이동')
+            event('moved-' + b['id'], f'{svc} 재생목록 이동 완료')
     for b in done:
         svc, end = regular_of(title_of(b)), ended(b)
         if not svc or not mine(b) or not end or NOW - end > timedelta(days=3):
@@ -419,7 +419,8 @@ def sunday_replay(done, live):
         name = '구역공과, 주일 1부 다시보기' if part == 1 else '주일 2부 다시보기'
         rename(b['id'], f'{date_str(d)} {name}')
         pl[:] = pl or [find_playlist(SUNDAY_PLAYLIST)]
-        add_to_playlist(pl[0], b['id'], name)
+        if add_to_playlist(pl[0], b['id'], name):
+            event('moved-' + b['id'], f'주일 {part}부 다시보기 재생목록 이동 완료')
         if NOW - ended(b) < timedelta(days=2):  # 지난주 영상의 썸네일은 그대로 둠
             p = weekly_image('구역-1부 다시보기' if part == 1 else '2부 다시보기', d)
             if not p:
@@ -557,7 +558,8 @@ def jochan(done, live, up):
     def finish(b):
         if b['status']['privacyStatus'] != 'private':
             set_privacy(b['id'], title_of(b), 'private')
-        add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b))
+        if add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b)):
+            event('moved-' + b['id'], '조찬당회 재생목록 이동 완료')
 
     def wait():
         raise Pending('방송이 아직 끝나지 않음')
