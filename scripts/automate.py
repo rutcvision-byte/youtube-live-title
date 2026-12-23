@@ -2,6 +2,7 @@
 """예배 라이브 자동화 (GitHub Actions에서 30분마다 실행).
 
 1. 끝난 새벽/수요/금요/주일 새벽 방송 → "새벽, 수요, 금요기도회" 재생목록에 넣기
+   끝난 구역공과·주일 1부, 주일 2부 → "날짜 구역공과, 주일 1부 다시보기" / "날짜 주일 2부 다시보기"로 제목 바꾸고 "주일 예배 다시보기" 재생목록에 넣기
 2. 끝난 조찬당회 → 종료 15분 뒤 비공개 + "조찬당회 메시지" 재생목록에 넣기
 3. 다음 정규 예배 (주일 새벽기도 뒤에는 구역공과) → 장비가 쓰는 예정 방송의 제목·썸네일만 바꾸고 (새로 만들지 않음) 날짜 제목과 썸네일 넣기
 4. 그 주 주일이 부산(임마누엘교회)이면 조찬당회 방송 예약 → jochan.txt 에 링크 저장
@@ -24,6 +25,7 @@ JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')  # 지난 방송�
 REGULAR_RE = re.compile(r'새벽기도|수요예배|금요기도회')
 SUNDAY_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
 SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '주일 예배 다시보기')  # 끝나면 제목 "날짜 구역공과, 주일 1부 다시보기"
+SUNDAY2_RE = re.compile(r'주일\s*2부')  # 오후 주일 2부: 끝나면 제목 "날짜 주일 2부 다시보기", 같은 재생목록
 THUMB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '예배자동화')
 NOW = datetime.now(timezone.utc)
 TOKEN = None
@@ -215,11 +217,30 @@ def move_time_passed(b, t):
     return NOW >= max(end, e.replace(hour=hm[0], minute=hm[1], second=0, microsecond=0))
 
 
+def rename(vid, old, new):
+    if old == new:
+        return
+    log('  제목 바꾸기:', old, '→', new)
+    v = api('GET', f'/videos?part=snippet&id={vid}')['items'][0]['snippet']
+    sn = {'title': new, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
+    for k in ('tags', 'defaultLanguage'):
+        if v.get(k):
+            sn[k] = v[k]
+    write('PUT', '/videos?part=snippet', {'id': vid, 'snippet': sn})
+
+
+def sunday_replay_title(b, t):
+    """끝난 주일 방송의 다시보기 제목 (날짜는 방송한 주일, 사용자 요청 2026-12-20)"""
+    d = parse_t(b['snippet'].get('actualStartTime') or b['snippet']['actualEndTime']).astimezone(KST)
+    return f'{date_str(d)} 주일 2부 다시보기' if SUNDAY2_RE.search(t) else f'{date_str(d)} 구역공과, 주일 1부 다시보기'
+
+
 def finish_completed(done):
-    reg_pl = jo_pl = None
+    reg_pl = jo_pl = sun_pl = None
     for b in done:
         t, vid = b['snippet']['title'], b['id']
-        if not recent(b):
+        is_sun = SUNDAY_RE.search(t) or SUNDAY2_RE.search(t)
+        if not recent(b, days=8 if is_sun else 3):  # 주일 방송은 놓친 제목도 고치도록 한 주 동안 확인
             continue
         if '조찬' in t:
             if vid not in JOCHAN_IDS:  # 자동화가 만든 조찬당회만 처리
@@ -235,11 +256,12 @@ def finish_completed(done):
                     'publicStatsViewable': v.get('publicStatsViewable', True), 'selfDeclaredMadeForKids': v.get('madeForKids', False)}})
             jo_pl = jo_pl or find_playlist(JOCHAN_PLAYLIST)
             add_to_playlist(jo_pl, vid, t)
-        elif SUNDAY_RE.search(t):  # 구역공과·주일 1부: 끝나면 바로 이동
+        elif is_sun:  # 구역공과·주일 1부, 주일 2부: 끝나면 다시보기 제목으로 바꾸고 재생목록 이동
             if not SUNDAY_PLAYLIST:
-                log('  구역공과·주일 1부 재생목록이 아직 정해지지 않아 건너뜀:', t)
+                log('  주일 예배 재생목록이 아직 정해지지 않아 건너뜀:', t)
                 continue
-            sun_pl = find_playlist(SUNDAY_PLAYLIST)
+            rename(vid, t, sunday_replay_title(b, t))
+            sun_pl = sun_pl or find_playlist(SUNDAY_PLAYLIST)
             add_to_playlist(sun_pl, vid, t)
         elif REGULAR_RE.search(t):
             if not move_time_passed(b, t):
