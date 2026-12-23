@@ -3,7 +3,7 @@
 # 이 폴더에 push.py가 없으면 미리 알림만 씀. launchd가 10분마다 실행.
 # 무엇을 언제 알릴지는 자동화(scripts/automate.py)가 정해서 alerts.txt에 적음. 여기서는
 # 1) 처음 보는 알림을 한 번 보내고, 문제가 풀리면 그 경고를 미리 알림 목록에서 지움 (이미 간 푸시는 못 지움)
-# 2) 자동화가 2시간 넘게 실행되지 않으면 경고
+# 2) 할 일 시각에서 20분이 지나도 자동화가 돌지 않았거나, 2시간 넘게 실행되지 않으면 경고
 # 3) 조찬당회 전날(또는 당일)에 링크를 '메모' 앱에 한 번 저장
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
@@ -94,13 +94,34 @@ if ALERTS=$(curl -fsSL "$BASE/alerts.txt?t=$(date +%s)" 2>/dev/null) && [ -n "$A
 fi
 
 # 2) 자동화가 멈췄는지 (GitHub 실행 기록)
-LAST=$(curl -fsSL "$RUNS" 2>/dev/null | grep -m1 '"created_at"' | sed 's/.*"\([0-9T:-]*\)Z".*/\1/')
+last_run() {  # 마지막 실행 시각(초). 인자는 조회 조건
+  local t
+  t=$(curl -fsSL "$RUNS$1" 2>/dev/null | grep -m1 '"created_at"' | sed 's/.*"\([0-9T:-]*\)Z".*/\1/')
+  [ -n "$t" ] && date -j -u -f "%Y-%m-%dT%H:%M:%S" "$t" +%s
+}
+LAST=$(last_run)
 if [ -n "$LAST" ]; then
-  AGE=$(( ( $(date -u +%s) - $(date -j -u -f "%Y-%m-%dT%H:%M:%S" "$LAST" +%s) ) / 60 ))
+  AGE=$(( ( $(date -u +%s) - LAST ) / 60 ))
   STALL="⚠️ 자동화 멈춤"
   if [ "$AGE" -gt 120 ]; then
     [ -f "$DIR/stalled" ] || { notify "$STALL" "마지막 실행: ${AGE}분 전" && touch "$DIR/stalled" && echo "stalled"; }
   elif [ -f "$DIR/stalled" ]; then unremind "$STALL"; rm -f "$DIR/stalled"; fi
+fi
+
+# 할 일 시각(monitor.json)에서 20분이 지나도 그 뒤에 끝난 실행이 없으면 경고. 실행이 돌면 지움. 돌았는데도 안 된 일은 alerts.txt가 알림
+LATE="⚠️ 자동화 늦어짐"
+OKRUN=$(last_run "&status=success")
+if [ -n "$OKRUN" ]; then
+  DAY=$(TZ=Asia/Seoul date -v-20M +%Y-%m-%d); CUT=$(TZ=Asia/Seoul date -v-20M +%H:%M)   # 20분 전 기준이라 23:50 같은 시각도 자정을 넘겨 확인됨
+  AT=$(curl -fsSL "$BASE/monitor.json?t=$(date +%s)" 2>/dev/null | awk -F'"' -v d="$DAY" -v c="$CUT" '
+    /^  "[0-9]/ { on = ($2 == d) }
+    on && $2 == "at" && $4 <= c && $4 > m { m = $4 }
+    END { print m }')
+  DUE=0; [ -n "$AT" ] && DUE=$(TZ=Asia/Seoul date -j -f "%Y-%m-%d %H:%M:%S" "$DAY $AT:00" +%s)
+  if [ -f "$DIR/late" ] && [ "$OKRUN" -ge "$(cat "$DIR/late")" ]; then unremind "$LATE"; rm -f "$DIR/late"; echo "late cleared"; fi
+  if [ "$OKRUN" -lt "$DUE" ] && [ ! -f "$DIR/late" ]; then
+    notify "$LATE" "$AT 할 일이 아직 안 돌았음" && echo "$DUE" > "$DIR/late" && echo "late $AT"
+  fi
 fi
 
 # 3) 조찬당회 링크를 '메모' 앱에 저장: 제목 "2026. 12. 20. 부산 조찬당회 링크" + 링크 한 줄, 둘 다 큰 제목 글씨 (같은 제목 있으면 건너뜀)
