@@ -804,10 +804,27 @@ def push_check():
     raise RuntimeError('이 키로는 기기 1대에 보내는 방법이 확인되지 않아 푸시를 보내지 않음. 알림은 맥이 보냄')
 
 
+def swing_once():
+    """기기 번호를 swing2app API의 받을 사람 칸에 넣어 딱 1건 보내 보는 시험. 재시도 없음, 다시 실행(re-run)도 막음"""
+    if DRY or os.environ.get('GITHUB_RUN_ATTEMPT', '1') != '1':
+        raise RuntimeError('다시 실행이거나 읽기 전용이라 보내지 않음')
+    _, device = push_ids()  # 비었거나 -1이거나 쉼표가 있으면 여기서 멈춤
+    form = {'app_id': secret('SWING_APP_ID'), 'app_api_key': secret('SWING_API_KEY'), 'send_target_list': device,
+            'send_type': 'push', 'message_title': '알림 시험', 'message_content': '알림 시험이에요.'}
+    try:
+        code, d = push_http('https://www.swing2app.com/swapi/push_api_send_message', urllib.parse.urlencode(form).encode())
+    except OSError as e:
+        raise RuntimeError(f'보냈는지 알 수 없음, 다시 보내지 않음 ({type(e).__name__})') from None
+    n = d.get('userCount')
+    log(f'swing2app 응답 {code}, result:', str(d.get('result')).lower() in ('true', '1'), '/ userCount:', n if isinstance(n, int) else '없음')
+
+
 def push_tool(mode):
-    """Actions에서 직접 실행. check: 보내지 않고 확인만, test: 확인한 뒤 시험 푸시 1건"""
+    """Actions에서 직접 실행. check: 보내지 않고 확인만, test: 확인한 뒤 시험 푸시 1건, swing: swing2app API 시험 1건"""
+    if mode == 'swing':
+        return swing_once()
     if mode not in ('check', 'test'):
-        raise RuntimeError('push에는 check나 test만 쓸 수 있음')
+        raise RuntimeError('push에는 check, test, swing만 쓸 수 있음')
     push_check()
     if mode == 'test':
         send_push('방송 알림 시험', '맥이 꺼져 있어도 이 알림이 와요.', 'test ' + NOW.isoformat())
