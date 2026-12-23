@@ -44,7 +44,21 @@ GitHub Actions가 약 15분마다 `scripts/automate.py`를 실행해요. 맥과 
 Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
 아무것도 바꾸지 않고 "할 일"만 기록에 보여줘요. 괜찮으면 그 뒤로는 자동으로 돌아요.
 
-## 5. 맥 '미리 알림'으로 알림 받기 (iCloud로 아이폰에서도 울림)
+## 5. 푸시로 알림 받기 (맥이 꺼져 있어도 옴)
+자동화가 [swing2app 푸시 API](https://documentation.swing2app.co.kr/developer/server-side-api/push-api-notification)로 직접 보내요 (유료앱만 가능).
+
+1. GitHub 레포 → Settings → Secrets and variables → Actions → **New repository secret**으로 3개를 넣어요. 채팅이나 파일에는 적지 마세요.
+   - `SWING_APP_ID`, `SWING_API_KEY`: swing2app의 앱운영 → 서비스관리 → 앱 운영관리 → 앱 고급관리 → API KEY관리
+   - `SWING_USER_ID`: 알림을 받을 회원 1명의 아이디 (앱에 로그인할 때 쓰는 아이디). 그 회원으로 로그인한 폰에 와요
+2. Actions → Live automation → Run workflow → push에 `check` → 실행. 보내지 않고 회원이 있는지만 확인해요.
+3. 같은 곳에서 push에 `test` → 실행. 시험 푸시가 1건 와요.
+
+- 전체 발송(`-1`, `ALL_TARGET`)이나 여러 명이 될 수 있는 값이면 보내지 않고 멈춰요.
+- 푸시를 못 보내면 다시 보내지 않고 아래 6번의 맥이 대신 보내요. 갔는지 확인하지 못한 때는 둘 다 올 수 있어요.
+- 자동화가 2시간 넘게 멈췄다는 경고와 조찬당회 링크 메모 저장은 계속 맥이 해요.
+- 끄려면 `SWING_API_KEY` 비밀값을 지우면 돼요. 그러면 모든 알림을 맥이 보내요.
+
+## 6. 맥으로 알림 받기 (5번이 안 될 때 대신 보내고, 메모도 저장)
 터미널에서 한 줄 실행:
 
     curl -fsSL https://rutcvision-byte.github.io/youtube-live-title/mac/install.sh | bash
