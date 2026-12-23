@@ -22,6 +22,7 @@ end run
 AS
 }
 PY="$HOME/Library/Application Support/Daily25Share/app/.venv/bin/python"
+STOP="$HOME/Library/Application Support/SwingTestPush/stopped"   # 푸시가 3대 이상에 가면 push.py가 만듦. 있으면 푸시를 쓰지 않음
 push() {  # 제목, 내용 → swing2app 푸시. 보낸 것이 확인됐을 때만 성공. 실패해도 다시 보내지 않음 (두 번 가지 않게)
   local body link
   link=$(printf '%s' "$2" | grep -oE 'https://[^[:space:]]+' | head -n1)
@@ -29,11 +30,21 @@ push() {  # 제목, 내용 → swing2app 푸시. 보낸 것이 확인됐을 때�
   perl -e 'alarm 240; exec @ARGV' "$PY" "$DIR/push.py" -- "$1" "$body" "${link:-$BASE/}"   # 4분 넘게 멈춰 있으면 끊음
 }
 notify() {  # 제목, 내용 → 푸시, 안 되면 미리 알림
-  if [ -f "$DIR/push.py" ] && [ -x "$PY" ]; then
-    push "$1" "$2" </dev/null && return 0
-    echo "push failed ($?)"
+  if [ -f "$DIR/push.py" ] && [ -x "$PY" ] && [ ! -e "$STOP" ]; then
+    local rc=0
+    push "$1" "$2" </dev/null || rc=$?
+    case "$rc" in 0|5) return 0;; esac   # 5: 갔지만 3대 이상이라 멈춤 (경고는 warn_stop이 보냄)
+    echo "push failed ($rc)"
   fi
   remind "$1" "$2"
+}
+warn_stop() {  # 푸시가 멈췄으면 미리 알림으로 한 번 경고
+  local why
+  [ -e "$STOP" ] || { rm -f "$DIR/stop_warned"; return 0; }
+  [ -f "$DIR/stop_warned" ] && return 0
+  why=$(head -n1 "$STOP")
+  remind "⚠️ 푸시가 여러 기기에 가서 멈췄어요" "${why:-받은 기기 수를 확인하지 못함}
+swing2app 발송이력보기에서 확인해 주세요. 이제 알림은 미리 알림으로만 와요. 푸시를 다시 켜려면 클로드에게 말해 주세요." && touch "$DIR/stop_warned" && echo "push stopped"
 }
 cleanup() {  # '방송 미리 알림' 목록에서 만든 지 하루(24시간) 지난 것만 삭제
   osascript - "$LIST" <<'AS' >/dev/null 2>&1
@@ -107,4 +118,5 @@ end run
 AS
 fi
 
+warn_stop
 exit 0
