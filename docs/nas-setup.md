@@ -4,7 +4,7 @@ GitHub의 예약 실행은 몇십 분씩 늦을 수 있어서, 늘 켜져 있는
 무엇을 할지는 GitHub의 `scripts/automate.py`가 정하므로, 할 일 시각이 10분 단위로 바뀌어도 NAS는 고칠 것이 없어요. NAS가 꺼져 있으면 GitHub 예약이 예비로 돌아요.
 
 ## 1. GitHub 키 만들기
-1. [키 만들기 화면](https://github.com/settings/personal-access-tokens/new?name=NAS-live-automation&expires_in=366&actions=write)을 열어요. 이름, 만료일(366일), 권한이 미리 채워져 있어요.
+1. [키 만들기 화면](https://github.com/settings/personal-access-tokens/new?name=NAS-live-automation&expires_in=365&actions=write)을 열어요. 이름, 만료일(365일), 권한이 미리 채워져 있어요.
 2. Repository access → **Only select repositories** → `youtube-live-title`만 선택
 3. Permissions에 **Actions: Read and write**가 있는지 확인 (Metadata: Read-only는 자동으로 붙어요. 다른 권한은 넣지 않아요)
 4. **Generate token** → `github_pat_`로 시작하는 키 복사. 이 화면을 닫으면 다시 볼 수 없어요. 채팅이나 이 레포에는 올리지 마세요.
