@@ -54,6 +54,9 @@ Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
   - 재생목록 이동이 끝나면 "새벽기도 재생목록 이동 완료" (수요예배, 금요기도회, 주일 1부·2부 다시보기, 조찬당회도 같음)
   - 조찬당회를 예약하면 링크 알림, '메모' 앱에도 저장 (처음에 "메모를 제어하려고 합니다" 창이 뜨면 **허용**)
   - 문제가 있을 때만 "⚠️ … 안 됨" + 이유, 자동화가 2시간 넘게 멈추면 경고
+- swing2app 푸시로 받기: 같은 폴더(`JochanNotify`)에 `push.py`가 있으면 푸시(테스터 대상만)로 보내고, 푸시가 안 될 때만 미리 알림으로 와요. 푸시가 갔는지 확인하지 못한 때는 둘 다 올 수 있어요.
+  - `push.py`는 이 레포에 없고 맥에만 둬요. DAILY25 앱의 파이썬을 함께 쓰므로 그 앱을 지우면 미리 알림으로 돌아가요.
+  - 이미 온 푸시는 문제가 풀려도 지워지지 않아요. 미리 알림만 쓰려면 `push.py`를 지우면 돼요.
 - 맥이 켜져 있어야 해요. 잠자기였다면 깨어날 때 확인하고, 꺼져 있으면 못 보내요.
 - 기록: `~/Library/Application Support/JochanNotify/log.txt`
 - 지우기: `launchctl bootout gui/$(id -u)/com.immanuel.jochan-notify; rm ~/Library/LaunchAgents/com.immanuel.jochan-notify.plist`
