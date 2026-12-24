@@ -13,9 +13,11 @@
 
 결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 확인 화면)
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
+선택: JOCHAN_KEY (조찬당회 링크를 잠그는 암호. 맥의 key 파일과 같은 값. 없으면 링크를 아예 적지 않음)
+저장소와 실행 기록은 누구나 볼 수 있으므로 조찬당회 방송의 링크와 id는 그대로 적지 않음 (id는 hid로 바꾸고, 링크는 seal로 잠금)
 DRY_RUN=1 이면 읽기만 하고 아무것도 바꾸지 않음.
 """
-import glob, json, os, re, subprocess, sys, tempfile, unicodedata, urllib.parse, urllib.request, urllib.error
+import glob, hashlib, json, os, re, subprocess, sys, tempfile, unicodedata, urllib.parse, urllib.request, urllib.error
 from datetime import date, datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
@@ -38,6 +40,7 @@ IMG_DIR = '예배자동화'
 NOW = datetime.now(timezone.utc)
 TOKEN = None
 STATE = {}
+BOOKED = {}  # 이번 실행에서 예약한 조찬당회: 날짜 → 방송 id (파일에 적지 않음)
 RESULTS = {}  # 이번 실행 결과: (날짜, 할 일 id) → [됐는지, 예외, 메모, 1시간 넘게 늦었는지]
 
 
@@ -81,7 +84,8 @@ def api(method, path, body=None, base=API):
 
 def write(method, path, body=None):
     if DRY:
-        log('  [DRY] ', method, path.split('?')[0], json.dumps(body, ensure_ascii=False)[:200] if body else '')
+        shown = json.dumps(body, ensure_ascii=False) if body else ''
+        log('  [DRY] ', method, path.split('?')[0], re.sub(r'"(id|videoId)": "[^"]*"', r'"\1": "…"', shown)[:200])
         return {'id': 'DRY'}
     return api(method, path, body)
 
@@ -180,15 +184,38 @@ def date_str(d):  # 2026. 12. 17.
     return f'{d.year}. {d.month}. {d.day}.'
 
 
-def jochan_ids():
-    """자동화가 만든 조찬당회 방송 id"""
+def hid(vid):
+    """공개 파일에 적는 조찬당회 방송 표시. 원래 id로 되돌릴 수 없음"""
+    return 'h' + hashlib.sha256(('jochan:' + vid).encode()).hexdigest()[:24]
+
+
+def is_jochan(vid):
+    """자동화가 만든 조찬당회 방송인지 (2026년 12월까지는 id를 그대로 적었음)"""
     p = os.path.join(ROOT, 'jochan_ids.txt')
-    return set(open(p, encoding='utf-8').read().split()) if os.path.exists(p) else set()
+    ids = set(open(p, encoding='utf-8').read().split()) if os.path.exists(p) else set()
+    return vid in ids or hid(vid) in ids
+
+
+def tag(vid):
+    """상태 파일과 알림에 적는 이름. 조찬당회만 가림 (사용자가 직접 만들어 둔 예약도)"""
+    return hid(vid) if is_jochan(vid) or hid(vid) in STATE['jochan'].values() else vid
+
+
+def seal(link):
+    """링크를 JOCHAN_KEY로 잠근 글자. 키가 없거나 잠그지 못하면 링크 대신 안내를 돌려줌 (그대로 내보내지 않음)"""
+    if os.environ.get('JOCHAN_KEY'):
+        try:
+            r = subprocess.run(['openssl', 'enc', '-aes-256-cbc', '-md', 'sha256', '-pbkdf2', '-iter', '200000', '-salt', '-a', '-A', '-pass', 'env:JOCHAN_KEY'],
+                               input=link.encode(), capture_output=True, check=True)
+            return 'enc:' + r.stdout.decode().strip()
+        except Exception as e:
+            log('  링크를 잠그지 못함:', type(e).__name__)
+    return '링크는 앱에서 로그인해 복사'
 
 
 def mine(b):
     """일부 공개 방송은 사용자가 따로 만든 것이라 건드리지 않음 (자동화가 만든 조찬당회만 예외)"""
-    return b['status']['privacyStatus'] != 'unlisted' or b['id'] in jochan_ids()
+    return b['status']['privacyStatus'] != 'unlisted' or is_jochan(b['id'])
 
 
 def regular_of(t):
@@ -235,11 +262,11 @@ def weekly_image(name, d):
 def put_thumb(vid, path):
     """같은 방송에 같은 그림은 한 번만 올림"""
     key = unicodedata.normalize('NFC', os.path.basename(path))
-    if STATE['thumbs'].get(vid) == key:
+    if STATE['thumbs'].get(tag(vid)) == key:
         return
     log('  썸네일:', key)
     set_thumb(vid, shrink(path))
-    STATE['thumbs'][vid] = key
+    STATE['thumbs'][tag(vid)] = key
 
 
 def service_thumb(vid, svc, d, done):
@@ -578,18 +605,18 @@ def book_jochan(sun, done, live, up):
         since = STATE['jochan_since'].get(key)
         if not since:
             return
-        vid = STATE['jochan'][key]
-        b = next((b for b in live + up + done if b['id'] == vid), None)
+        b = next((b for b in live + up + done if hid(b['id']) == STATE['jochan'][key]), None)
         if not b:
             if NOW - datetime.fromisoformat(since) < JOCHAN_GRACE:
                 raise Pending('방금 만든 예약이 아직 목록에 없음')
             return log('  예약이 지워져서 그만둠')
+        vid = b['id']
         if not sid_of(b):  # 이미 연결돼 있으면(직접 연결했거나 응답만 못 받음) 그대로 둠
             bind_jochan(vid, done)
     elif old := next((b for b in live + up + done if is_jochan_on(b, sun)), None):
         vid = old['id']
         log('  같은 날짜 예약이 이미 있음:', title_of(old))
-        if vid in jochan_ids() and old in up:
+        if is_jochan(vid) and old in up:
             rename(vid, title)
         if old in up and not sid_of(old) and title_of(old) == title:  # 자동화가 만들다가 끊긴 예약
             bind_jochan(vid, done)
@@ -606,20 +633,23 @@ def book_jochan(sun, done, live, up):
                                'enableDvr': bool(cd.get('enableDvr')), 'latencyPreference': cd.get('latencyPreference', 'normal'),
                                'monitorStream': {'enableMonitorStream': False}}})
         vid = nb['id']
-        STATE['jochan'][key] = vid  # 아래가 실패해도 두 번 만들지 않게 먼저 기록
+        STATE['jochan'][key] = hid(vid)  # 아래가 실패해도 두 번 만들지 않게 먼저 기록
         if not DRY:
             with open(os.path.join(ROOT, 'jochan_ids.txt'), 'a', encoding='utf-8') as f:
-                f.write(vid + '\n')
+                f.write(hid(vid) + '\n')
         bind_jochan(vid, done)
-    STATE['jochan'][key] = vid
-    link = f'https://youtube.com/live/{vid}'
+    STATE['jochan'][key] = hid(vid)
+    BOOKED[key] = vid
+    link = seal(f'https://youtube.com/live/{vid}')
     write_file('jochan.txt', f'{title}\n{link}\n')
     event('jochan-' + key, '조찬당회 링크 예약', f'{md(sun)} 카톡 07:10\n{link}')
 
 
-def jochan_thumb(sun):
+def jochan_thumb(sun, bs):
     p = next(iter(images('조찬당회', sun.year)), os.path.join(ROOT, 'thumbs', 'jochan.jpg'))
-    put_thumb(STATE['jochan'][str(sun)], p)
+    vid = BOOKED.get(str(sun)) or next((b['id'] for b in bs if hid(b['id']) == STATE['jochan'][str(sun)]), None)
+    if vid:  # 없으면 사용자가 지운 예약
+        put_thumb(vid, p)
 
 
 def jochan_sunday():
@@ -646,23 +676,22 @@ def jochan(done, live, up):
             STATE['jochan_since'][key] = since.isoformat()
         else:
             STATE['jochan_since'].pop(key, None)
-            attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun), (due.date(), 'jochan-thumb'), '조찬당회 썸네일')
-    ids = jochan_ids()
+            attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun, live + up + done), (due.date(), 'jochan-thumb'), '조찬당회 썸네일')
 
     def finish(b):
         if b['status']['privacyStatus'] != 'private':
             set_privacy(b['id'], title_of(b), 'private')
         if add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b)):
-            event('moved-' + b['id'], '조찬당회 이동 완료', f'{md(day_of(b))} 재생목록', 'replay')
+            event('moved-' + tag(b['id']), '조찬당회 이동 완료', f'{md(day_of(b))} 재생목록', 'replay')
 
     def wait():
         raise Pending('방송이 아직 끝나지 않음')
     for b in done + live:
-        if b['id'] not in ids or not b['snippet'].get('actualStartTime') or (ended(b) and NOW - ended(b) > timedelta(days=3)):
+        if not is_jochan(b['id']) or not b['snippet'].get('actualStartTime') or (ended(b) and NOW - ended(b) > timedelta(days=3)):
             continue
         due = at(day_of(b), 9, 10)
         if NOW >= due:
-            attempt('jochan-end-' + b['id'], due, '조찬당회 비공개·재생목록 정리', (lambda: finish(b)) if ended(b) else wait, (day_of(b), 'jochan-end'), '조찬당회 정리')
+            attempt('jochan-end-' + tag(b['id']), due, '조찬당회 비공개·재생목록 정리', (lambda: finish(b)) if ended(b) else wait, (day_of(b), 'jochan-end'), '조찬당회 정리')
 
 
 def reset_next(done, up):
