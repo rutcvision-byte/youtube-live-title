@@ -9,7 +9,7 @@
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
 4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림*)
-5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 링크 알림, 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림*)
+5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 스트림 키 연결 + 링크 알림(안 되면 20초마다 다시 하고 3분 넘으면 알림), 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림*)
 
 결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 확인 화면)
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
@@ -34,6 +34,8 @@ PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 �
 PART2_RE = re.compile(r'주일\s*2부')  # 2부는 사용자가 제목을 바꾸고 직접 시작
 MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예배': (21, 0), '금요기도회': (22, 30)}
 GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
+JOCHAN_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결은 처음 실패한 때부터 이만큼 지나면 알림
+JOCHAN_RETRY = timedelta(minutes=30)  # 이때까지는 같은 실행 안에서 계속 다시 하고, 그 뒤에는 실행할 때마다 다시 함 (유튜브 하루 사용량 때문)
 IMG_DIR = '예배자동화'
 NOW = datetime.now(timezone.utc)
 TOKEN = None
@@ -337,21 +339,21 @@ def short_why(e):
     return next((v for k, v in SHORT_WHY if k in s), '앱에서 이유 확인')
 
 
-def attempt(key, due, label, fn, task=None, name=None):
-    """fn을 해 보고, due에서 1시간이 지나도 안 되면 알림. 되면 그 알림을 거둠. task=(날짜, 할 일 id)는 확인 화면용, name은 알림에 쓰는 짧은 이름"""
+def attempt(key, due, label, fn, task=None, name=None, grace=GRACE):
+    """fn을 해 보고, due에서 grace(보통 1시간)가 지나도 안 되면 알림. 되면 그 알림을 거둠. task=(날짜, 할 일 id)는 확인 화면용, name은 알림에 쓰는 짧은 이름"""
     log(f'[{label}]')
     try:
         fn()
     except Exception as e:
         why = str(e)[:200]
         log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
-        if NOW >= due + GRACE:
+        if NOW >= due + grace:
             title = f'⚠️ {name or label} 안 됨'
             if any(k != key and v['title'] == title for k, v in STATE['problems'].items()):  # 맥은 제목으로 지우므로 겹치면 날짜로 구분
                 title += f' ({due.astimezone(KST).day}일)'
             STATE['problems'].setdefault(key, {'t': NOW.isoformat(), 'title': title})['body'] = short_why(e)
         if task:
-            RESULTS[task] = [False, e, '', NOW >= due + GRACE]
+            RESULTS[task] = [False, e, '', NOW >= due + grace]
         return False
     STATE['problems'].pop(key, None)
     if task:
@@ -581,23 +583,45 @@ def is_jochan_on(b, d):
     return '조찬' in t and re.search(rf'{d.year}\s*[.년]\s*{d.month}\s*[.월]\s*{d.day}\s*[.일]', t)
 
 
+def jochan_sample(done):
+    """본보기로 쓸 지난 조찬당회. 조찬당회는 전용 스트림 키라서 정규 예배 키와 같은 방송은 쓰지 않음"""
+    reg = regular_sid(done)
+    for b in done:
+        if '조찬' in title_of(b) and sid_of(b) and sid_of(b) != reg:
+            return b
+    raise Pending('조찬당회 전용 스트림 키를 쓴 지난 방송을 찾지 못함')
+
+
+def bind_jochan(vid, done):
+    log('  스트림 키 연결')
+    write('POST', f'/liveBroadcasts/bind?id={vid}&part=id,contentDetails&streamId={sid_of(jochan_sample(done))}')
+
+
 def book_jochan(sun, done, live, up):
-    """예약은 날짜마다 한 번만. 만든 뒤에 사용자가 지우거나 제목을 바꿔도 다시 만들지 않음"""
+    """예약은 날짜마다 한 번만. 만든 뒤에 사용자가 지우거나 제목을 바꿔도 다시 만들지 않음.
+    스트림 키까지 연결돼야 끝난 것으로 봄. 예약만 되고 연결이 안 됐으면 STATE['jochan']과 STATE['jochan_since']에 모두 남아 있음"""
     title, key = f'{date_str(sun)} 조찬당회', str(sun)
     if key in STATE['jochan']:
-        return
-    old = next((b for b in live + up + done if is_jochan_on(b, sun)), None)
-    if old:
+        since = STATE['jochan_since'].get(key)
+        if not since:
+            return
+        b = next((b for b in live + up + done if hid(b['id']) == STATE['jochan'][key]), None)
+        if not b:
+            if NOW - datetime.fromisoformat(since) < JOCHAN_GRACE:
+                raise Pending('방금 만든 예약이 아직 목록에 없음')
+            return log('  예약이 지워져서 그만둠')
+        vid = b['id']
+        if not sid_of(b):  # 이미 연결돼 있으면(직접 연결했거나 응답만 못 받음) 그대로 둠
+            bind_jochan(vid, done)
+    elif old := next((b for b in live + up + done if is_jochan_on(b, sun)), None):
         vid = old['id']
         log('  같은 날짜 예약이 이미 있음:', title_of(old))
         if is_jochan(vid) and old in up:
             rename(vid, title)
+        if old in up and not sid_of(old) and title_of(old) == title:  # 자동화가 만들다가 끊긴 예약
+            bind_jochan(vid, done)
     else:
-        reg = regular_sid(done)  # 조찬당회는 전용 스트림 키. 정규 예배 키와 같은 방송은 본보기로 쓰지 않음
-        prev = [b for b in done if '조찬' in title_of(b) and sid_of(b) and sid_of(b) != reg]
-        if not prev:
-            raise Pending('조찬당회 전용 스트림 키를 쓴 지난 방송을 찾지 못함')
-        last = prev[0]
+        last = jochan_sample(done)
         cd = last['contentDetails']
         pt = parse_t(last['snippet'].get('scheduledStartTime') or last['snippet']['actualStartTime']).astimezone(KST)
         log('  조찬당회 예약 만들기:', title, pt.strftime('%H:%M'))
@@ -613,7 +637,7 @@ def book_jochan(sun, done, live, up):
         if not DRY:
             with open(os.path.join(ROOT, 'jochan_ids.txt'), 'a', encoding='utf-8') as f:
                 f.write(hid(vid) + '\n')
-        write('POST', f'/liveBroadcasts/bind?id={vid}&part=id,contentDetails&streamId={cd["boundStreamId"]}')
+        bind_jochan(vid, done)
     STATE['jochan'][key] = hid(vid)
     BOOKED[key] = vid
     link = seal(f'https://youtube.com/live/{vid}')
@@ -628,12 +652,30 @@ def jochan_thumb(sun, bs):
         put_thumb(vid, p)
 
 
-def jochan(done, live, up):
+def jochan_sunday():
+    """지금이 조찬당회를 예약할 때(부산 주일 전날 22:00 ~ 당일 08:00)면 그 주일"""
     now = NOW.astimezone(KST)
     sun = now.date() + timedelta(days=(6 - now.weekday()) % 7)
-    due = at(sun - timedelta(days=1), 22)
-    if due <= NOW < at(sun, 8) and sunday_loc(sun) == '부산':
-        if attempt(f'jochan-{sun}', due, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up), (due.date(), 'jochan-book'), '조찬당회 예약'):
+    if at(sun - timedelta(days=1), 22) <= NOW < at(sun, 8) and sunday_loc(sun) == '부산':
+        return sun
+
+
+def jochan_waiting():
+    """아직 예약이나 스트림 키 연결이 끝나지 않은 조찬당회 주일"""
+    sun = jochan_sunday()
+    if sun and (str(sun) not in STATE['jochan'] or str(sun) in STATE['jochan_since']):
+        return sun
+
+
+def jochan(done, live, up):
+    if sun := jochan_sunday():
+        due, key = at(sun - timedelta(days=1), 22), str(sun)
+        since = datetime.fromisoformat(STATE['jochan_since'].get(key, NOW.isoformat()))
+        if not attempt(f'jochan-{sun}', since, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up), (due.date(), 'jochan-book'),
+                       '조찬 키 연결' if key in STATE['jochan'] else '조찬당회 예약', JOCHAN_GRACE):
+            STATE['jochan_since'][key] = since.isoformat()
+        else:
+            STATE['jochan_since'].pop(key, None)
             attempt(f'jochan-thumb-{sun}', due, f'{date_str(sun)} 조찬당회 썸네일', lambda: jochan_thumb(sun, live + up + done), (due.date(), 'jochan-thumb'), '조찬당회 썸네일')
 
     def finish(b):
@@ -745,7 +787,7 @@ def save_monitor(ok):
         for v in (items['login'] for items in days.values() if 'login' in items):
             if v['s'] == 'fail':
                 v.update(s='done', t=stamp)
-    elif NOW - datetime.fromisoformat(STATE['failed_since']) >= GRACE and not any(
+    elif NOW - datetime.fromisoformat(STATE['failed_since']) >= (JOCHAN_GRACE if jochan_waiting() else GRACE) and not any(
             items.get('login', {}).get('s') == 'fail' for items in days.values()):
         since = datetime.fromisoformat(STATE['failed_since']).astimezone(KST)
         days[str(today)]['login'] = {'s': 'fail', 'at': since.strftime('%H:%M'), 'label': '유튜브 연결',
@@ -760,7 +802,7 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'jochan', 'events', 'problems'):
+    for k in ('slots', 'thumbs', 'jochan', 'jochan_since', 'events', 'problems'):
         STATE.setdefault(k, {})
 
 
@@ -768,7 +810,7 @@ def save_state():
     """alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 맥은 처음 보는 id만 알리고, 사라진 w- 알림(풀린 문제)은 지움"""
     for k in ('events', 'problems'):
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
-    for k in ('slots', 'thumbs', 'jochan'):
+    for k in ('slots', 'thumbs', 'jochan', 'jochan_since'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -791,14 +833,26 @@ def run():
     jochan(done, live, up)
 
 
+def ask_retry():
+    """조찬당회가 아직이면 몇 초 뒤에 다시 실행할지 RETRY_FILE에 적음 (live-automation.yml이 읽음)"""
+    p, sun = os.environ.get('RETRY_FILE'), jochan_waiting()
+    if not p or DRY or not sun:
+        return
+    age = NOW - datetime.fromisoformat(STATE['jochan_since'].setdefault(str(sun), NOW.isoformat()))
+    if age < JOCHAN_RETRY:
+        open(p, 'w').write('20' if age < JOCHAN_GRACE else '60')
+
+
 def main():
     if not os.environ.get('YT_REFRESH_TOKEN'):
         return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
     load_state()
     failed = STATE.pop('failed_since', None)
-    ok = attempt('login', datetime.fromisoformat(failed) if failed else NOW, '유튜브 연결', run)
+    ok = attempt('login', datetime.fromisoformat(failed) if failed else NOW, '유튜브 연결', run, grace=JOCHAN_GRACE if jochan_waiting() else GRACE)
     if not ok:
         STATE['failed_since'] = failed or NOW.isoformat()
+    if os.environ.get('RESET_NEXT') != '1':
+        ask_retry()
     save_state()
     try:
         if os.environ.get('RESET_NEXT') != '1':

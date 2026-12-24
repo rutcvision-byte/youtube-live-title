@@ -330,6 +330,22 @@ def 조찬당회_링크는_어디에도_그대로_남지_않음(w):
     del os.environ['JOCHAN_KEY']
 
 
+def 스트림_키_연결이_실패하면_다시_하고_3분_뒤_경고(w):
+    w.add('dawn', '2027. 1. 1. (금) 새벽기도', 'completed', '2027-01-01 05:00', '2027-01-01 06:10')
+    w.add('jo0', '2026. 12. 6. 조찬당회', 'completed', '2026-12-06 07:20', '2026-12-06 08:40', sid=JO, privacy='private')
+    w.fail = 'POST bind'
+    w.run('2027-01-02 22:01')
+    assert not w.read('jochan.txt') and '⚠️' not in w.read('alerts.txt'), '연결 전에 링크를 알리거나 너무 일찍 경고함'
+    w.run('2027-01-02 22:05')
+    assert '⚠️ 조찬 키 연결 안 됨' in w.read('alerts.txt'), '3분이 지났는데 경고가 없음'
+    w.fail = None
+    w.run('2027-01-02 22:06')
+    new = [v for v in w.b if v.startswith('new')]
+    eq((len(new), w.b[new[0]]['contentDetails'].get('boundStreamId')), (1, JO), '예약 개수와 스트림 키')
+    assert '⚠️' not in w.read('alerts.txt') and '조찬당회 링크 예약' in w.read('alerts.txt'), '연결된 뒤의 알림'
+    assert 'new_Secret' not in w.logs + w.read('auto_state.json') + w.read('jochan_ids.txt') + w.read('alerts.txt') + w.read('jochan.txt'), 'id가 그대로 남음'
+
+
 def 직접_만든_조찬당회_예약도_id를_남기지_않음(w):
     w.add('dawn', '2027. 1. 1. (금) 새벽기도', 'completed', '2027-01-01 05:00', '2027-01-01 06:10')
     w.add('new_Secret', '2027. 1. 3. 조찬당회', 'upcoming', sid=JO, privacy='unlisted')

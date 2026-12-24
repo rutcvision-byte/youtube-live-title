@@ -5,6 +5,7 @@
 # 1) 처음 보는 알림을 한 번 보내고, 문제가 풀리면 그 경고를 미리 알림 목록에서 지움 (이미 간 푸시는 못 지움)
 # 2) 할 일 시각에서 20분이 지나도 자동화가 돌지 않았거나, 2시간 넘게 실행되지 않으면 경고
 # 3) 조찬당회 전날(또는 당일)에 링크를 '메모' 앱에 한 번 저장
+# 4) 토요일 22시대에는 1)을 30초마다 되풀이
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
@@ -86,20 +87,23 @@ cleanup
 # 1) alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 보낸 것은 sent.tsv에 "id<탭>제목"으로 기록
 SENT="$DIR/sent.tsv"; touch "$SENT"
 TAB=$(printf '\t')
-if ALERTS=$(curl -fsSL "$BASE/alerts.txt?t=$(date +%s)" 2>/dev/null) && [ -n "$ALERTS" ]; then
-  while IFS="$TAB" read -r ID TITLE BODY; do
-    case "$ID" in ''|'#'*) continue;; esac
-    cut -f1 "$SENT" | grep -qxF -- "$ID" && continue
-    notify "$TITLE" "$(unseal "$(printf '%b' "$BODY")")" </dev/null && printf '%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "sent $ID"
-  done <<< "$ALERTS"
-  while IFS="$TAB" read -r ID TITLE; do   # 풀린 문제(w-로 시작)는 지움
-    case "$ID" in w-*) ;; *) continue;; esac
-    echo "$ALERTS" | cut -f1 | grep -qxF -- "$ID" && continue
-    unremind "$TITLE"
-    grep -vF -- "$ID$TAB" "$SENT" > "$SENT.new"; mv "$SENT.new" "$SENT"; echo "cleared $ID"
-  done <<< "$(cat "$SENT")"
-  tail -n 200 "$SENT" > "$SENT.new" && mv "$SENT.new" "$SENT"
-fi
+check_alerts() {
+  if ALERTS=$(curl -fsSL "$BASE/alerts.txt?t=$(date +%s)" 2>/dev/null) && [ -n "$ALERTS" ]; then
+    while IFS="$TAB" read -r ID TITLE BODY; do
+      case "$ID" in ''|'#'*) continue;; esac
+      cut -f1 "$SENT" | grep -qxF -- "$ID" && continue
+      notify "$TITLE" "$(unseal "$(printf '%b' "$BODY")")" </dev/null && printf '%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "sent $ID"
+    done <<< "$ALERTS"
+    while IFS="$TAB" read -r ID TITLE; do   # 풀린 문제(w-로 시작)는 지움
+      case "$ID" in w-*) ;; *) continue;; esac
+      echo "$ALERTS" | cut -f1 | grep -qxF -- "$ID" && continue
+      unremind "$TITLE"
+      grep -vF -- "$ID$TAB" "$SENT" > "$SENT.new"; mv "$SENT.new" "$SENT"; echo "cleared $ID"
+    done <<< "$(cat "$SENT")"
+    tail -n 200 "$SENT" > "$SENT.new" && mv "$SENT.new" "$SENT"
+  fi
+}
+check_alerts
 
 # 2) 자동화가 멈췄는지 (GitHub 실행 기록)
 last_run() {  # 마지막 실행 시각(초). 인자는 조회 조건
@@ -148,4 +152,9 @@ AS
 fi
 
 warn_stop
+
+# 4) 조찬당회 예약 시간(토 22시대)에는 끝나지 않고 9분 동안 30초마다 알림만 다시 확인 (스트림 키 연결 실패를 빨리 알리려고)
+if [ "$(TZ=Asia/Seoul date +%u%H)" = 622 ]; then
+  for _ in $(seq 18); do sleep 30; check_alerts; done
+fi
 exit 0
