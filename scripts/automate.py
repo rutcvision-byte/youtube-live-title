@@ -5,7 +5,7 @@
 알림은 맥 미리 알림으로 보냄. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (장비가 만든 예정 방송만 바꿈, 새로 만들지 않음. 성공 알림*)
-   - 수 06:30 수요예배, 금 06:30 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠
+   - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
 4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림*)
@@ -31,6 +31,7 @@ REGULAR = ('주일 새벽기도', '새벽기도', '수요예배', '금요기도�
 PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
 PART2_RE = re.compile(r'주일\s*2부')  # 2부는 사용자가 제목을 바꾸고 직접 시작
 MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예배': (21, 0), '금요기도회': (22, 30)}
+SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (6, 30)}  # 그날 예배 제목·썸네일
 GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
 JOCHAN_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결은 처음 실패한 때부터 이만큼 지나면 알림
 JOCHAN_RETRY = timedelta(minutes=30)  # 이때까지는 같은 실행 안에서 계속 다시 하고, 그 뒤에는 실행할 때마다 다시 함 (유튜브 하루 사용량 때문)
@@ -371,7 +372,7 @@ def slots(today):
             out.append((at(d, 23), at(n, 5, 10), '주일 새벽기도' if n.weekday() == 6 else '새벽기도', n, True))
         day = {2: ('수요예배', (19, 30)), 4: ('금요기도회', (20, 0)), 6: ('구역공과', (10, 0))}.get(d.weekday())
         if day:
-            out.append((at(d, 6, 30), at(d, *day[1]), day[0], d, False))
+            out.append((at(d, *SET_AT[day[0]]), at(d, *day[1]), day[0], d, False))
     return sorted(out)
 
 
@@ -414,7 +415,8 @@ def set_next(slot, done, live, up):
         return title_of(b)
     old = title_of(b)
     dated = re.findall(r'(\d{4})\.\s*(\d+)\.\s*(\d+)\.', old)
-    stale = dated and (str(d.year), str(d.month), str(d.day)) not in dated  # 지난 방송 제목이 남아 있는 것
+    # 지난 방송 제목이 남아 있는 것 (같은 날 낮에 끝난 방송 포함)
+    stale = (dated and (str(d.year), str(d.month), str(d.day)) not in dated) or old in map(title_of, done)
     if not overwrite and old != title and not regular_of(old) and not stale:
         log('  직접 만든 제목이라 그대로 둠:', old)
         return old
@@ -425,7 +427,7 @@ def set_next(slot, done, live, up):
         set_privacy(b['id'], title, 'public')
     service_thumb(b['id'], svc, d, done)
     STATE['slots'][key] = b['id']
-    event('set-' + key, f'{short(svc)} 설정 완료', f'{md(d)} 제목·썸네일', 'setup')
+    event('set-' + b['id'], f'{short(svc)} 설정 완료', f'{md(d)} 제목·썸네일', 'setup')
     return title
 
 
@@ -689,7 +691,7 @@ def plan(d):
     if not sat:
         out['move'] = ('06:30', '새벽기도 재생목록 이동')
     if svc or sun:
-        out['service'] = ('06:30', f'{svc or "구역공과"} 제목·썸네일 설정')
+        out['service'] = ('%02d:%02d' % SET_AT[svc or '구역공과'], f'{svc or "구역공과"} 제목·썸네일 설정')
     if svc:
         out['move-evening'] = ('%02d:%02d' % MOVE_AT[svc], f'{svc} 재생목록 이동')
     if sun:
