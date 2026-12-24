@@ -11,7 +11,7 @@
 4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림*)
 5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 스트림 키 연결 + 링크 알림(안 되면 20초마다 다시 하고 3분 넘으면 알림), 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림*)
 
-결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 확인 화면)
+결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 현황판)
 필요한 비밀값: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (교회 유튜브 계정으로 발급)
 DRY_RUN=1 이면 읽기만 하고 아무것도 바꾸지 않음.
 """
@@ -287,7 +287,7 @@ def event(key, title, body='', kind=None):
     STATE['events'].setdefault(key, {'t': NOW.isoformat(), 'title': title, 'body': body})
 
 
-# 아이폰 잠금 화면에서 제목 한 줄, 내용 한 줄로 잘리지 않게 짧게 씀. 자세한 이유는 앱의 "자동화 확인"에 나옴
+# 아이폰 잠금 화면에서 제목 한 줄, 내용 한 줄로 잘리지 않게 짧게 씀. 자세한 이유는 앱의 "자동화 현황판"에 나옴
 def short(svc):
     return svc.replace('주일 새벽기도', '주일 새벽')
 
@@ -681,6 +681,7 @@ def reset_next(done, up):
 # ---------- 확인 화면 (monitor.json) ----------
 # 누구나 볼 수 있는 파일이라 방송 id, 링크, 사용자가 만든 방송 제목, 오류 원문은 넣지 않음
 MONITOR_DAYS = 14
+PLAN_DAYS = 7  # 오늘 다음으로 며칠치 예정을 보여 줄지
 
 
 def plan(d):
@@ -732,7 +733,7 @@ def save_monitor(ok):
     days = {} if first else json.load(open(p, encoding='utf-8'))['days']
     now = NOW.astimezone(KST)
     today, stamp = now.date(), now.strftime('%Y-%m-%dT%H:%M')
-    for d in (today, today + timedelta(days=1)):
+    for d in (today + timedelta(days=n) for n in range(PLAN_DAYS + 1)):
         old = days.get(str(d), {})
         new = {i: {**old.get(i, {'s': 'wait'}), 'at': a, 'label': l} for i, (a, l) in plan(d).items()}
         days[str(d)] = {**{i: v for i, v in old.items() if v['s'] != 'wait'}, **new}  # 달력이 바뀌어 없어진 예정은 뺌

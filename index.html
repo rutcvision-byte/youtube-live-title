@@ -99,7 +99,7 @@
   /* 공개 범위 색: 비공개 붉은색, 일부 공개 노란색, 공개 파란색(기본) */
   .chips button.pv-private { color:#ff6b61; } .chips button.pv-unlisted { color:#ffcc33; }
   .chips button.pv-private.on { background:var(--red); color:#fff; } .chips button.pv-unlisted.on { background:#ffcc33; color:#000; }
-  /* 자동화 확인: 오늘 할 일, 실패 기록, 지난 결과 */
+  /* 자동화 현황판: 오늘 할 일, 앞으로 7일 예약, 지난 7일 결과, 실패 기록 */
   :is(#monCard, #ntCard) > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--text); font-size:19px; font-weight:600; list-style:none; }
   :is(#monCard, #ntCard) > summary::-webkit-details-marker { display:none; }
   :is(#monCard, #ntCard) > summary::after { content:'›'; color:var(--muted); font-size:24px; line-height:1; transform:rotate(90deg); }
@@ -113,6 +113,20 @@
   .monR .lb { flex:1; min-width:0; font-size:18px; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
   .monR .lb .muted { display:block; margin-top:2px; }
   #monBody a { color:var(--blue); }
+  #monBody { container-type:inline-size; }
+  .monT { width:100%; table-layout:fixed; border-collapse:collapse; font-size:17px; line-height:1.4; }
+  .monT caption { text-align:left; font-size:18px; font-weight:700; padding:18px 0 6px; }
+  .monT :is(th, td) { padding:9px 4px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); font-weight:400; }
+  .monT thead th { color:var(--muted); font-size:15px; padding:5px 4px; }
+  .monT :is(th, td):nth-last-child(3) { width:54px; font-variant-numeric:tabular-nums; }
+  .monT :is(th, td):last-child { width:84px; text-align:right; padding-right:0; }
+  .monT .dy { width:56px; padding-left:0; font-weight:600; font-variant-numeric:tabular-nums; }
+  .monT .dy span { display:block; color:var(--muted); font-size:15px; font-weight:400; }
+  .monT .lb { word-break:keep-all; overflow-wrap:anywhere; }
+  .monT .lb .muted { display:block; margin-top:2px; }
+  .monT .mp { display:inline-block; padding:3px 8px; white-space:nowrap; }
+  /* 아이패드·맥처럼 넓으면 예약과 결과를 나란히 */
+  @container (min-width:640px) { .monG { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 28px; align-items:start; } }
   /* 알림 설정 스위치 */
   .ntR { display:flex; align-items:center; gap:12px; margin:0; padding:14px 0; border-bottom:1px solid var(--line); color:var(--text); font-weight:500; word-break:keep-all; }
   .ntR > span { flex:1; min-width:0; }
@@ -129,7 +143,7 @@
 <header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><span class="logo">Studio</span></h1><div id="topMsg" hidden></div></header>
 <div id="autoLine" hidden></div>
 
-<details class="card" id="monCard" hidden><summary><span>자동화 확인</span><span class="mp" id="monBadge"></span></summary>
+<details class="card" id="monCard" hidden><summary><span>자동화 현황판</span><span class="mp" id="monBadge"></span></summary>
   <div id="monBody"></div>
 </details>
 
@@ -236,7 +250,7 @@
   <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 
-<p class="muted" style="text-align:center">버전 2026-12-18-18</p>
+<p class="muted" style="text-align:center">버전 <span id="ver"></span></p>
 <details style="margin-top:6px" id="relayBox"><summary>로그인 유지 설정 <span id="relayState"></span></summary>
   <div id="relayForm">
     <label for="relayUrl">웹 앱 URL</label>
@@ -253,7 +267,8 @@
 </details>
 
 <script>
-const VERSION = '2026-12-24-1';
+const VERSION = '2026-12-25-1';
+document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
 async function loadAuto() {
@@ -285,9 +300,9 @@ function renderAuto() {
   if (kind !== 'ok' && why2) { const w = document.createElement('span'); w.className = 'why'; w.textContent = '(' + why2 + ')'; el.append(w); }
 }
 loadAuto();
-// 자동화 확인 화면: monitor.json(날마다 할 일과 결과, 자동화가 적음) + GitHub 실행 기록(마지막 실행 시각). 로그인 없이 보임
+// 자동화 현황판: monitor.json(날마다 할 일과 결과, 자동화가 적음) + GitHub 실행 기록(마지막 실행 시각). 로그인 없이 보임
 const MON_RUNS = 'https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1';
-const MON_S = { wait: '예정', retry: '다시 시도 중', fail: '실패', done: '완료', none: '기록 없음' };
+const MON_S = { wait: '예정', retry: '재시도 중', fail: '실패', done: '완료', none: '기록 없음' };
 let monDays = null, monRun = null, monRunAt = 0;
 async function loadMon() {
   try {
@@ -307,16 +322,38 @@ function renderMon() {
   const dName = d => { const [y, m, n] = d.split('-').map(Number); return `${m}/${n}(${'일월화수목금토'[new Date(y, m - 1, n).getDay()]})`; };
   const tName = (t, d) => (t.slice(0, 10) === d ? '' : dName(t.slice(0, 10)) + ' ') + t.slice(11);
   const items = d => Object.values(monDays[d] || {}).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
-  const row = (d, v, withDay) => {
-    const el = mk('div', 'monR'), lb = mk('div', 'lb', v.label), sub = [];
+  const label = (d, v) => {
+    const lb = mk('div', 'lb', v.label), sub = [];
     if (v.s === 'done' && v.t) sub.push(tName(v.t, d) + ' 완료');
     if (v.failed) sub.push(tName(v.failed, d) + ' 실패' + (v.s === 'done' ? ', 뒤에 해결됨' : ''));
     if (v.why && v.s !== 'none') sub.push('이유: ' + v.why);
     if (v.note) sub.push(v.note);
     if (v.s === 'none') sub.push('해당 방송이 없었거나 실행되지 않았어요');
     sub.forEach(x => lb.append(mk('span', 'muted', x)));
-    el.append(mk('span', 'at', withDay ? dName(d) : v.at), lb, mk('span', 'mp ' + v.s, MON_S[v.s] || v.s));
+    return lb;
+  };
+  const mark = v => mk('span', 'mp ' + v.s, MON_S[v.s] || v.s);
+  const row = (d, v, withDay) => {
+    const el = mk('div', 'monR');
+    el.append(mk('span', 'at', withDay ? dName(d) : v.at), label(d, v), mark(v));
     return el;
+  };
+  const table = (title, days) => {  // 날짜, 시각, 할 일, 상태
+    const t = mk('table', 'monT'), hr = t.createTHead().insertRow();
+    t.prepend(mk('caption', '', title));
+    ['날짜', '시각', '할 일', '상태'].forEach((x, i) => { const h = mk('th', i ? '' : 'dy', x); h.scope = 'col'; hr.append(h); });
+    days.forEach(d => {
+      const tb = t.appendChild(mk('tbody'));
+      items(d).forEach((v, i, l) => {
+        const r = tb.insertRow();
+        if (!i) {
+          const [, md, w] = dName(d).match(/^(.*)\((.)\)$/), h = mk('th', 'dy', md);
+          h.scope = 'rowgroup'; h.rowSpan = l.length; h.append(mk('span', '', w)); r.append(h);
+        }
+        r.insertCell().textContent = v.at; r.insertCell().append(label(d, v)); r.insertCell().append(mark(v));
+      });
+    });
+    return t;
   };
   const past = Object.keys(monDays).filter(d => d < today).sort().reverse(), now = items(today);
   const age = monRun ? Math.floor((Date.now() - Date.parse(monRun.created_at)) / 60000) : 0, stalled = age > 120;
@@ -326,7 +363,7 @@ function renderMon() {
   const hm = new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 16);
   const left = now.filter(v => v.s === 'wait'), next = left.find(v => v.at > hm), retry = now.some(v => v.s === 'retry');
   badge.className = 'mp ' + (stalled || bad ? 'fail' : retry ? 'retry' : now.length ? 'done' : '');
-  badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : retry ? '다시 시도 중' : !now.length ? '오늘 기록 없음'
+  badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : retry ? '재시도 중' : !now.length ? '오늘 기록 없음'
     : next ? `정상 · 다음 ${next.at}` : left.length ? '정상 · 곧 실행' : '정상 · 오늘 일 끝';
 
   const body = $('monBody'), open = new Set([...body.querySelectorAll('details[open]')].map(e => e.dataset.d));
@@ -337,13 +374,20 @@ function renderMon() {
     const a = mk('a', '', '실행 기록 보기'); a.href = 'https://github.com/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml'; a.target = '_blank'; a.rel = 'noopener';
     p.append(a); body.append(p);
   }
-  body.append(mk('div', 'monH', `오늘 할 일 ${dName(today)}`));
-  if (now.length) now.forEach(v => body.append(row(today, v))); else body.append(mk('p', 'muted', '오늘 기록이 아직 없어요. 자동화가 다음에 실행되면 나타나요.'));
+  const plus = n => kst(Date.now() + n * 86400000), has = d => items(d).length;
+  const week = past.filter(d => d >= plus(-7) && has(d)), older = past.filter(d => d < plus(-7));
+  const soon = Object.keys(monDays).filter(d => d > today && d <= plus(7) && has(d)).sort();
+  const cnt = (days, s) => days.flatMap(items).filter(v => v.s === s).length;
+  if (now.length) body.append(table('오늘', [today])); else body.append(mk('div', 'monH', `오늘 ${dName(today)}`), mk('p', 'muted', '오늘 기록이 아직 없어요. 자동화가 다음에 실행되면 나타나요.'));
+  const g = mk('div', 'monG');
+  if (soon.length) g.append(table(`앞으로 7일 예약 ${cnt(soon, 'wait')}건`, soon));
+  if (week.length) g.append(table(`지난 7일 결과: 완료 ${cnt(week, 'done')}건, 실패 ${cnt(week, 'fail')}건`, week));
+  body.append(g);
   body.append(mk('div', 'monH', '실패 기록 (최근 2주)'));
   const fails = [today, ...past].flatMap(d => items(d).filter(v => v.failed).map(v => row(d, v, true)));
   if (fails.length) body.append(...fails); else body.append(mk('p', 'muted', '실패한 일이 없어요.'));
-  if (past.length) body.append(mk('div', 'monH', '지난 실행 결과'));
-  past.forEach(d => {
+  if (older.length) body.append(mk('div', 'monH', '더 지난 결과'));
+  older.forEach(d => {
     const l = items(d), n = l.filter(v => v.s === 'fail').length, dt = mk('details'); dt.dataset.d = d; dt.open = open.has(d);
     dt.append(mk('summary', '', `${dName(d)}  ` + (n ? `실패 ${n}건` : l.some(v => v.s === 'none') ? `기록 없음 ${l.filter(v => v.s === 'none').length}건` : '정상')), ...l.map(v => row(d, v)));
     body.append(dt);
