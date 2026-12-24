@@ -4,7 +4,7 @@
 실행: python3 .claude/skills/verify/check.py          (전부)
       python3 .claude/skills/verify/check.py 조찬당회   (이름에 이 말이 든 것만)
 """
-import contextlib, copy, importlib.util, io, json, os, re, shutil, sys, tempfile, traceback, urllib.parse, urllib.request
+import contextlib, copy, importlib.util, io, json, os, re, shutil, subprocess, sys, tempfile, traceback, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.dont_write_bytecode = True
@@ -12,7 +12,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 KST = timezone(timedelta(hours=9))
 REG, JO = 'key-regular', 'key-jochan'
 PL = {'새벽, 수요, 금요기도회': 'PLreg', '조찬당회 메시지': 'PLjo', '주일 예배 다시보기': 'PLsun'}
-for k in ('DRY_RUN', 'RESET_NEXT', 'REGULAR_PLAYLIST', 'JOCHAN_PLAYLIST', 'SUNDAY_PLAYLIST', 'JOCHAN_PRIVACY'):
+for k in ('DRY_RUN', 'RESET_NEXT', 'REGULAR_PLAYLIST', 'JOCHAN_PLAYLIST', 'SUNDAY_PLAYLIST', 'JOCHAN_PRIVACY', 'JOCHAN_KEY'):
     os.environ.pop(k, None)
 os.environ.update(YT_CLIENT_ID='x', YT_CLIENT_SECRET='x', YT_REFRESH_TOKEN='x')
 
@@ -36,7 +36,7 @@ class World:
         spec = importlib.util.spec_from_file_location('automate', os.path.join(REPO, 'scripts', 'automate.py'))
         self.m = m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
-        self.root, self.b, self.writes, self.thumbs, self.fail, self.out = tmp, {}, [], {}, None, ''
+        self.root, self.b, self.writes, self.thumbs, self.fail, self.out, self.logs = tmp, {}, [], {}, None, '', ''
         self.pl = {i: [] for i in PL.values()}
         shutil.copytree(os.path.join(REPO, m.IMG_DIR), os.path.join(tmp, m.IMG_DIR))
         shutil.copytree(os.path.join(REPO, 'thumbs'), os.path.join(tmp, 'thumbs'))
@@ -95,7 +95,7 @@ class World:
             self.thumbs[q['videoId']] = body.decode()
             return {}
         if method == 'POST' and p == 'liveBroadcasts':
-            vid = f'new{len(self.b)}'
+            vid = f'new_Secret{len(self.b)}'
             self.b[vid] = {'id': vid, 'st': 'upcoming', 'snippet': {**body['snippet'], 'categoryId': '29'}, 'status': body['status'], 'contentDetails': dict(body['contentDetails'])}
             return {'id': vid}
         if method == 'POST' and p == 'bind':
@@ -107,6 +107,7 @@ class World:
         """그 시각에 자동화를 한 번 실행하고, 이번에 유튜브를 바꾼 요청을 돌려줌"""
         self.m.NOW, self.m.DRY, self.writes = t(when), dry, []
         self.m.RESULTS.clear()
+        self.m.BOOKED.clear()
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             try:
@@ -114,6 +115,7 @@ class World:
             except SystemExit as e:
                 got = e.code
         self.out = buf.getvalue()
+        self.logs += self.out
         assert got == code, f'종료 코드 {got} (기대 {code})\n{self.out}'
         assert '저장 실패' not in self.out, self.out
         return self.writes
@@ -272,7 +274,8 @@ def 부산_조찬당회_예약은_한_번_끝나면_비공개(w):
     b = w.b[new[0]]
     eq((b['snippet']['title'], b['snippet']['scheduledStartTime'], b['status']['privacyStatus'], b['contentDetails']['boundStreamId']),
        ('2027. 1. 3. 조찬당회', '2027-01-02T22:20:00Z', 'unlisted', JO), '조찬당회 예약 내용')
-    assert new[0] in w.read('jochan.txt'), '링크 파일이 없음'
+    assert '2027. 1. 3. 조찬당회' in w.read('jochan.txt'), '링크 파일이 없음'
+    assert new[0] in w.thumbs, '조찬당회 썸네일이 없음'
     saved = w.b.pop(new[0])
     w.run('2027-01-02 22:11')
     eq([v for v in w.b if v.startswith('new')], [], '지운 예약을 다시 만듦')
@@ -282,6 +285,65 @@ def 부산_조찬당회_예약은_한_번_끝나면_비공개(w):
     w.run('2027-01-03 09:11')
     eq(saved['status']['privacyStatus'], 'private', '끝난 조찬당회 공개 범위')
     eq(w.pl['PLjo'], new, '조찬당회 재생목록')
+
+
+def 조찬당회_링크는_어디에도_그대로_남지_않음(w):
+    """예약 → 썸네일 실패와 복구 → 방송이 늦게 끝남 → 정리까지, 공개되는 파일과 실행 기록을 전부 확인"""
+    def leak(when):
+        for f in ('jochan.txt', 'jochan_ids.txt', 'alerts.txt', 'auto_state.json', 'monitor.json', 'next.txt', 'state.txt'):
+            assert 'new_Secret' not in w.read(f), f'{when}: {f}에 조찬당회 id가 그대로 있음'
+        assert 'new_Secret' not in w.logs, f'{when}: 실행 기록에 조찬당회 id가 그대로 있음'
+    for key in ('', 'test-key'):
+        os.environ['JOCHAN_KEY'] = key
+        w.b.clear()
+        for f in ('jochan.txt', 'jochan_ids.txt', 'alerts.txt', 'auto_state.json', 'monitor.json'):
+            if os.path.exists(os.path.join(w.root, f)):
+                os.remove(os.path.join(w.root, f))
+        w.add('dawn', '2027. 1. 1. (금) 새벽기도', 'completed', '2027-01-01 05:00', '2027-01-01 06:10')
+        w.add('jo0', '2026. 12. 6. 조찬당회', 'completed', '2026-12-06 07:20', '2026-12-06 08:40', sid=JO, privacy='private')
+        w.fail = 'POST set'
+        w.run('2027-01-02 22:01')
+        leak('예약')
+        new = next(v for v in w.b if v.startswith('new'))
+        line = w.read('jochan.txt').splitlines()[1]
+        if key:
+            got = subprocess.run(['openssl', 'enc', '-d', '-aes-256-cbc', '-md', 'sha256', '-pbkdf2', '-iter', '200000', '-a', '-A', '-pass', 'env:JOCHAN_KEY'],
+                                 input=line[4:].encode(), capture_output=True, check=True).stdout.decode()
+            eq((line[:4], got), ('enc:', 'https://youtube.com/live/' + new), '잠근 링크를 풀었을 때')
+        else:
+            assert '앱에서' in line and '앱에서' in w.read('alerts.txt'), '키가 없을 때 안내가 없음'
+        w.fail = None
+        w.run('2027-01-02 22:11')
+        assert new in w.thumbs, '실패한 썸네일을 다시 올리지 않음'
+        del w.thumbs[new]
+        w.b[new]['st'] = 'active'
+        w.b[new]['snippet']['actualStartTime'] = '2027-01-02T22:20:00Z'
+        w.run('2027-01-03 10:20')
+        assert '⚠️ 조찬당회 정리 안 됨' in w.read('alerts.txt'), '늦게 끝나는데 경고가 없음'
+        leak('경고')
+        w.finish(new, '2027-01-03 10:25')
+        w.run('2027-01-03 10:31', dry=True)
+        leak('읽기만 모드')
+        w.run('2027-01-03 10:31')
+        eq(w.b[new]['status']['privacyStatus'], 'private', '끝난 조찬당회 공개 범위')
+        leak('정리')
+    del os.environ['JOCHAN_KEY']
+
+
+def 직접_만든_조찬당회_예약도_id를_남기지_않음(w):
+    w.add('dawn', '2027. 1. 1. (금) 새벽기도', 'completed', '2027-01-01 05:00', '2027-01-01 06:10')
+    w.add('new_Secret', '2027. 1. 3. 조찬당회', 'upcoming', sid=JO, privacy='unlisted')
+    w.run('2027-01-02 22:01')
+    eq(len(w.b), 2, '이미 있는데 또 예약함')
+    assert 'new_Secret' in w.thumbs and 'new_Secret' not in w.read('auto_state.json') + w.logs, 'id가 그대로 남음'
+
+
+def 예전에_그대로_적은_조찬당회_id도_알아봄(w):
+    open(os.path.join(w.root, 'jochan_ids.txt'), 'w').write('oldid\n')
+    w.add('oldid', '2027. 1. 3. 조찬당회', 'completed', '2027-01-03 07:20', '2027-01-03 08:40', sid=JO, privacy='unlisted')
+    w.add('user', '2027. 1. 3. 다른 모임', 'completed', '2027-01-03 07:20', '2027-01-03 08:40', sid=JO, privacy='unlisted')
+    w.run('2027-01-03 09:11')
+    eq((w.b['oldid']['status']['privacyStatus'], w.b['user']['status']['privacyStatus']), ('private', 'unlisted'), '예전 방식 예약과 사용자 방송')
 
 
 def 서울_주일에는_조찬당회를_예약하지_않음(w):

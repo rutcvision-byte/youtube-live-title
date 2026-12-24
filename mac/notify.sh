@@ -67,6 +67,14 @@ on run {t, n}
 end run
 AS
 }
+unseal() {  # 글 속의 "enc:..."(잠근 조찬당회 링크)를 이 폴더의 key로 풂. 못 풀면 안내로 바꿈
+  local t="$1" e u
+  e=$(printf '%s' "$t" | grep -oE 'enc:[A-Za-z0-9+/=]+' | head -n1)
+  [ -n "$e" ] || { printf '%s' "$t"; return 0; }
+  u=$(printf '%s' "${e#enc:}" | openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -a -A -pass "file:$DIR/key" 2>/dev/null | tr -d '\0')
+  printf '%s' "$u" | grep -qxE 'https://youtube\.com/live/[A-Za-z0-9_-]+' || u="링크는 앱에서 로그인해 복사"
+  printf '%s' "${t/"$e"/$u}"
+}
 dstr() { echo "$(date -v+${1}d +%Y). $((10#$(date -v+${1}d +%m))). $((10#$(date -v+${1}d +%d)))."; }
 
 if [ -f "$DIR/.test" ]; then
@@ -82,7 +90,7 @@ if ALERTS=$(curl -fsSL "$BASE/alerts.txt?t=$(date +%s)" 2>/dev/null) && [ -n "$A
   while IFS="$TAB" read -r ID TITLE BODY; do
     case "$ID" in ''|'#'*) continue;; esac
     cut -f1 "$SENT" | grep -qxF -- "$ID" && continue
-    notify "$TITLE" "$(printf '%b' "$BODY")" </dev/null && printf '%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "sent $ID"
+    notify "$TITLE" "$(unseal "$(printf '%b' "$BODY")")" </dev/null && printf '%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "sent $ID"
   done <<< "$ALERTS"
   while IFS="$TAB" read -r ID TITLE; do   # 풀린 문제(w-로 시작)는 지움
     case "$ID" in w-*) ;; *) continue;; esac
@@ -125,7 +133,7 @@ if [ -n "$OKRUN" ]; then
 fi
 
 # 3) 조찬당회 링크를 '메모' 앱에 저장: 제목 "2026. 12. 20. 부산 조찬당회 링크" + 링크 한 줄, 둘 다 큰 제목 글씨 (같은 제목 있으면 건너뜀)
-JC=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
+JC=$(unseal "$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)")
 JURL=$(echo "$JC" | grep -oE 'https://youtube\.com/live/[A-Za-z0-9_-]+' | head -n1)
 JD=$(echo "$JC" | head -n1 | grep -oE '^[0-9]{4}\. *[0-9]+\. *[0-9]+\.')
 if [ -n "$JURL" ] && [ -n "$JD" ] && { [ "$JD" = "$(dstr 1)" ] || [ "$JD" = "$(dstr 0)" ]; } && [ ! -f "$DIR/memo2_${JURL##*/}" ]; then  # 미리 만든 예약은 전날부터 저장

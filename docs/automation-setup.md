@@ -65,5 +65,13 @@ Actions → Live automation → Run workflow → dry_run에 `1` → 실행.
 - 기록: `~/Library/Application Support/JochanNotify/log.txt`
 - 지우기: `launchctl bootout gui/$(id -u)/com.immanuel.jochan-notify; rm ~/Library/LaunchAgents/com.immanuel.jochan-notify.plist`
 
+## 6. 조찬당회 링크 잠그기
+이 저장소는 누구나 볼 수 있어서 조찬당회 링크를 그대로 적지 않아요. 잠근 링크는 암호를 가진 맥만 풀 수 있어요.
+1. 5번의 설치 줄을 맥에서 한 번 더 실행 → 암호가 만들어지고 클립보드에 복사돼요 (다시 실행해도 같은 암호)
+2. [비밀값 만들기](https://github.com/rutcvision-byte/youtube-live-title/settings/secrets/actions/new) → Name에 `JOCHAN_KEY`, Secret에 붙여넣기 → **Add secret**
+
+- 하지 않아도 링크는 공개되지 않아요. 대신 알림에 링크가 없고 메모도 저장되지 않으니, 앱에 로그인해 예정 방송의 링크를 복사하세요.
+- 암호는 채팅이나 이 저장소에 올리지 마세요. 맥을 바꾸면 새 맥에서 1, 2번을 다시 하세요.
+
 ## 썸네일
 `예배자동화` 폴더의 README를 보세요.
