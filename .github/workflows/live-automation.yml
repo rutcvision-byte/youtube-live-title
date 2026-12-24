@@ -18,23 +18,31 @@ concurrency: live-automation
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45   # 보통 1분 안에 끝남. 조찬당회 스트림 키가 연결되지 않으면 30분까지 계속 다시 함
     steps:
       - uses: actions/checkout@v4
-      - name: Run
+      - name: Run and save status files
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run || '0' }}
           RESET_NEXT: ${{ inputs.reset_next || '0' }}
-        run: python3 scripts/automate.py
-      - name: Save status files
-        if: always()
+          RETRY_FILE: ${{ runner.temp }}/retry
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in jochan.txt next.txt state.txt alerts.txt auto_state.json jochan_ids.txt monitor.json; do [ -f "$f" ] && git add "$f"; done
-          git diff --cached --quiet && exit 0
-          git commit -m "Update status files"
-          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
+          save() {
+            for f in jochan.txt next.txt state.txt alerts.txt auto_state.json jochan_ids.txt monitor.json; do [ -f "$f" ] && git add "$f"; done
+            git diff --cached --quiet || git commit -m "Update status files"
+            [ -n "$(git log '@{u}..' --oneline)" ] || return 0
+            for i in 1 2 3; do git pull --rebase -q && git push && return 0; git rebase --abort 2>/dev/null; sleep 5; done
+            return 1
+          }
+          while :; do
+            rm -f "$RETRY_FILE"
+            code=0; python3 scripts/automate.py || code=$?
+            save || echo "상태 파일 저장 실패"
+            [ -f "$RETRY_FILE" ] || exit $code
+            sleep "$(cat "$RETRY_FILE")"
+          done
