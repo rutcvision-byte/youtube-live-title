@@ -5,7 +5,7 @@
 알림은 맥 미리 알림으로 보냄. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (이미 있는 예정 방송을 바꿈. 성공 알림*)
-   - 수요예배·금요기도회는 예정 방송이 없으면 새로 만듦. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
+   - 수요예배·금요기도회는 예정 방송이 없으면 새로 만들고, 안 되면 20초~1분마다 다시 하고 3분 넘으면 알림. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
@@ -35,7 +35,7 @@ MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예�
 SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (6, 30)}  # 그날 예배 제목·썸네일
 START_AT = {'수요예배': (19, 0), '금요기도회': (19, 40)}  # 예정 방송이 없으면 새로 만드는 예배와 예약 시각 (실제 시작은 장비 송출에 맞춰 자동)
 GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
-JOCHAN_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결은 처음 실패한 때부터 이만큼 지나면 알림
+URGENT_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결과 수요예배·금요기도회 설정은 처음 실패한 때부터 이만큼 지나면 알림
 JOCHAN_RETRY = timedelta(minutes=30)  # 이때까지는 같은 실행 안에서 계속 다시 하고, 그 뒤에는 실행할 때마다 다시 함 (유튜브 하루 사용량 때문)
 IMG_DIR = '예배자동화'
 NOW = datetime.now(timezone.utc)
@@ -383,15 +383,19 @@ def carried(b, done):
     return not b['snippet'].get('scheduledStartTime') and any(title_of(x) == title_of(b) and sid_of(x) == sid_of(b) for x in done)
 
 
+def still_ready(vid):
+    """목록에는 안 보여도 아직 시작 전인 예정 방송이 남아 있는지"""
+    return any(b['status'].get('lifeCycleStatus') in ('created', 'ready') for b in api('GET', f'/liveBroadcasts?part=status&id={vid}').get('items', []))
+
+
 def make_service(key, svc, d, title, sid, done, up):
     """예정 방송이 없을 때 새로 만듦. 날짜·예배마다 한 번만 만들고, 중간에 끊겼으면 스트림 키 연결부터 이어서 함"""
     vid = STATE['made'].get(key)
-    if vid:
-        b = next((b for b in up if b['id'] == vid), None)
-        if not b:
-            raise Pending('만든 방송이 예정 목록에 없음')
-        if sid_of(b):
-            raise Pending('만든 방송을 쓸 수 없음')
+    b = next((b for b in up if b['id'] == vid or (not sid_of(b) and title_of(b) == title)), None)  # 뒤쪽은 만들다가 응답을 못 받은 것
+    if b:
+        STATE['made'][key] = b['id']
+    elif vid and vid not in [x['id'] for x in done]:
+        raise Pending('만든 방송이 예정 목록에 없음')
     else:
         last = next((b for b in done if regular_of(title_of(b)) and mine(b) and sid_of(b) == sid))
         cd = last['contentDetails']
@@ -437,8 +441,11 @@ def set_next(slot, done, live, up):
     if made and any(carried(b, done) for b in ok if b is not made):  # 새로 만든 뒤에 유튜브 것이 생기면 그것을 씀 (둘 다 송출되지 않게)
         ok = [b for b in ok if b is not made]
     if not ok:
-        if key in STATE['slots'] or any(regular_of(title_of(b)) == svc and day_of(b) == d and ended(b) - parse_t(b['snippet']['actualStartTime']) >= timedelta(minutes=30)
-                                        for b in done if b['snippet'].get('actualStartTime') and ended(b)):
+        vid = STATE['slots'].get(key)
+        if vid and (svc not in START_AT or still_ready(vid)):
+            return title  # 이미 설정했고 방송까지 끝남 (수요·금요는 다른 행사에 쓰였으면 아래에서 다시 만듦)
+        if any((b['id'] == vid and ended(b) >= at(d, *START_AT[svc])) or (regular_of(title_of(b)) == svc and day_of(b) == d and ended(b) - parse_t(b['snippet']['actualStartTime']) >= timedelta(minutes=30))
+               for b in done if b['snippet'].get('actualStartTime') and ended(b)):
             return title  # 방송까지 끝남
         if svc in START_AT and not same:
             ok = [make_service(key, svc, d, title, sid, done, up)]
@@ -486,7 +493,9 @@ def prepare_next(done, live, up):
     if cur:
         s, got = cur[-1], []
         task = (s[0].date(), 'next' if s[4] else 'service')
-        if attempt(f'next-{s[3]}-{s[2]}', s[0], f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up)), task, f'{short(s[2])} 설정'):
+        key, evening = f'{s[3]}-{s[2]}', s[2] in START_AT
+        since = datetime.fromisoformat(STATE['service_since'].get(key, NOW.isoformat())) if evening else s[0]
+        if attempt('next-' + key, since, f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up)), task, f'{short(s[2])} 설정', URGENT_GRACE if evening else GRACE):
             if got[0] != title_for(s[2], s[3]):
                 RESULTS[task][2] = '직접 만든 제목은 그대로 두었어요'
             return show(got[0], 'ok', '')
@@ -495,6 +504,13 @@ def prepare_next(done, live, up):
     gap = (s[0].date() - now.date()).days
     when = ('오늘', '내일')[gap] if gap < 2 else WD[s[0].weekday()] + '요일'
     show(plain(s), 'waiting', f'다음 방송은 {when} {s[0]:%H:%M}에 설정')
+
+
+def service_waiting():
+    """17:00이 지났는데 아직 준비되지 않은 오늘 수요예배·금요기도회"""
+    s = next((s for s in slots(NOW.astimezone(KST).date()) if s[2] in START_AT and s[0] <= NOW < s[1]), None)
+    if s and not RESULTS.get((s[3], 'service'), [f'{s[3]}-{s[2]}' in STATE['slots']])[0]:
+        return f'{s[3]}-{s[2]}'
 
 
 def show(title, kind, why):
@@ -630,7 +646,7 @@ def book_jochan(sun, done, live, up):
         vid = STATE['jochan'][key]
         b = next((b for b in live + up + done if b['id'] == vid), None)
         if not b:
-            if NOW - datetime.fromisoformat(since) < JOCHAN_GRACE:
+            if NOW - datetime.fromisoformat(since) < URGENT_GRACE:
                 raise Pending('방금 만든 예약이 아직 목록에 없음')
             return log('  예약이 지워져서 그만둠')
         if not sid_of(b):  # 이미 연결돼 있으면(직접 연결했거나 응답만 못 받음) 그대로 둠
@@ -691,7 +707,7 @@ def jochan(done, live, up):
         due, key = at(sun - timedelta(days=1), 22), str(sun)
         since = datetime.fromisoformat(STATE['jochan_since'].get(key, NOW.isoformat()))
         if not attempt(f'jochan-{sun}', since, f'{date_str(sun)} 조찬당회 예약', lambda: book_jochan(sun, done, live, up), (due.date(), 'jochan-book'),
-                       '조찬 키 연결' if key in STATE['jochan'] else '조찬당회 예약', JOCHAN_GRACE):
+                       '조찬 키 연결' if key in STATE['jochan'] else '조찬당회 예약', URGENT_GRACE):
             STATE['jochan_since'][key] = since.isoformat()
         else:
             STATE['jochan_since'].pop(key, None)
@@ -808,7 +824,7 @@ def save_monitor(ok):
         for v in (items['login'] for items in days.values() if 'login' in items):
             if v['s'] == 'fail':
                 v.update(s='done', t=stamp)
-    elif NOW - datetime.fromisoformat(STATE['failed_since']) >= (JOCHAN_GRACE if jochan_waiting() else GRACE) and not any(
+    elif NOW - datetime.fromisoformat(STATE['failed_since']) >= (URGENT_GRACE if jochan_waiting() or service_waiting() else GRACE) and not any(
             items.get('login', {}).get('s') == 'fail' for items in days.values()):
         since = datetime.fromisoformat(STATE['failed_since']).astimezone(KST)
         days[str(today)]['login'] = {'s': 'fail', 'at': since.strftime('%H:%M'), 'label': '유튜브 연결',
@@ -823,7 +839,7 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'made', 'jochan', 'jochan_since', 'events', 'problems'):
+    for k in ('slots', 'thumbs', 'made', 'jochan', 'jochan_since', 'service_since', 'events', 'problems'):
         STATE.setdefault(k, {})
 
 
@@ -870,13 +886,14 @@ def run():
 
 
 def ask_retry():
-    """조찬당회가 아직이면 몇 초 뒤에 다시 실행할지 RETRY_FILE에 적음 (live-automation.yml이 읽음)"""
-    p, sun = os.environ.get('RETRY_FILE'), jochan_waiting()
-    if not p or DRY or not sun:
+    """조찬당회나 수요예배·금요기도회가 아직이면 몇 초 뒤에 다시 실행할지 RETRY_FILE에 적음 (live-automation.yml이 읽음)"""
+    p, sun, svc = os.environ.get('RETRY_FILE'), jochan_waiting(), service_waiting()
+    STATE['service_since'] = {svc: STATE['service_since'].get(svc, NOW.isoformat())} if svc else {}
+    if not p or DRY or not (sun or svc):
         return
-    age = NOW - datetime.fromisoformat(STATE['jochan_since'].setdefault(str(sun), NOW.isoformat()))
-    if age < JOCHAN_RETRY:
-        open(p, 'w').write('20' if age < JOCHAN_GRACE else '60')
+    age = NOW - datetime.fromisoformat(STATE['service_since'][svc] if svc else STATE['jochan_since'].setdefault(str(sun), NOW.isoformat()))
+    if svc or age < JOCHAN_RETRY:  # 수요·금요는 예배가 시작할 때까지 계속
+        open(p, 'w').write('20' if age < URGENT_GRACE else '60')
 
 
 def main():
@@ -884,7 +901,7 @@ def main():
         return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
     load_state()
     failed = STATE.pop('failed_since', None)
-    ok = attempt('login', datetime.fromisoformat(failed) if failed else NOW, '유튜브 연결', run, grace=JOCHAN_GRACE if jochan_waiting() else GRACE)
+    ok = attempt('login', datetime.fromisoformat(failed) if failed else NOW, '유튜브 연결', run, grace=URGENT_GRACE if jochan_waiting() or service_waiting() else GRACE)
     if not ok:
         STATE['failed_since'] = failed or NOW.isoformat()
     if os.environ.get('RESET_NEXT') != '1':
