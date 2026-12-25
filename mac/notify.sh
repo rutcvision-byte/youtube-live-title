@@ -123,9 +123,9 @@ check_alerts() {
 }
 check_alerts
 
-# NAS가 캘린더에 넣은 ⚠️ 경고. 일정 이름이 live-로 시작하면 alerts.txt의 경고, helo-로 시작하면 헬로 경고.
-# sent.tsv에 h-이름(미리 알림으로 옮김), s-이름(그대로 둠)으로 기록
-cal_list() {  # 하루 안의 ⚠️ 일정: 이름<탭>시작한 지 몇 초<탭>제목<탭>내용. 하루 지난 소식 일정은 지움
+# NAS가 캘린더에 넣은 ⚠️ 경고. 캘린더 앱에서는 NAS가 붙인 이름(live-, helo-)이 안 보이고 맥이 붙인 번호만 보여서 제목으로 구분함.
+# sent.tsv에 h-번호(미리 알림으로 옮김), s-번호(그대로 둠)로 기록
+cal_list() {  # 하루 안의 ⚠️ 일정: 번호<탭>시작한 지 몇 초<탭>제목<탭>내용. 하루 지난 소식 일정은 지움
   osascript - "$CAL" "$BASE/" <<'AS' 2>/dev/null
 on run {n, u}
   set out to ""
@@ -134,7 +134,7 @@ on run {n, u}
       set c to first calendar whose name is n
       set cut to (current date) - 86400
       repeat with e in (get every event of c whose start date > cut)
-        if summary of e starts with "⚠" then
+        if summary of e starts with "⚠️" then
           set b to description of e
           if b is missing value then set b to ""
           set out to out & (uid of e) & tab & (((current date) - (start date of e)) as integer) & tab & (summary of e) & tab & b & linefeed
@@ -149,14 +149,18 @@ on run {n, u}
 end run
 AS
 }
-hush() {  # 일정은 두고 알람만 끔
+hush() {  # 일정은 두고 알람만 30일 전으로 옮겨 울리지 않게 함 (알람 지우기는 캘린더 앱에서 오류 -10000이 남)
   osascript - "$1" "$CAL" <<'AS' >/dev/null 2>&1
 on run {i, n}
   with timeout of 30 seconds
     tell application "Calendar"
       set e to first event of (first calendar whose name is n) whose uid is i
-      delete every display alarm of e
-      delete every sound alarm of e
+      repeat with k from 1 to count of display alarms of e
+        set trigger interval of display alarm k of e to -43200
+      end repeat
+      repeat with k from 1 to count of sound alarms of e
+        set trigger interval of sound alarm k of e to -43200
+      end repeat
     end tell
   end timeout
 end run
@@ -166,18 +170,17 @@ check_cal() {
   local EVENTS ID AGE TITLE BODY
   EVENTS=$(cal_list) || return 0   # 못 읽으면 아무것도 바꾸지 않음 (캘린더가 그대로 울림)
   while IFS="$TAB" read -r ID AGE TITLE BODY; do
-    case "$ID" in
-      live-*)   # 미리 알림으로 이미 보낸 경고면 알람만 끔. 아직이면 다음에 다시 봄
-        cut -f1 "$SENT" | grep -qxF -- "s-$ID" && continue
-        grep '^w-' "$SENT" | cut -f2 | grep -qxF -- "$TITLE" || continue
-        hush "$ID" </dev/null && printf 's-%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "hushed $ID";;
-      helo-*)
-        cut -f1 "$SENT" | grep -qxF -e "h-$ID" -e "s-$ID" && continue
-        if [ "$AGE" -gt 600 ]; then printf 's-%s\t%s\n' "$ID" "$TITLE" >> "$SENT"; continue; fi   # 캘린더로 울린 지 오래된 것
-        remind "$TITLE" "$BODY" </dev/null || continue
-        printf 'h-%s\t%s\n' "$ID" "$TITLE" >> "$SENT"; echo "moved $ID"
-        hush "$ID" </dev/null || echo "hush failed $ID";;
-    esac
+    [ -n "$ID" ] || continue
+    cut -f1 "$SENT" | grep -qxF -e "h-$ID" -e "s-$ID" && continue
+    if grep '^w-' "$SENT" | cut -f2 | grep -qxF -- "$TITLE"; then   # 미리 알림으로 이미 보낸 자동화 경고면 알람만 끔
+      hush "$ID" </dev/null && printf 's-%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "hushed $TITLE"
+      continue
+    fi
+    case "$TITLE" in *헬로*|'⚠️ 방송 중 '*|'⚠️ 방송 시작 안 됨'|'⚠️ 방송이 일찍 멈춤') ;; *) continue;; esac   # 헬로 경고(helo-watch.sh, helo-log.sh의 제목)만 옮김
+    if [ "$AGE" -gt 600 ]; then printf 's-%s\t%s\n' "$ID" "$TITLE" >> "$SENT"; continue; fi   # 캘린더로 울린 지 오래된 것
+    remind "$TITLE" "$BODY" </dev/null || continue
+    printf 'h-%s\t%s\n' "$ID" "$TITLE" >> "$SENT"; echo "moved $TITLE"
+    hush "$ID" </dev/null || echo "hush failed $TITLE"
   done <<< "$EVENTS"
   while IFS="$TAB" read -r ID TITLE; do   # 풀려서 NAS가 일정을 지운 헬로 경고는 미리 알림에서도 지움
     case "$ID" in h-*) ;; *) continue;; esac
