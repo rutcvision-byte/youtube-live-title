@@ -792,10 +792,25 @@ def save_state():
     write_file('auto_state.json', json.dumps(STATE, ensure_ascii=False, indent=1) + '\n')
 
 
+def show_broadcasts(done, live, up):
+    """(읽기 전용 실행용) 지금 방송 목록을 기록에 남김. 누구나 볼 수 있는 기록이라 id와 링크는 넣지 않음"""
+    sids = []
+    hm = lambda t: parse_t(t).astimezone(KST).strftime('%m-%d %H:%M') if t else '-'
+    for name, bs in (('예정', up), ('방송 중', live), ('끝남', done[:8])):
+        for b in bs:
+            sn, cd = b['snippet'], b['contentDetails']
+            if sid_of(b) not in sids:
+                sids.append(sid_of(b))
+            log(f'  <{name}> {title_of(b)} | {b["status"]["privacyStatus"]}/{b["status"].get("lifeCycleStatus")} | 키{sids.index(sid_of(b)) if sid_of(b) else "없음"} | 만듦 {hm(sn.get("publishedAt"))}'
+                f' 예약 {hm(sn.get("scheduledStartTime"))} 시작 {hm(sn.get("actualStartTime"))} 끝 {hm(sn.get("actualEndTime"))} | 자동시작 {cd.get("enableAutoStart")} 자동종료 {cd.get("enableAutoStop")}')
+
+
 def run():
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
     live, up = broadcasts('active', 10), broadcasts('upcoming')
+    if DRY:
+        show_broadcasts(done, live, up)
     if os.environ.get('RESET_NEXT') == '1':
         return reset_next(done, up)
     move_regular(done, live)
