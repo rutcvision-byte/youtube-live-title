@@ -26,13 +26,13 @@ end run
 AS
 }
 CAL="헬로 경고"         # NAS가 만든 iCloud 캘린더 (nas/alert-watch.sh, 헬로 점검). 소식도 여기에 넣음
-news() {  # 제목, 내용 → 2분 뒤 한 번 울리는 일정. 캘린더가 없거나 권한이 없으면 실패
+news() {  # 제목, 내용 → 3분 뒤 한 번 울리는 일정 (2분은 아이폰에 제때 안 넘어간 적이 있음). 캘린더가 없거나 권한이 없으면 실패
   osascript - "$1" "$2" "$CAL" "$BASE/" <<'AS' >/dev/null
 on run {t, b, n, u}
   with timeout of 90 seconds
     tell application "Calendar"
       set c to first calendar whose name is n
-      set d to (current date) + 120
+      set d to (current date) + 180
       set e to make new event at end of events of c with properties {summary:t, description:b, start date:d, end date:d + 900, url:u}
       try
         tell e to make new display alarm at end of display alarms with properties {trigger interval:0}
@@ -40,6 +40,7 @@ on run {t, b, n, u}
         delete e
         error m
       end try
+      reload calendars   -- 아이폰으로 바로 넘기려고
     end tell
   end timeout
 end run
@@ -161,6 +162,7 @@ on run {i, n}
       repeat with k from 1 to count of sound alarms of e
         set trigger interval of sound alarm k of e to -43200
       end repeat
+      reload calendars
     end tell
   end timeout
 end run
