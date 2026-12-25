@@ -6,7 +6,7 @@
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (이미 있는 예정 방송을 바꿈. 성공 알림*)
    - 모든 정규 예배는 예정 방송이 없으면 새로 만들고, 안 되면 바로 다시 하고 3분(구역공과는 15분) 넘으면 알림. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
-   - 시작 전에 제목·공개 범위가 바뀌었거나 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림
+   - 시작 전에 제목·공개 범위가 바뀌었거나 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림. 송출이 시작되면 알림*
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
@@ -39,6 +39,7 @@ EVENING = ('수요예배', '금요기도회')
 CHECK_BEFORE = timedelta(minutes=40)  # 저녁 예배는 시작 이만큼 전부터 제목·공개 범위가 바뀌었는지 확인
 WATCH_BEFORE = timedelta(minutes=15)  # 이때부터 송출이 시작될 때까지 1분마다 확인
 START_GRACE = timedelta(minutes=4)  # 시작 시각에서 이만큼 지나도 송출이 없으면 알림
+START_NEWS = timedelta(minutes=30)  # 시작한 지 이만큼 지난 방송은 "방송 시작" 알림을 보내지 않음 (뒤늦은 알림 방지)
 GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
 URGENT_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결과 다음 방송 설정은 처음 실패한 때부터 이만큼 지나면 알림
 JOCHAN_RETRY = timedelta(minutes=30)  # 이때까지는 같은 실행 안에서 계속 다시 하고, 그 뒤에는 실행할 때마다 다시 함 (유튜브 하루 사용량 때문)
@@ -286,7 +287,7 @@ def muted(kind):
 
 
 def event(key, title, body='', kind=None):
-    """한 번 보내는 알림. kind(setup / move / replay)가 있으면 앱에서 끌 수 있음"""
+    """한 번 보내는 알림. kind(setup / start / move / replay)가 있으면 앱에서 끌 수 있음"""
     if key in STATE['events']:
         return
     if kind and muted(kind):
@@ -589,6 +590,8 @@ def check_service(done, live, up):
             bad.append('check-' + key)
         if on:
             STATE['started'][key] = on[0]['id']
+            if (parse_t(on[0]['snippet'].get('actualStartTime')) or NOW) < start + timedelta(hours=1):  # 같은 스트림 키로 뒤에 시작한 주일 2부는 아래 part2_started가 알림
+                started_event(on[0], key, svc, d)
         if NOW >= start:
             def started():
                 if key not in STATE['started']:
@@ -600,9 +603,39 @@ def check_service(done, live, up):
             show(title_for(svc, d) if svc != '구역공과' else f'{date_str(d)} 구역공과', 'error', why)
 
 
+def started_event(b, key, name, d):
+    """송출이 시작됐다는 알림. 예배마다 한 번, 시작한 지 30분 안에만"""
+    t = parse_t(b['snippet'].get('actualStartTime'))
+    if t and NOW - t < START_NEWS:
+        event('live-' + key, f'🔴 {short(name)} 방송 시작', f'{md(d)} {t.astimezone(KST):%H:%M}', 'start')
+
+
+def part2_started(live):
+    """주일 2부는 직접 시작해서 정해진 시각이 없음. 방송 중인 것이 보이면 알림"""
+    d = NOW.astimezone(KST).date()
+    for b in live:
+        if d.weekday() == 6 and mine(b) and PART2_RE.search(title_of(b)) and '다시보기' not in title_of(b):
+            started_event(b, f'{d}-2부', '주일 2부', d)
+
+
+def jochan_started(live, up):
+    """조찬당회는 전용 스트림 키로 직접 송출함. 시작이 늦어도 경고하지 않고, 시작되면 알림만 보냄"""
+    d = NOW.astimezone(KST).date()
+    key = f'{d}-조찬당회'
+    for b in live + up:
+        if b['id'] != STATE['jochan'].get(str(d)) and not is_jochan_on(b, d):
+            continue
+        if b in live:
+            STATE['started'][key] = b['id']
+            started_event(b, key, '조찬당회', d)
+        elif t := b['snippet'].get('scheduledStartTime'):
+            STATE['jochan_at'][key] = t  # start_waiting이 이 무렵 1분마다 확인하게 함
+
+
 def start_waiting():
     """곧 시작하거나 시작했어야 하는데 아직 송출이 확인되지 않은 예배가 있는지"""
-    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts())
+    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts()) \
+        or any(parse_t(t) - WATCH_BEFORE <= NOW < parse_t(t) + timedelta(minutes=30) and k not in STATE['started'] for k, t in STATE['jochan_at'].items())
 
 
 def show(title, kind, why):
@@ -948,7 +981,7 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'events', 'problems'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at', 'service_since', 'events', 'problems'):
         STATE.setdefault(k, {})
 
 
@@ -956,7 +989,7 @@ def save_state():
     """alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 맥은 처음 보는 id만 알리고, 사라진 w- 알림(풀린 문제)은 지움"""
     for k in ('events', 'problems'):
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
-    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -1006,6 +1039,8 @@ def run():
     move_regular(done, live)
     prepare_next(done, live, up)
     check_service(done, live, up)
+    part2_started(live)
+    jochan_started(live, up)
     check_nas()
     now = NOW.astimezone(KST)
     if now.weekday() == 6 and at(now.date(), 6, 30) <= NOW < at(now.date(), 17):
