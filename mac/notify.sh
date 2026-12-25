@@ -3,9 +3,9 @@
 # 이 폴더에 push.py가 없으면 미리 알림만 씀. launchd가 10분마다 실행.
 # 무엇을 언제 알릴지는 자동화(scripts/automate.py)가 정해서 alerts.txt에 적음. 여기서는
 # 1) 처음 보는 알림을 한 번 보내고, 문제가 풀리면 그 경고를 미리 알림 목록에서 지움 (이미 간 푸시는 못 지움)
-# 2) 할 일 시각에서 20분(수·금 17:00은 5분)이 지나도 자동화가 돌지 않았거나, 2시간 넘게 실행되지 않으면 경고
+# 2) 할 일 시각에서 20분(다음 방송 설정 시각은 5분)이 지나도 자동화가 돌지 않았거나, 2시간 넘게 실행되지 않으면 경고
 # 3) 조찬당회 전날(또는 당일)에 링크를 '메모' 앱에 한 번 저장
-# 4) 토요일 22시대와 수·금 17~19시대에는 1)을 30초마다 되풀이
+# 4) 토요일 22시대, 수·금 17~19시대, 매일 23시대, 주일 6시대에는 1)을 30초마다 되풀이
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
@@ -112,12 +112,14 @@ if [ -n "$LAST" ]; then
   elif [ -f "$DIR/stalled" ]; then unremind "$STALL"; rm -f "$DIR/stalled"; fi
 fi
 
-# 할 일 시각(monitor.json)에서 20분(수·금 17시대는 5분)이 지나도 그 뒤에 끝난 실행이 없으면 경고. 실행이 돌면 지움. 돌았는데도 안 된 일은 alerts.txt가 알림
+# 할 일 시각(monitor.json)에서 20분(다음 방송을 설정하는 시간대는 5분)이 지나도 그 뒤에 끝났거나 돌고 있는 실행이 없으면 경고. 실행이 돌면 지움. 돌았는데도 안 된 일은 alerts.txt가 알림
 LATE="⚠️ 자동화 늦어짐"
 check_late() {
-  local OKRUN DAY CUT AT DUE M=20
-  case "$(TZ=Asia/Seoul date +%u%H)" in 317|517) M=5;; esac
+  local OKRUN NOWRUN DAY CUT AT DUE M=20
+  case "$(TZ=Asia/Seoul date +%u%H)" in 317|517|706|?23) M=5;; esac
   OKRUN=$(last_run "&status=success")
+  NOWRUN=$(last_run "&status=in_progress")   # 준비될 때까지 40분씩 도는 실행은 늦은 것이 아님
+  [ -n "$NOWRUN" ] && [ "$NOWRUN" -gt "${OKRUN:-0}" ] && OKRUN=$NOWRUN
   if [ -n "$OKRUN" ]; then
     DAY=$(TZ=Asia/Seoul date -v-${M}M +%Y-%m-%d); CUT=$(TZ=Asia/Seoul date -v-${M}M +%H:%M)   # 몇 분 전 기준이라 23:50 같은 시각도 자정을 넘겨 확인됨
     AT=$(curl -fsSL "$BASE/monitor.json?t=$(date +%s)" 2>/dev/null | awk -F'"' -v d="$DAY" -v c="$CUT" '
@@ -150,8 +152,8 @@ fi
 
 warn_stop
 
-# 4) 조찬당회 예약 시간(토 22시대)과 수·금 저녁 예배 준비 시간(17~19시대)에는 끝나지 않고 9분 동안 30초마다 알림만 다시 확인 (실패를 빨리 알리려고)
-case "$(TZ=Asia/Seoul date +%u%H)" in 622|317|318|319|517|518|519)
+# 4) 조찬당회 예약(토 22시대), 수·금 저녁 예배(17~19시대), 다음 날 새벽기도(23시대), 구역공과(주일 6시대) 준비 시간에는 끝나지 않고 9분 동안 30초마다 알림만 다시 확인 (실패를 빨리 알리려고)
+case "$(TZ=Asia/Seoul date +%u%H)" in 622|317|318|319|517|518|519|706|?23)
   for N in $(seq 18); do sleep 30; check_alerts; [ "$N" = 9 ] && check_late; done;;
 esac
 exit 0

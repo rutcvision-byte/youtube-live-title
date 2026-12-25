@@ -34,7 +34,7 @@ PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 �
 PART2_RE = re.compile(r'주일\s*2부')  # 2부는 사용자가 제목을 바꾸고 직접 시작
 MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예배': (21, 0), '금요기도회': (22, 30)}
 SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (6, 30)}  # 그날 예배 제목·썸네일
-START_AT = {'새벽기도': (5, 10), '주일 새벽기도': (5, 10), '구역공과': (8, 0), '수요예배': (19, 3), '금요기도회': (19, 40)}  # 장비가 송출을 시작하는 시각. 예정 방송이 없으면 이 시각으로 새로 만듦
+START_AT = {'새벽기도': (5, 10), '주일 새벽기도': (5, 10), '구역공과': (9, 1), '수요예배': (19, 3), '금요기도회': (19, 40)}  # 장비가 송출을 시작하는 시각. 예정 방송이 없으면 이 시각으로 새로 만듦
 EVENING = ('수요예배', '금요기도회')
 CHECK_BEFORE = timedelta(minutes=40)  # 저녁 예배는 시작 이만큼 전부터 제목·공개 범위가 바뀌었는지 확인
 WATCH_BEFORE = timedelta(minutes=15)  # 이때부터 송출이 시작될 때까지 1분마다 확인
@@ -452,7 +452,7 @@ def set_next(slot, done, live, up):
     key, title, sid = f'{d}-{svc}', title_for(svc, d), regular_sid(done)
     now_live = [b for b in live if sid_of(b) == sid]
     if now_live:
-        if key in STATE['slots'] or title_of(now_live[0]) == title:
+        if key in STATE['slots'] or title_of(now_live[0]) == title or now_live[0]['id'] == STATE['kept'].get(key):
             return title_of(now_live[0])
         raise Pending('방송 중이라 기다림: ' + title_of(now_live[0])[:60])
     limit = at(d, 5, 10) + GRACE if overwrite else at(d, 23)
@@ -500,6 +500,7 @@ def set_next(slot, done, live, up):
     stale = (dated and (str(d.year), str(d.month), str(d.day)) not in dated) or plain_title(b) in map(plain_title, done)
     if not overwrite and old != title and not regular_of(old) and not stale:
         log('  직접 만든 제목이라 그대로 둠:', old)
+        STATE['kept'][key] = b['id']
         return old
     if old != title:
         rename(b['id'], title)
@@ -947,7 +948,7 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'made', 'jochan', 'jochan_since', 'service_since', 'started', 'events', 'problems'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'events', 'problems'):
         STATE.setdefault(k, {})
 
 
@@ -955,7 +956,7 @@ def save_state():
     """alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 맥은 처음 보는 id만 알리고, 사라진 w- 알림(풀린 문제)은 지움"""
     for k in ('events', 'problems'):
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
-    for k in ('slots', 'thumbs', 'made', 'started', 'jochan', 'jochan_since'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')

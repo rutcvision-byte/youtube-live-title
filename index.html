@@ -228,10 +228,10 @@
   <button id="resetBtn" class="small">처음 상태로 되돌리기</button>
 </div>
 
-<details class="card" id="nextCard" hidden><summary>고급: 다음 방송 새로 만들기 (보통은 필요 없어요)</summary>
+<details class="card" id="nextCard" hidden><summary>다음 방송 새로 만들기 (예정 방송이 없을 때만)</summary>
   <p class="muted" style="color:#ffb340">스튜디오 "스트리밍" 탭의 다음 방송이 위 목록에 "시작 전"으로 보이면 이 기능은 쓰지 마세요. 같은 스트림 키에 방송이 둘 걸리면 엉뚱한 쪽으로 송출될 수 있어요.</p>
   <label>다음 방송 미리 만들기 (장비로 바로 방송하는 경우)</label>
-  <p class="muted">지난 방송에 쓴 스트림 키에 다음 방송을 미리 연결해 둡니다. 장비가 송출을 시작하면 이 제목으로 자동 시작되고, 송출을 멈추면 자동 종료돼요. 설명·카테고리·공개 설정은 지난 방송에서 그대로 가져옵니다.</p>
+  <p class="muted">지난 방송에 쓴 스트림 키에 다음 방송을 미리 연결해 둡니다. 장비가 송출을 시작하면 이 제목으로 자동 시작되고, 송출을 멈추면 자동 종료돼요. 설명과 카테고리는 지난 방송에서 그대로 가져옵니다.</p>
   <label for="nextTitle">제목</label>
   <textarea id="nextTitle" maxlength="100"></textarea>
   <label for="nextTime" style="margin-top:10px">예정 시간 (대략이면 됩니다)</label>
@@ -267,7 +267,7 @@
 </details>
 
 <script>
-const VERSION = '2026-12-25-1';
+const VERSION = '2026-12-26-1';
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
@@ -290,7 +290,7 @@ function renderAuto() {
   const el = $('autoLine'); el.hidden = false; el.className = kind === 'ok' ? 'ok' : kind === 'error' ? 'err' : kind === 'waiting' ? 'wait' : '';
   el.innerHTML = '';
   const b = document.createElement('span'); b.className = 'ab';
-  b.textContent = kind === 'ok' ? '자동 설정됨 ✓' : kind === 'error' ? '자동 설정 오류' : kind === 'waiting' ? '자동 설정 대기' : '자동 설정';
+  b.textContent = kind === 'ok' ? '자동 설정됨 ✓' : kind === 'error' ? '⚠️ 확인 필요' : kind === 'waiting' ? '자동 설정 대기' : '자동 설정';
   const nt = document.createElement('span'); nt.className = 'nt'; nt.textContent = next || '-';
   el.append(b, nt);
   const pv = bcPriv[next] || nextPriv;
@@ -603,8 +603,8 @@ async function loadLive(keepId) {
   $('listLabel').textContent = live.length ? '방송 중 / 예정' : '예정';
   list.classList.toggle('one', items.length === 1);
   if (!items.length) {
-    status('진행 중이거나 예정된 방송이 없습니다. 안 보이면 아래에서 영상 주소로 불러오세요.', 'err');
-    $('editCard').hidden = true; return;
+    status('진행 중이거나 예정된 방송이 없습니다. 급하면 아래 "다음 방송 새로 만들기"를 쓰세요.', 'err');
+    $('editCard').hidden = true; $('nextCard').open = true; return;
   }
   items.forEach(({ b, live, main }, i) => {
     const el = document.createElement('div'); el.className = 'bc';
@@ -758,12 +758,35 @@ $('thumbFile').onchange = () => { $('saveDefault').checked = false; renderDefThu
 // 다음 방송 미리 만들기
 let lastInfo = null;
 function pad(n) { return String(n).padStart(2, '0'); }
+// 새로 만들 방송의 기본값: 가장 가까운 정규 예배(시작 1시간 뒤까지는 그 예배)의 제목과 시각. 직접 고친 칸은 그대로 둠
+const START = { 새벽기도: [5, 10], '주일 새벽기도': [5, 10], 구역공과: [9, 0], '주일 1부': [9, 0], '주일 2부': [13, 50], 수요예배: [19, 3], 금요기도회: [19, 40] };
+let nextTitleAuto = '', nextTimeAuto = '';
+function nextService(now) {
+  for (let i = 0; i < 4; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    for (const svc of [[ '주일 새벽기도', '구역공과', '주일 2부' ], ['새벽기도'], ['새벽기도'], ['새벽기도', '수요예배'], ['새벽기도'], ['새벽기도', '금요기도회'], []][d.getDay()]) {
+      const t = new Date(d); t.setHours(...START[svc]);
+      if (+t + 3600000 > +now) return { svc, t };
+    }
+  }
+}
+function titleOf(svc, d, loc) {
+  const date = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+  return MAIN_SVC.includes(svc) ? `[4K LIVE] ${date} 임마누엘교회(${loc}) - ${svc}` : svc === '새벽기도' ? `${date} (${WD[d.getDay()]}) ${svc}` : `${date} ${svc}`;
+}
+function nextSet(title, t) {
+  const time = `${ymd(t)}T${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  if (!$('nextTitle').value || $('nextTitle').value === nextTitleAuto) $('nextTitle').value = nextTitleAuto = title;
+  if (!$('nextTime').value || $('nextTime').value === nextTimeAuto) $('nextTime').value = nextTimeAuto = time;
+}
+async function nextFill() {
+  await null;  // 화면을 처음 열 때는 아래쪽 상수(WD 등)가 아직 없어서 다음 차례에 실행
+  const { svc, t } = nextService(new Date());
+  nextSet(titleOf(svc, t, MAIN_SVC.includes(svc) ? await calLoc(ymd(t)) || bLoc : ''), t);
+}
 async function prepareNext() {
   $('nextCard').hidden = false;
-  if (!$('nextTime').value) {
-    const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(5, 0, 0, 0);
-    $('nextTime').value = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}T05:00`;
-  }
+  await nextFill();
   const d = await api('/liveBroadcasts?part=snippet,contentDetails,status&broadcastStatus=completed&broadcastType=all&maxResults=20');
   const done = (d.items || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId)
     .sort((a, b) => (b.snippet.actualEndTime || '').localeCompare(a.snippet.actualEndTime || ''));
@@ -774,12 +797,11 @@ async function prepareNext() {
   const v = (await api('/videos?part=snippet,status&id=' + last.id)).items[0];
   const st = (await api('/liveStreams?part=snippet,cdn&id=' + last.contentDetails.boundStreamId)).items[0];
   lastInfo = { last, v, st };
-  if (!$('nextTitle').value) $('nextTitle').value = v ? v.snippet.title : last.snippet.title;
-  $('nextPrivacy').value = (v && v.status.privacyStatus) || last.status.privacyStatus || 'public';
   const key = st && st.cdn && st.cdn.ingestionInfo ? st.cdn.ingestionInfo.streamName : '';
   $('nextInfo').textContent = '연결할 스트림 키: ' + (st ? st.snippet.title : '?') + (key ? ' (…' + key.slice(-4) + ')' : '') + '\n지난 방송: ' + last.snippet.title;
   $('nextBtn').disabled = false;
 }
+let nextArm = 0;
 $('nextBtn').onclick = async () => {
   if (!lastInfo) return;
   const title = $('nextTitle').value.trim().replace(/[<>]/g, '');
@@ -789,6 +811,13 @@ $('nextBtn').onclick = async () => {
   const { last, v, st } = lastInfo;
   $('nextBtn').disabled = true; status('다음 방송을 만드는 중...');
   try {
+    // 같은 스트림 키에 예정 방송이 이미 있으면 엉뚱한 쪽으로 송출될 수 있어 한 번 더 물음
+    const dup = ((await api('/liveBroadcasts?part=snippet,contentDetails&broadcastStatus=upcoming&broadcastType=all&maxResults=50')).items || []).find(b => b.contentDetails && b.contentDetails.boundStreamId === st.id);
+    if (dup && Date.now() > nextArm) {
+      nextArm = Date.now() + 15000;
+      return status('이미 예정 방송이 있어요: ' + dup.snippet.title + '\n위 목록에서 그 방송의 제목을 바꿔 쓰세요. 그래도 새로 만들려면 15초 안에 버튼을 한 번 더 누르세요.', 'err');
+    }
+    nextArm = 0;
     const desc = v ? v.snippet.description : (last.snippet.description || '');
     const b = await api('/liveBroadcasts?part=snippet,status,contentDetails', { method: 'POST', body: JSON.stringify({
       snippet: { title, description: desc, scheduledStartTime: when.toISOString() },
@@ -905,13 +934,12 @@ function renderSvc() {
 function buildTitle() {
   if (!bSvc || !$('bDate').value) return;
   const d = parseYmd($('bDate').value);
-  const date = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
-  let t;
-  if (MAIN_SVC.includes(bSvc)) t = `[4K LIVE] ${date} 임마누엘교회(${bLoc}) - ${bSvc}`;
-  else if (bSvc === '수요예배' || bSvc === '금요기도회' || bSvc === '주일 새벽기도' || bSvc === '토요 전도학교') t = `${date} ${bSvc}`;
-  else t = `${date} (${WD[d.getDay()]}) ${bSvc}`;
+  const t = titleOf(bSvc, d, bLoc);
   $('title').value = t; lastBuilt = t; $('title').oninput(); renderDefThumb(); plDefault();
-  if (!$('nextCard').hidden) $('nextTitle').value = t;
+  if (!$('nextCard').hidden) {
+    if (START[bSvc]) { const at = new Date(d); at.setHours(...START[bSvc]); $('nextTitle').value = nextTitleAuto; nextSet(t, at); }
+    else $('nextTitle').value = t;
+  }
 }
 $('bDate').onchange = () => { autoQuiet = false; bSvc = ''; renderDays(); renderSvc(); autoLoc(); };
 // 방송 링크만 복사. 사파리에서 클립보드가 막히면 예전 방식 → 그래도 안 되면 링크 칸을 보여주고 길게 눌러 복사
