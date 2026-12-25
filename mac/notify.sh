@@ -3,9 +3,9 @@
 # 이 폴더에 push.py가 없으면 미리 알림만 씀. launchd가 10분마다 실행.
 # 무엇을 언제 알릴지는 자동화(scripts/automate.py)가 정해서 alerts.txt에 적음. 여기서는
 # 1) 처음 보는 알림을 한 번 보내고, 문제가 풀리면 그 경고를 미리 알림 목록에서 지움 (이미 간 푸시는 못 지움)
-# 2) 할 일 시각에서 20분이 지나도 자동화가 돌지 않았거나, 2시간 넘게 실행되지 않으면 경고
+# 2) 할 일 시각에서 20분(수·금 17:00은 5분)이 지나도 자동화가 돌지 않았거나, 2시간 넘게 실행되지 않으면 경고
 # 3) 조찬당회 전날(또는 당일)에 링크를 '메모' 앱에 한 번 저장
-# 4) 토요일 22시대에는 1)을 30초마다 되풀이
+# 4) 토요일 22시대와 수·금 17~19시대에는 1)을 30초마다 되풀이
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
@@ -112,21 +112,26 @@ if [ -n "$LAST" ]; then
   elif [ -f "$DIR/stalled" ]; then unremind "$STALL"; rm -f "$DIR/stalled"; fi
 fi
 
-# 할 일 시각(monitor.json)에서 20분이 지나도 그 뒤에 끝난 실행이 없으면 경고. 실행이 돌면 지움. 돌았는데도 안 된 일은 alerts.txt가 알림
+# 할 일 시각(monitor.json)에서 20분(수·금 17시대는 5분)이 지나도 그 뒤에 끝난 실행이 없으면 경고. 실행이 돌면 지움. 돌았는데도 안 된 일은 alerts.txt가 알림
 LATE="⚠️ 자동화 늦어짐"
-OKRUN=$(last_run "&status=success")
-if [ -n "$OKRUN" ]; then
-  DAY=$(TZ=Asia/Seoul date -v-20M +%Y-%m-%d); CUT=$(TZ=Asia/Seoul date -v-20M +%H:%M)   # 20분 전 기준이라 23:50 같은 시각도 자정을 넘겨 확인됨
-  AT=$(curl -fsSL "$BASE/monitor.json?t=$(date +%s)" 2>/dev/null | awk -F'"' -v d="$DAY" -v c="$CUT" '
-    /^  "[0-9]/ { on = ($2 == d) }
-    on && $2 == "at" && $4 <= c && $4 > m { m = $4 }
-    END { print m }')
-  DUE=0; [ -n "$AT" ] && DUE=$(TZ=Asia/Seoul date -j -f "%Y-%m-%d %H:%M:%S" "$DAY $AT:00" +%s)
-  if [ -f "$DIR/late" ] && [ "$OKRUN" -ge "$(cat "$DIR/late")" ]; then unremind "$LATE"; rm -f "$DIR/late"; echo "late cleared"; fi
-  if [ "$OKRUN" -lt "$DUE" ] && [ ! -f "$DIR/late" ]; then
-    notify "$LATE" "$AT 할 일이 아직 안 돌았음" && echo "$DUE" > "$DIR/late" && echo "late $AT"
+check_late() {
+  local OKRUN DAY CUT AT DUE M=20
+  case "$(TZ=Asia/Seoul date +%u%H)" in 317|517) M=5;; esac
+  OKRUN=$(last_run "&status=success")
+  if [ -n "$OKRUN" ]; then
+    DAY=$(TZ=Asia/Seoul date -v-${M}M +%Y-%m-%d); CUT=$(TZ=Asia/Seoul date -v-${M}M +%H:%M)   # 몇 분 전 기준이라 23:50 같은 시각도 자정을 넘겨 확인됨
+    AT=$(curl -fsSL "$BASE/monitor.json?t=$(date +%s)" 2>/dev/null | awk -F'"' -v d="$DAY" -v c="$CUT" '
+      /^  "[0-9]/ { on = ($2 == d) }
+      on && $2 == "at" && $4 <= c && $4 > m { m = $4 }
+      END { print m }')
+    DUE=0; [ -n "$AT" ] && DUE=$(TZ=Asia/Seoul date -j -f "%Y-%m-%d %H:%M:%S" "$DAY $AT:00" +%s)
+    if [ -f "$DIR/late" ] && [ "$OKRUN" -ge "$(cat "$DIR/late")" ]; then unremind "$LATE"; rm -f "$DIR/late"; echo "late cleared"; fi
+    if [ "$OKRUN" -lt "$DUE" ] && [ ! -f "$DIR/late" ]; then
+      notify "$LATE" "$AT 할 일이 아직 안 돌았음" && echo "$DUE" > "$DIR/late" && echo "late $AT"
+    fi
   fi
-fi
+}
+check_late
 
 # 3) 조찬당회 링크를 '메모' 앱에 저장: 제목 "2026. 12. 20. 부산 조찬당회 링크" + 링크 한 줄, 둘 다 큰 제목 글씨 (같은 제목 있으면 건너뜀)
 JC=$(curl -fsSL "$BASE/jochan.txt?t=$(date +%s)" 2>/dev/null)
@@ -145,8 +150,8 @@ fi
 
 warn_stop
 
-# 4) 조찬당회 예약 시간(토 22시대)에는 끝나지 않고 9분 동안 30초마다 알림만 다시 확인 (스트림 키 연결 실패를 빨리 알리려고)
-if [ "$(TZ=Asia/Seoul date +%u%H)" = 622 ]; then
-  for _ in $(seq 18); do sleep 30; check_alerts; done
-fi
+# 4) 조찬당회 예약 시간(토 22시대)과 수·금 저녁 예배 준비 시간(17~19시대)에는 끝나지 않고 9분 동안 30초마다 알림만 다시 확인 (실패를 빨리 알리려고)
+case "$(TZ=Asia/Seoul date +%u%H)" in 622|317|318|319|517|518|519)
+  for N in $(seq 18); do sleep 30; check_alerts; [ "$N" = 9 ] && check_late; done;;
+esac
 exit 0

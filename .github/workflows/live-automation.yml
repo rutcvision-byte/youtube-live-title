@@ -18,7 +18,7 @@ concurrency: live-automation
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45   # 보통 1분 안에 끝남. 조찬당회 스트림 키가 연결되지 않으면 30분까지 계속 다시 함
+    timeout-minutes: 45   # 보통 1분 안에 끝남. 조찬당회나 수요·금요 저녁 예배가 준비되지 않으면 40분까지 계속 다시 함
     steps:
       - uses: actions/checkout@v4
       - name: Run and save status files
@@ -43,6 +43,6 @@ jobs:
             rm -f "$RETRY_FILE"
             code=0; python3 scripts/automate.py || code=$?
             save || echo "상태 파일 저장 실패"
-            [ -f "$RETRY_FILE" ] || exit $code
+            [ -f "$RETRY_FILE" ] && [ $SECONDS -lt 2400 ] || exit $code   # 40분이 넘으면 끝내고, 기다리던 다음 실행이 이어서 함
             sleep "$(cat "$RETRY_FILE")"
           done
