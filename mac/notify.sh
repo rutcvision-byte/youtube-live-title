@@ -26,25 +26,49 @@ end run
 AS
 }
 CAL="헬로 경고"         # NAS가 만든 iCloud 캘린더 (nas/alert-watch.sh, 헬로 점검). 소식도 여기에 넣음
-news() {  # 제목, 내용 → 3분 뒤 한 번 울리는 일정 (2분은 아이폰에 제때 안 넘어간 적이 있음). 캘린더가 없거나 권한이 없으면 실패
-  osascript - "$1" "$2" "$CAL" "$BASE/" <<'AS' >/dev/null
-on run {t, b, n, u}
+news_make() {  # 제목, 내용 → 일정을 만들고 번호를 출력
+  osascript - "$1" "$2" "$CAL" <<'AS'
+on run {t, b, n}
   with timeout of 90 seconds
     tell application "Calendar"
       set c to first calendar whose name is n
       set d to (current date) + 180
-      set e to make new event at end of events of c with properties {summary:t, description:b, start date:d, end date:d + 900, url:u}
+      set e to make new event at end of events of c with properties {summary:t, description:b, start date:d, end date:d + 900}
       try
         tell e to make new display alarm at end of display alarms with properties {trigger interval:0}
       on error m
         delete e
         error m
       end try
+      set i to uid of e
       reload calendars   -- 아이폰으로 바로 넘기려고
     end tell
   end timeout
+  return i
 end run
 AS
+}
+news() {  # 제목, 내용 → 3분 뒤 한 번 울리는 일정 (2분은 아이폰에 제때 안 넘어간 적이 있음). 캘린더가 없거나 권한이 없으면 실패
+  # 주소(url)는 넣지 않음: 아이폰에 주소와 열기 버튼이 보임. 지울 때 쓸 일정 번호는 news.tsv에 "만든 시각<탭>번호"로 기록
+  local id
+  id=$(news_make "$1" "$2") || return 1
+  printf '%s\t%s\n' "$(date +%s)" "$id" >> "$DIR/news.tsv"
+}
+drop_news() {  # 하루 지난 소식 일정을 지움 (news.tsv에 적힌, 여기서 만든 것만)
+  local at id cut; cut=$(( $(date +%s) - 86400 ))
+  [ -s "$DIR/news.tsv" ] || return 0
+  while IFS=$'\t' read -r at id; do
+    if [ "$at" -lt "$cut" ] && osascript - "$id" "$CAL" <<'AS' >/dev/null 2>&1
+on run {i, n}
+  with timeout of 30 seconds
+    tell application "Calendar" to delete (every event of (first calendar whose name is n) whose uid is i)
+  end timeout
+end run
+AS
+    then continue; fi
+    printf '%s\t%s\n' "$at" "$id"
+  done < "$DIR/news.tsv" > "$DIR/news.new"
+  mv "$DIR/news.new" "$DIR/news.tsv"
 }
 PY="$HOME/Library/Application Support/Daily25Share/app/.venv/bin/python"
 STOP="$HOME/Library/Application Support/SwingTestPush/stopped"   # 푸시가 3대 이상에 가면 push.py가 만듦. 있으면 푸시를 쓰지 않음
@@ -102,6 +126,7 @@ if [ -f "$DIR/.test" ]; then
   else remind "⚠️ 캘린더 연결 안 됨" "시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 캘린더를 켜 주세요. 그때까지 소식도 미리 알림으로 와요."; fi
 fi
 cleanup
+drop_news
 
 # 1) alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 보낸 것은 sent.tsv에 "id<탭>제목"으로 기록
 SENT="$DIR/sent.tsv"; touch "$SENT"
@@ -126,9 +151,9 @@ check_alerts
 
 # NAS가 캘린더에 넣은 ⚠️ 경고. 캘린더 앱에서는 NAS가 붙인 이름(live-, helo-)이 안 보이고 맥이 붙인 번호만 보여서 제목으로 구분함.
 # sent.tsv에 h-번호(미리 알림으로 옮김), s-번호(그대로 둠)로 기록
-cal_list() {  # 하루 안의 ⚠️ 일정: 번호<탭>시작한 지 몇 초<탭>제목<탭>내용. 하루 지난 소식 일정은 지움
-  osascript - "$CAL" "$BASE/" <<'AS' 2>/dev/null
-on run {n, u}
+cal_list() {  # 하루 안의 ⚠️ 일정: 번호<탭>시작한 지 몇 초<탭>제목<탭>내용
+  osascript - "$CAL" <<'AS' 2>/dev/null
+on run {n}
   set out to ""
   with timeout of 30 seconds
     tell application "Calendar"
@@ -141,9 +166,6 @@ on run {n, u}
           set out to out & (uid of e) & tab & (((current date) - (start date of e)) as integer) & tab & (summary of e) & tab & b & linefeed
         end if
       end repeat
-      try
-        delete (every event of c whose url is u and start date < cut)
-      end try
     end tell
   end timeout
   return out
