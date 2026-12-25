@@ -342,7 +342,7 @@ def move_regular(done, live):
     def move(b, svc):
         pl[:] = pl or [find_playlist(REGULAR_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], title_of(b)):
-            event('moved-' + b['id'], f'{short(svc)} 이동 완료', f'{md(day_of(b))} 재생목록', 'move')
+            event('moved-' + b['id'], f'📁 {short(svc)} 정리 끝', f'{md(day_of(b))} 재생목록에 넣음', 'move')
     for b in done:
         svc, end = regular_of(title_of(b)), ended(b)
         if not svc or not mine(b) or not end or NOW - end > timedelta(days=3):
@@ -427,7 +427,7 @@ def set_next(slot, done, live, up):
         set_privacy(b['id'], title, 'public')
     service_thumb(b['id'], svc, d, done)
     STATE['slots'][key] = b['id']
-    event('set-' + b['id'], f'{short(svc)} 설정 완료', f'{md(d)} 제목·썸네일', 'setup')
+    event('set-' + b['id'], f'✅ {short(svc)} 준비 끝', f'{md(d)} 제목·썸네일 바꿈', 'setup')
     return title
 
 
@@ -476,7 +476,7 @@ def sunday_replay(done, live):
         rename(b['id'], f'{date_str(d)} {name}')
         pl[:] = pl or [find_playlist(SUNDAY_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], name):
-            event('moved-' + b['id'], f'주일 {part}부 이동 완료', f'{md(d)} 다시보기', 'replay')
+            event('moved-' + b['id'], f'📁 주일 {part}부 정리 끝', f'{md(d)} 다시보기로 바꿈', 'replay')
         if NOW - ended(b) < timedelta(days=2):  # 지난주 영상의 썸네일은 그대로 둠
             p = weekly_image('구역-1부 다시보기' if part == 1 else '2부 다시보기', d)
             if not p:
@@ -616,7 +616,7 @@ def book_jochan(sun, done, live, up):
     STATE['jochan'][key] = vid
     link = f'https://youtube.com/live/{vid}'
     write_file('jochan.txt', f'{title}\n{link}\n')
-    event('jochan-' + key, '조찬당회 링크 예약', f'{md(sun)} 카톡 07:10\n{link}')
+    event('jochan-' + key, '🔗 조찬당회 링크', f'{md(sun)} 카톡 07:10 예약하기\n{link}')
 
 
 def jochan_thumb(sun):
@@ -655,7 +655,7 @@ def jochan(done, live, up):
         if b['status']['privacyStatus'] != 'private':
             set_privacy(b['id'], title_of(b), 'private')
         if add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b)):
-            event('moved-' + b['id'], '조찬당회 이동 완료', f'{md(day_of(b))} 재생목록', 'replay')
+            event('moved-' + b['id'], '📁 조찬당회 정리 끝', f'{md(day_of(b))} 비공개·재생목록', 'replay')
 
     def wait():
         raise Pending('방송이 아직 끝나지 않음')
