@@ -618,9 +618,24 @@ def part2_started(live):
             started_event(b, f'{d}-2부', '주일 2부', d)
 
 
+def jochan_started(live, up):
+    """조찬당회는 전용 스트림 키로 직접 송출함. 시작이 늦어도 경고하지 않고, 시작되면 알림만 보냄"""
+    d = NOW.astimezone(KST).date()
+    key = f'{d}-조찬당회'
+    for b in live + up:
+        if b['id'] != STATE['jochan'].get(str(d)) and not is_jochan_on(b, d):
+            continue
+        if b in live:
+            STATE['started'][key] = b['id']
+            started_event(b, key, '조찬당회', d)
+        elif t := b['snippet'].get('scheduledStartTime'):
+            STATE['jochan_at'][key] = t  # start_waiting이 이 무렵 1분마다 확인하게 함
+
+
 def start_waiting():
     """곧 시작하거나 시작했어야 하는데 아직 송출이 확인되지 않은 예배가 있는지"""
-    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts())
+    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts()) \
+        or any(parse_t(t) - WATCH_BEFORE <= NOW < parse_t(t) + timedelta(minutes=30) and k not in STATE['started'] for k, t in STATE['jochan_at'].items())
 
 
 def show(title, kind, why):
@@ -966,7 +981,7 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'events', 'problems'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at', 'service_since', 'events', 'problems'):
         STATE.setdefault(k, {})
 
 
@@ -974,7 +989,7 @@ def save_state():
     """alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 맥은 처음 보는 id만 알리고, 사라진 w- 알림(풀린 문제)은 지움"""
     for k in ('events', 'problems'):
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
-    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -1025,6 +1040,7 @@ def run():
     prepare_next(done, live, up)
     check_service(done, live, up)
     part2_started(live)
+    jochan_started(live, up)
     check_nas()
     now = NOW.astimezone(KST)
     if now.weekday() == 6 and at(now.date(), 6, 30) <= NOW < at(now.date(), 17):
