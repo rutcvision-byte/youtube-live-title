@@ -5,7 +5,8 @@
 알림은 맥 미리 알림으로 보냄. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (이미 있는 예정 방송을 바꿈. 성공 알림*)
-   - 수요예배·금요기도회는 예정 방송이 없으면 새로 만들고, 안 되면 20초~1분마다 다시 하고 3분 넘으면 알림. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
+   - 모든 정규 예배는 예정 방송이 없으면 새로 만들고, 안 되면 바로 다시 하고 3분(구역공과는 15분) 넘으면 알림. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
+   - 시작 전에 제목·공개 범위가 바뀌었거나 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
@@ -33,9 +34,13 @@ PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 �
 PART2_RE = re.compile(r'주일\s*2부')  # 2부는 사용자가 제목을 바꾸고 직접 시작
 MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예배': (21, 0), '금요기도회': (22, 30)}
 SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (6, 30)}  # 그날 예배 제목·썸네일
-START_AT = {'수요예배': (19, 0), '금요기도회': (19, 40)}  # 예정 방송이 없으면 새로 만드는 예배와 예약 시각 (실제 시작은 장비 송출에 맞춰 자동)
+START_AT = {'새벽기도': (5, 10), '주일 새벽기도': (5, 10), '구역공과': (9, 1), '수요예배': (19, 3), '금요기도회': (19, 40)}  # 장비가 송출을 시작하는 시각. 예정 방송이 없으면 이 시각으로 새로 만듦
+EVENING = ('수요예배', '금요기도회')
+CHECK_BEFORE = timedelta(minutes=40)  # 저녁 예배는 시작 이만큼 전부터 제목·공개 범위가 바뀌었는지 확인
+WATCH_BEFORE = timedelta(minutes=15)  # 이때부터 송출이 시작될 때까지 1분마다 확인
+START_GRACE = timedelta(minutes=4)  # 시작 시각에서 이만큼 지나도 송출이 없으면 알림
 GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
-URGENT_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결과 수요예배·금요기도회 설정은 처음 실패한 때부터 이만큼 지나면 알림
+URGENT_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결과 다음 방송 설정은 처음 실패한 때부터 이만큼 지나면 알림
 JOCHAN_RETRY = timedelta(minutes=30)  # 이때까지는 같은 실행 안에서 계속 다시 하고, 그 뒤에는 실행할 때마다 다시 함 (유튜브 하루 사용량 때문)
 IMG_DIR = '예배자동화'
 NOW = datetime.now(timezone.utc)
@@ -171,7 +176,7 @@ def ended(b):
 
 def day_of(b):
     """방송을 시작한 날(KST)"""
-    t = parse_t(b['snippet'].get('actualStartTime')) or ended(b)
+    t = parse_t(b['snippet'].get('actualStartTime')) or ended(b) or NOW  # 막 시작하는 방송은 시작 시각이 아직 없을 수 있음
     return t.astimezone(KST).date()
 
 
@@ -299,6 +304,8 @@ def md(d):  # 12. 24. (목)
 
 
 SHORT_WHY = (('방송이 아직 끝나지', '방송이 아직 안 끝남'), ('방송 중이라', '방송 중이라 기다림'), ('지난 정규 방송', '지난 방송을 못 찾음'),
+             ('송출이 시작되지', '송출이 아직 없음'), ('제목이 바뀌었', '제목이 예배와 다름'), ('공개 방송이 아님', '공개 방송이 아님'), ('예정 방송이 둘', '예정 방송이 2개'),
+             ('1부인지 2부인지', '제목에 1부·2부 없음'), ('NAS 신호', 'NAS 확인 필요'),
              ('이미지가 없음', '썸네일 이미지 없음'), ('서울·부산', '달력에서 지역 모름'), ('같은 제목의 방송', '같은 제목 방송이 2개'),
              ('스트림 키', '전용 스트림 키 없음'), ('바꿀 수 있는 예정', '일부 공개 등 다른 방송뿐'), ('만든 방송', '만든 방송을 확인해 주세요'), ('예정 방송이 없', '예정된 방송이 없음'), ('재생목록 "', '재생목록을 못 찾음'), ('2MB', '썸네일이 2MB보다 큼'))
 
@@ -315,7 +322,7 @@ def short_why(e):
     return next((v for k, v in SHORT_WHY if k in s), '앱에서 이유 확인')
 
 
-def attempt(key, due, label, fn, task=None, name=None, grace=GRACE):
+def attempt(key, due, label, fn, task=None, name=None, grace=GRACE, suffix='안 됨'):
     """fn을 해 보고, due에서 grace(보통 1시간)가 지나도 안 되면 알림. 되면 그 알림을 거둠. task=(날짜, 할 일 id)는 확인 화면용, name은 알림에 쓰는 짧은 이름"""
     log(f'[{label}]')
     try:
@@ -324,7 +331,7 @@ def attempt(key, due, label, fn, task=None, name=None, grace=GRACE):
         why = str(e)[:200]
         log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
         if NOW >= due + grace:
-            title = f'⚠️ {name or label} 안 됨'
+            title = f'⚠️ {name or label} {suffix}'
             if any(k != key and v['title'] == title for k, v in STATE['problems'].items()):  # 맥은 제목으로 지우므로 겹치면 날짜로 구분
                 title += f' ({due.astimezone(KST).day}일)'
             STATE['problems'].setdefault(key, {'t': NOW.isoformat(), 'title': title})['body'] = short_why(e)
@@ -380,8 +387,25 @@ def slots(today):
 
 def carried(b, done):
     """방송이 끝난 뒤 유튜브가 제목과 공개 범위까지 그대로 복사해 만든 다음 방송 (사용자가 만든 것이 아님)"""
-    return not b['snippet'].get('scheduledStartTime') and any(title_of(x) == title_of(b) and sid_of(x) == sid_of(b) for x in done)
+    return not b['snippet'].get('scheduledStartTime') and any(plain_title(x) == plain_title(b) and sid_of(x) == sid_of(b) for x in done)
 
+
+def plain_title(b):
+    """끝난 뒤에 이름 끝에 "다시보기"를 붙여도 같은 방송으로 봄"""
+    return re.sub(r'\s*다시\s*보기\s*$', '', title_of(b)).strip()
+
+
+def usable(b, done):
+    """제목을 바꿔 써도 되는 예정 방송. 일부 공개·비공개는 사용자가 따로 만든 것이라 건드리지 않음 (복사본은 예외)"""
+    return b['status']['privacyStatus'] == 'public' or carried(b, done)
+
+
+def is_service(t, svc, d):
+    """제목이 그날 그 예배인지 (날짜 쓰는 방식이 달라도 됨)"""
+    day = re.search(r'(\d{4})\s*[.년]\s*(\d+)\s*[.월]\s*(\d+)', t)
+    if day and tuple(map(int, day.groups())) != (d.year, d.month, d.day):
+        return False
+    return bool(PART1_RE.search(t)) if svc == '구역공과' else regular_of(t) == svc
 
 def still_ready(vid):
     """목록에는 안 보여도 아직 시작 전인 예정 방송이 남아 있는지"""
@@ -428,31 +452,35 @@ def set_next(slot, done, live, up):
     key, title, sid = f'{d}-{svc}', title_for(svc, d), regular_sid(done)
     now_live = [b for b in live if sid_of(b) == sid]
     if now_live:
-        if key in STATE['slots'] or title_of(now_live[0]) == title:
+        if key in STATE['slots'] or title_of(now_live[0]) == title or now_live[0]['id'] == STATE['kept'].get(key):
             return title_of(now_live[0])
         raise Pending('방송 중이라 기다림: ' + title_of(now_live[0])[:60])
     limit = at(d, 5, 10) + GRACE if overwrite else at(d, 23)
     same = [b for b in up if sid_of(b) == sid]
     for b in up:
-        if b not in same or not (mine(b) or carried(b, done)):
+        if b not in same or not usable(b, done):
             log('  건너뜀:', title_of(b), b['status']['privacyStatus'], '' if b in same else '(다른 스트림 키)')
-    ok = [b for b in same if (mine(b) or carried(b, done)) and (not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= limit)]
+    soon = [b for b in same if not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= limit]
+    ok = [b for b in soon if usable(b, done)]
     made = next((b for b in up if b['id'] == STATE['made'].get(key)), None)
+    if made and (title_of(made) != title or made['status']['privacyStatus'] != 'public'):
+        made = None  # 만든 뒤에 사용자가 바꿔 쓰는 방송은 지우지 않음
     if made and any(carried(b, done) for b in ok if b is not made):  # 새로 만든 뒤에 유튜브 것이 생기면 그것을 씀 (둘 다 송출되지 않게)
         ok = [b for b in ok if b is not made]
     if not ok:
         vid = STATE['slots'].get(key)
-        if vid and (svc not in START_AT or still_ready(vid)):
-            return title  # 이미 설정했고 방송까지 끝남 (수요·금요는 다른 행사에 쓰였으면 아래에서 다시 만듦)
-        if any((b['id'] == vid and ended(b) >= at(d, *START_AT[svc])) or (regular_of(title_of(b)) == svc and day_of(b) == d and ended(b) - parse_t(b['snippet']['actualStartTime']) >= timedelta(minutes=30))
+        if vid and still_ready(vid):
+            return title  # 이미 설정함 (다른 행사에 쓰였으면 아래에서 다시 만듦)
+        if any((b['id'] == vid and ended(b) >= at(d, *START_AT[svc])) or (is_service(title_of(b), svc, d) and day_of(b) == d and ended(b) - parse_t(b['snippet']['actualStartTime']) >= timedelta(minutes=30))
                for b in done if b['snippet'].get('actualStartTime') and ended(b)):
             return title  # 방송까지 끝남
-        if svc in START_AT and not same:
+        if not same:
             ok = [make_service(key, svc, d, title, sid, done, up)]
         else:
             why = '바꿀 수 있는 예정 방송이 없어요. 확인해 주세요.' if up else '예정 방송이 없어요. 확인해 주세요.'
             if up:
-                why += ' (건너뛴 예정 방송: ' + ', '.join(f'{title_of(b)[:40]} {"일부 공개" if b["status"]["privacyStatus"] == "unlisted" else "다른 스트림 키 또는 나중 일정"}' for b in up[:3]) + ')'
+                skipped = {'unlisted': '일부 공개', 'private': '비공개'}
+                why += ' (건너뛴 예정 방송: ' + ', '.join(f'{title_of(b)[:40]} {skipped.get(b["status"]["privacyStatus"], "다른 스트림 키 또는 나중 일정")}' for b in up[:3]) + ')'
             raise Pending(why)
     # 이미 설정한 것 → 제목이 이미 맞는 것 → 장비가 만든 것(예약 시각 없음) → 가장 최근 예약
     ok.sort(key=lambda b: b['snippet'].get('scheduledStartTime') or '9', reverse=True)
@@ -469,19 +497,25 @@ def set_next(slot, done, live, up):
     old = title_of(b)
     dated = re.findall(r'(\d{4})\.\s*(\d+)\.\s*(\d+)\.', old)
     # 지난 방송 제목이 남아 있는 것 (같은 날 낮에 끝난 방송 포함)
-    stale = (dated and (str(d.year), str(d.month), str(d.day)) not in dated) or old in map(title_of, done)
+    stale = (dated and (str(d.year), str(d.month), str(d.day)) not in dated) or plain_title(b) in map(plain_title, done)
     if not overwrite and old != title and not regular_of(old) and not stale:
         log('  직접 만든 제목이라 그대로 둠:', old)
+        STATE['kept'][key] = b['id']
         return old
     if old != title:
         rename(b['id'], title)
         b['snippet']['title'] = title
     if b['status']['privacyStatus'] != 'public':
         set_privacy(b['id'], title, 'public')
+        b['status']['privacyStatus'] = 'public'
     service_thumb(b['id'], svc, d, done)
+    again = STATE['slots'].get(key) == STATE['made'].get(key) is not None and STATE['made'][key] != b['id']  # 만들었던 것을 유튜브 복사본으로 바꿀 때는 두 번 알리지 않음
     STATE['slots'][key] = b['id']
     drop_made()
-    event('set-' + b['id'], f'✅ {short(svc)} 준비 끝', f'{md(d)} 제목·썸네일 바꿈', 'setup')
+    if b not in up:
+        up.append(b)
+    if not again:
+        event('set-' + b['id'], f'✅ {short(svc)} 준비 끝', f'{md(d)} 제목·썸네일 바꿈', 'setup')
     return title
 
 
@@ -493,24 +527,82 @@ def prepare_next(done, live, up):
     if cur:
         s, got = cur[-1], []
         task = (s[0].date(), 'next' if s[4] else 'service')
-        key, evening = f'{s[3]}-{s[2]}', s[2] in START_AT
-        since = datetime.fromisoformat(STATE['service_since'].get(key, NOW.isoformat())) if evening else s[0]
-        if attempt('next-' + key, since, f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up)), task, f'{short(s[2])} 설정', URGENT_GRACE if evening else GRACE):
+        key = f'{s[3]}-{s[2]}'
+        since = datetime.fromisoformat(STATE['service_since'].get(key, NOW.isoformat()))
+        if attempt('next-' + key, since, f'{date_str(s[3])} {s[2]} 제목·썸네일 설정', lambda: got.append(set_next(s, done, live, up)), task, f'{short(s[2])} 설정', set_grace(s[2])):
             if got[0] != title_for(s[2], s[3]):
                 RESULTS[task][2] = '직접 만든 제목은 그대로 두었어요'
             return show(got[0], 'ok', '')
-        return show(plain(s), 'waiting', '다음 방송은 준비되는 대로 설정')
+        problem = STATE['problems'].get('next-' + key)
+        return show(plain(s), 'error' if problem else 'waiting', problem['body'] if problem else '다음 방송은 준비되는 대로 설정')
     s = next(s for s in all_slots if s[0] > NOW)
     gap = (s[0].date() - now.date()).days
     when = ('오늘', '내일')[gap] if gap < 2 else WD[s[0].weekday()] + '요일'
     show(plain(s), 'waiting', f'다음 방송은 {when} {s[0]:%H:%M}에 설정')
 
 
+def set_grace(svc):
+    return timedelta(minutes=15) if svc == '구역공과' else URGENT_GRACE  # 주일 새벽기도가 06:30을 조금 넘겨 끝날 수 있음
+
+
 def service_waiting():
-    """17:00이 지났는데 아직 준비되지 않은 오늘 수요예배·금요기도회"""
-    s = next((s for s in slots(NOW.astimezone(KST).date()) if s[2] in START_AT and s[0] <= NOW < s[1]), None)
-    if s and not RESULTS.get((s[3], 'service'), [f'{s[3]}-{s[2]}' in STATE['slots']])[0]:
-        return f'{s[3]}-{s[2]}'
+    """설정 시각이 지났는데 아직 준비되지 않은 예배의 (key, 예배)"""
+    s = next((s for s in reversed(slots(NOW.astimezone(KST).date())) if s[0] <= NOW < s[1]), None)
+    if not s:
+        return None
+    key = f'{s[3]}-{s[2]}'
+    if not RESULTS.get((s[0].date(), 'next' if s[4] else 'service'), [key in STATE['slots']])[0]:
+        return key, s[2]
+
+
+def starts():
+    """앞뒤 하루의 (송출 시작 시각, 예배, 날짜, 설정 창)"""
+    return [(at(s[3], *START_AT[s[2]]), s[2], s[3], s) for s in slots(NOW.astimezone(KST).date())]
+
+
+def check_service(done, live, up):
+    """준비가 끝난 뒤의 확인: 예정 방송이 둘인지, 제목·공개 범위가 바뀌었는지, 제시각에 송출이 시작됐는지"""
+    sid = regular_sid(done)
+    for start, svc, d, slot in starts():
+        if not slot[0] <= NOW < start + timedelta(hours=3):
+            continue
+        key = f'{d}-{svc}'
+        on = [b for b in live if sid_of(b) == sid] + [b for b in done if sid_of(b) == sid and b['snippet'].get('actualStartTime')
+                                                       and start - CHECK_BEFORE <= parse_t(b['snippet']['actualStartTime'])]
+        on = on if NOW >= start - WATCH_BEFORE else []
+        bad = []
+
+        def look():
+            vid = STATE['slots'].get(key)  # 직접 만든 제목을 그대로 둔 예배는 여기에 없음
+            b = on[0] if on else next((b for b in up if b['id'] == vid), None)
+            near = NOW >= (start - CHECK_BEFORE if svc in EVENING else slot[0])
+            if vid and b and near:
+                if b['status']['privacyStatus'] != 'public' and not ended(b):
+                    raise Pending('공개 방송이 아님')
+                if not is_service(title_of(b), svc, d) and not ended(b):
+                    raise Pending('설정한 뒤에 제목이 바뀌었음')
+            if NOW < start and not on:
+                rest = [b for b in up if sid_of(b) == sid and (not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= start + GRACE)]
+                if len(rest) > 1:
+                    raise Pending('같은 스트림 키에 예정 방송이 둘 이상임')
+        if not attempt('check-' + key, slot[0], f'{date_str(d)} {svc} 확인', look, None, short(svc), timedelta(0), '확인 필요'):
+            bad.append('check-' + key)
+        if on:
+            STATE['started'][key] = on[0]['id']
+        if NOW >= start:
+            def started():
+                if key not in STATE['started']:
+                    raise Pending('송출이 시작되지 않음')
+            if not attempt('start-' + key, start, f'{date_str(d)} {svc} 송출 시작', started, None, f'{short(svc)} 송출', START_GRACE):
+                bad.append('start-' + key)
+        why = next((STATE['problems'][k]['body'] for k in bad if k in STATE['problems']), None)
+        if why:
+            show(title_for(svc, d) if svc != '구역공과' else f'{date_str(d)} 구역공과', 'error', why)
+
+
+def start_waiting():
+    """곧 시작하거나 시작했어야 하는데 아직 송출이 확인되지 않은 예배가 있는지"""
+    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts())
 
 
 def show(title, kind, why):
@@ -548,9 +640,19 @@ def sunday_replay(done, live):
 
     def twice():
         raise Pending('같은 제목의 방송이 두 개라 2부인지 알 수 없음. 제목에 "주일 2부"를 넣어 주세요')
+
+    def nameless(b):
+        d, start = day_of(b), parse_t(b['snippet'].get('actualStartTime'))
+
+        def ask():
+            raise Pending('1부인지 2부인지 제목으로 알 수 없음. 제목에 "주일 1부"나 "주일 2부"를 넣어 주세요')
+        if start and d.weekday() == 6 and at(d, 6, 30) <= start and NOW >= at(d, 17) and ended(b) - start >= timedelta(minutes=30) and sid_of(b) == regular_sid(done):
+            attempt('replay-' + b['id'], at(d, 17), '주일 다시보기 정리', ask, None, '주일 다시보기', timedelta(0), '확인 필요')
     for b in sorted((b for b in done if ended(b)), key=ended):
         t = title_of(b)
         part = 2 if PART2_RE.search(t) else 1 if PART1_RE.search(t) else 0
+        if not part and mine(b) and not regular_of(t) and '조찬' not in t and '다시보기' not in t and NOW - ended(b) < timedelta(days=1):
+            nameless(b)
         if not part or not mine(b) or NOW - ended(b) > timedelta(days=8):
             continue
         d = day_of(b)
@@ -703,6 +805,13 @@ def jochan_waiting():
 
 
 def jochan(done, live, up):
+    now = NOW.astimezone(KST)
+    near = now.date() + timedelta(days=(6 - now.weekday()) % 7)
+    if at(near - timedelta(days=1), 12) <= NOW < at(near, 8):  # 지역을 모르면 조찬당회인지 알 수 없어 예약이 조용히 빠지므로 토요일 낮부터 알림
+        def known():
+            if not sunday_loc(near):
+                raise Pending('전도협회 달력에서 서울·부산을 알 수 없음')
+        attempt(f'loc-{near}', at(near - timedelta(days=1), 12), f'{date_str(near)} 서울·부산 확인', known, None, '내일 조찬당회', timedelta(0), '확인 필요')
     if sun := jochan_sunday():
         due, key = at(sun - timedelta(days=1), 22), str(sun)
         since = datetime.fromisoformat(STATE['jochan_since'].get(key, NOW.isoformat()))
@@ -824,7 +933,7 @@ def save_monitor(ok):
         for v in (items['login'] for items in days.values() if 'login' in items):
             if v['s'] == 'fail':
                 v.update(s='done', t=stamp)
-    elif NOW - datetime.fromisoformat(STATE['failed_since']) >= (URGENT_GRACE if jochan_waiting() or service_waiting() else GRACE) and not any(
+    elif NOW - datetime.fromisoformat(STATE['failed_since']) >= (URGENT_GRACE if urgent() else GRACE) and not any(
             items.get('login', {}).get('s') == 'fail' for items in days.values()):
         since = datetime.fromisoformat(STATE['failed_since']).astimezone(KST)
         days[str(today)]['login'] = {'s': 'fail', 'at': since.strftime('%H:%M'), 'label': '유튜브 연결',
@@ -839,7 +948,7 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'made', 'jochan', 'jochan_since', 'service_since', 'events', 'problems'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'events', 'problems'):
         STATE.setdefault(k, {})
 
 
@@ -847,7 +956,7 @@ def save_state():
     """alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 맥은 처음 보는 id만 알리고, 사라진 w- 알림(풀린 문제)은 지움"""
     for k in ('events', 'problems'):
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
-    for k in ('slots', 'thumbs', 'made', 'jochan', 'jochan_since'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -859,13 +968,31 @@ def show_broadcasts(done, live, up):
     """(읽기 전용 실행용) 지금 방송 목록을 기록에 남김. 누구나 볼 수 있는 기록이라 id와 링크는 넣지 않음"""
     sids = []
     hm = lambda t: parse_t(t).astimezone(KST).strftime('%m-%d %H:%M') if t else '-'
-    for name, bs in (('예정', up), ('방송 중', live), ('끝남', done[:8])):
+    for name, bs in (('예정', up), ('방송 중', live), ('끝남', done[:20])):
         for b in bs:
             sn, cd = b['snippet'], b['contentDetails']
             if sid_of(b) not in sids:
                 sids.append(sid_of(b))
             log(f'  <{name}> {title_of(b)} | {b["status"]["privacyStatus"]}/{b["status"].get("lifeCycleStatus")} | 키{sids.index(sid_of(b)) if sid_of(b) else "없음"} | 만듦 {hm(sn.get("publishedAt"))}'
                 f' 예약 {hm(sn.get("scheduledStartTime"))} 시작 {hm(sn.get("actualStartTime"))} 끝 {hm(sn.get("actualEndTime"))} | 자동시작 {cd.get("enableAutoStart")} 자동종료 {cd.get("enableAutoStop")}')
+
+
+def check_nas():
+    """NAS가 30분마다 보내는 실행 신호가 끊겼는지. GitHub 실행 기록을 읽지 못하면 판단하지 않음"""
+    now, tok, repo = NOW.astimezone(KST), os.environ.get('GITHUB_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
+    if not tok or not repo or not at(now.date(), 7) <= NOW < at(now.date(), 23, 50):
+        return
+    try:
+        runs = http('GET', f'https://api.github.com/repos/{repo}/actions/workflows/live-automation.yml/runs?event=workflow_dispatch&branch=main&per_page=1',
+                    headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json'})['workflow_runs']
+        last = parse_t(runs[0]['created_at'])
+    except Exception as e:
+        return log('  NAS 신호를 확인하지 못함:', str(e)[:200])
+
+    def fresh():
+        if NOW - last > timedelta(minutes=45):
+            raise Pending('NAS 신호가 45분 넘게 없음')
+    attempt('nas', NOW, 'NAS 신호', fresh, None, 'NAS 신호', timedelta(0), '끊김')
 
 
 def run():
@@ -878,6 +1005,8 @@ def run():
         return reset_next(done, up)
     move_regular(done, live)
     prepare_next(done, live, up)
+    check_service(done, live, up)
+    check_nas()
     now = NOW.astimezone(KST)
     if now.weekday() == 6 and at(now.date(), 6, 30) <= NOW < at(now.date(), 17):
         attempt(f'live-thumb-{now.date()}', at(now.date(), 6, 30), '주일 생방송 썸네일', lambda: sunday_live_thumb(live, up, done), (now.date(), 'live-thumb'), '주일 썸네일')
@@ -886,14 +1015,25 @@ def run():
 
 
 def ask_retry():
-    """조찬당회나 수요예배·금요기도회가 아직이면 몇 초 뒤에 다시 실행할지 RETRY_FILE에 적음 (live-automation.yml이 읽음)"""
+    """아직 준비 중이거나 송출 시작을 기다리면 몇 초 뒤에 다시 실행할지 RETRY_FILE에 적음 (live-automation.yml이 읽음)"""
     p, sun, svc = os.environ.get('RETRY_FILE'), jochan_waiting(), service_waiting()
-    STATE['service_since'] = {svc: STATE['service_since'].get(svc, NOW.isoformat())} if svc else {}
-    if not p or DRY or not (sun or svc):
+    STATE['service_since'] = {svc[0]: STATE['service_since'].get(svc[0], NOW.isoformat())} if svc else {}
+    if not p or DRY:
         return
-    age = NOW - datetime.fromisoformat(STATE['service_since'][svc] if svc else STATE['jochan_since'].setdefault(str(sun), NOW.isoformat()))
-    if svc or age < JOCHAN_RETRY:  # 수요·금요는 예배가 시작할 때까지 계속
-        open(p, 'w').write('20' if age < URGENT_GRACE else '60')
+    waits = [60] if start_waiting() else []
+    if svc:
+        age = NOW - datetime.fromisoformat(STATE['service_since'][svc[0]])
+        waits.append(20 if age < URGENT_GRACE else 60 if svc[1] in EVENING or age < GRACE else 300)  # 새벽기도는 밤새 기다릴 수 있어 1시간 뒤부터 5분마다 (유튜브 하루 사용량 때문)
+    if sun:
+        age = NOW - datetime.fromisoformat(STATE['jochan_since'].setdefault(str(sun), NOW.isoformat()))
+        if age < JOCHAN_RETRY:
+            waits.append(20 if age < URGENT_GRACE else 60)
+    if waits:
+        open(p, 'w').write(str(min(waits)))
+
+
+def urgent():
+    return jochan_waiting() or service_waiting() or start_waiting()
 
 
 def main():
@@ -901,9 +1041,11 @@ def main():
         return log('비밀값(YT_REFRESH_TOKEN)이 아직 없어서 건너뜀. docs/automation-setup.md 참고')
     load_state()
     failed = STATE.pop('failed_since', None)
-    ok = attempt('login', datetime.fromisoformat(failed) if failed else NOW, '유튜브 연결', run, grace=URGENT_GRACE if jochan_waiting() or service_waiting() else GRACE)
+    ok = attempt('login', datetime.fromisoformat(failed) if failed else NOW, '유튜브 연결', run, grace=URGENT_GRACE if urgent() else GRACE)
     if not ok:
         STATE['failed_since'] = failed or NOW.isoformat()
+        if 'login' in STATE['problems']:
+            write_file('state.txt', f"error\n{STATE['problems']['login']['body']}\n")
     if os.environ.get('RESET_NEXT') != '1':
         ask_retry()
     save_state()
