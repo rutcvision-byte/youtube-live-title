@@ -24,4 +24,4 @@ launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 touch "$DIR/.test"
 launchctl kickstart -k "gui/$(id -u)/$LABEL"
-echo '설치 완료. "미리 알림을 제어하려고 합니다" 창이 뜨면 [허용]을 눌러 주세요. 1분 뒤 시험 알림이 울리면 끝이에요.'
+echo '설치 완료. "미리 알림을 제어하려고 합니다" 창과 "캘린더를 제어하려고 합니다" 창이 뜨면 모두 [허용]을 눌러 주세요. 2분쯤 뒤 미리 알림("경고 시험")과 캘린더("소식 시험")가 하나씩 울리면 끝이에요.'

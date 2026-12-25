@@ -1,11 +1,14 @@
 #!/bin/bash
-# 방송 알림을 swing2app 푸시(테스터 대상)로 보내고, 푸시가 안 되면 맥 '미리 알림'으로 대신 보냄 (iCloud로 아이폰에서도 울림).
-# 이 폴더에 push.py가 없으면 미리 알림만 씀. launchd가 10분마다 실행.
+# 방송 알림을 아이폰으로 보냄 (iCloud). 할 일이 있는 것(⚠️ 경고, 🔗 조찬당회 링크)은 체크해야 사라지는 '미리 알림',
+# 보고 넘기면 되는 소식(✅ 🔴 📁)은 '캘린더'. 캘린더에 못 넣으면 미리 알림으로 보냄. launchd가 10분마다 실행.
+# 이 폴더에 push.py가 있으면 swing2app 푸시(테스터 대상)를 먼저 씀.
 # 무엇을 언제 알릴지는 자동화(scripts/automate.py)가 정해서 alerts.txt에 적음. 여기서는
 # 1) 처음 보는 알림을 한 번 보내고, 문제가 풀리면 그 경고를 미리 알림 목록에서 지움 (이미 간 푸시는 못 지움)
 # 2) 할 일 시각에서 20분(다음 방송 설정 시각은 5분)이 지나도 자동화가 돌지 않았거나, 2시간 넘게 실행되지 않으면 경고
 # 3) 조찬당회 전날(또는 당일)에 링크를 '메모' 앱에 한 번 저장
-# 4) 토요일 22시대, 수·금 17~19시대, 매일 5시대와 23시대, 주일 6~9시대에는 1)을 30초마다 되풀이
+# 4) NAS가 캘린더에 넣은 ⚠️ 경고를 미리 알림으로 옮김. 옮긴 뒤 그 일정의 알람만 꺼서 두 번 울리지 않게 함.
+#    맥이 꺼져 있으면 옮기지 못하므로 캘린더가 그대로 울림
+# 5) 예배 준비와 방송 시간에는 30초마다, 나머지 시간에는 1분마다 1)을 되풀이
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="https://rutcvision-byte.github.io/youtube-live-title"
 RUNS="https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1"
@@ -22,6 +25,26 @@ on run {t, b, n}
 end run
 AS
 }
+CAL="헬로 경고"         # NAS가 만든 iCloud 캘린더 (nas/alert-watch.sh, 헬로 점검). 소식도 여기에 넣음
+news() {  # 제목, 내용 → 2분 뒤 한 번 울리는 일정. 캘린더가 없거나 권한이 없으면 실패
+  osascript - "$1" "$2" "$CAL" "$BASE/" <<'AS' >/dev/null
+on run {t, b, n, u}
+  with timeout of 90 seconds
+    tell application "Calendar"
+      set c to first calendar whose name is n
+      set d to (current date) + 120
+      set e to make new event at end of events of c with properties {summary:t, description:b, start date:d, end date:d + 900, url:u}
+      try
+        tell e to make new display alarm at end of display alarms with properties {trigger interval:0}
+      on error m
+        delete e
+        error m
+      end try
+    end tell
+  end timeout
+end run
+AS
+}
 PY="$HOME/Library/Application Support/Daily25Share/app/.venv/bin/python"
 STOP="$HOME/Library/Application Support/SwingTestPush/stopped"   # 푸시가 3대 이상에 가면 push.py가 만듦. 있으면 푸시를 쓰지 않음
 push() {  # 제목, 내용 → swing2app 푸시. 보낸 것이 확인됐을 때만 성공. 실패해도 다시 보내지 않음 (두 번 가지 않게)
@@ -30,13 +53,14 @@ push() {  # 제목, 내용 → swing2app 푸시. 보낸 것이 확인됐을 때�
   body=$("$PY" -c 'import sys; print(" ".join(sys.argv[1].split())[:140] or "방송 자동화 알림")' "$(printf '%s' "${2:-방송 자동화 알림}" | sed -E 's#https://[^[:space:]]+##g')") || return 1   # 링크는 누르면 열리니 글에서는 뺌
   perl -e 'alarm 240; exec @ARGV' "$PY" "$DIR/push.py" -- "$1" "$body" "${link:-$BASE/}"   # 4분 넘게 멈춰 있으면 끊음
 }
-notify() {  # 제목, 내용 → 푸시, 안 되면 미리 알림
+notify() {  # 제목, 내용 → (푸시가 있으면 푸시) 소식은 캘린더, 나머지는 미리 알림
   if [ -f "$DIR/push.py" ] && [ -x "$PY" ] && [ ! -e "$STOP" ]; then
     local rc=0
     push "$1" "$2" </dev/null || rc=$?
     case "$rc" in 0|5) return 0;; esac   # 5: 갔지만 3대 이상이라 멈춤 (경고는 warn_stop이 보냄)
     echo "push failed ($rc)"
   fi
+  case "$1" in '✅'*|'🔴'*|'📁'*) news "$1" "$2" && return 0; echo "calendar failed";; esac
   remind "$1" "$2"
 }
 warn_stop() {  # 푸시가 멈췄으면 미리 알림으로 한 번 경고
@@ -72,7 +96,9 @@ dstr() { echo "$(date -v+${1}d +%Y). $((10#$(date -v+${1}d +%m))). $((10#$(date 
 
 if [ -f "$DIR/.test" ]; then
   rm -f "$DIR/.test"
-  notify "방송 알림 켜짐" "이제 여기로 알려 드려요." && echo "test reminder"
+  remind "⚠️ 경고 시험" "급한 경고는 이렇게 미리 알림으로 와요. 체크하면 사라져요." && echo "test reminder"
+  if news "✅ 소식 시험" "소식은 이렇게 캘린더로 와요. 넘기면 돼요."; then echo "test calendar"
+  else remind "⚠️ 캘린더 연결 안 됨" "시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 캘린더를 켜 주세요. 그때까지 소식도 미리 알림으로 와요."; fi
 fi
 cleanup
 
@@ -96,6 +122,77 @@ check_alerts() {
   fi
 }
 check_alerts
+
+# NAS가 캘린더에 넣은 ⚠️ 경고. 일정 이름이 live-로 시작하면 alerts.txt의 경고, helo-로 시작하면 헬로 경고.
+# sent.tsv에 h-이름(미리 알림으로 옮김), s-이름(그대로 둠)으로 기록
+cal_list() {  # 하루 안의 ⚠️ 일정: 이름<탭>시작한 지 몇 초<탭>제목<탭>내용. 하루 지난 소식 일정은 지움
+  osascript - "$CAL" "$BASE/" <<'AS' 2>/dev/null
+on run {n, u}
+  set out to ""
+  with timeout of 30 seconds
+    tell application "Calendar"
+      set c to first calendar whose name is n
+      set cut to (current date) - 86400
+      repeat with e in (get every event of c whose start date > cut)
+        if summary of e starts with "⚠" then
+          set b to description of e
+          if b is missing value then set b to ""
+          set out to out & (uid of e) & tab & (((current date) - (start date of e)) as integer) & tab & (summary of e) & tab & b & linefeed
+        end if
+      end repeat
+      try
+        delete (every event of c whose url is u and start date < cut)
+      end try
+    end tell
+  end timeout
+  return out
+end run
+AS
+}
+hush() {  # 일정은 두고 알람만 끔
+  osascript - "$1" "$CAL" <<'AS' >/dev/null 2>&1
+on run {i, n}
+  with timeout of 30 seconds
+    tell application "Calendar"
+      set e to first event of (first calendar whose name is n) whose uid is i
+      delete every display alarm of e
+      delete every sound alarm of e
+    end tell
+  end timeout
+end run
+AS
+}
+check_cal() {
+  local EVENTS ID AGE TITLE BODY
+  EVENTS=$(cal_list) || return 0   # 못 읽으면 아무것도 바꾸지 않음 (캘린더가 그대로 울림)
+  while IFS="$TAB" read -r ID AGE TITLE BODY; do
+    case "$ID" in
+      live-*)   # 미리 알림으로 이미 보낸 경고면 알람만 끔. 아직이면 다음에 다시 봄
+        cut -f1 "$SENT" | grep -qxF -- "s-$ID" && continue
+        grep '^w-' "$SENT" | cut -f2 | grep -qxF -- "$TITLE" || continue
+        hush "$ID" </dev/null && printf 's-%s\t%s\n' "$ID" "$TITLE" >> "$SENT" && echo "hushed $ID";;
+      helo-*)
+        cut -f1 "$SENT" | grep -qxF -e "h-$ID" -e "s-$ID" && continue
+        if [ "$AGE" -gt 600 ]; then printf 's-%s\t%s\n' "$ID" "$TITLE" >> "$SENT"; continue; fi   # 캘린더로 울린 지 오래된 것
+        remind "$TITLE" "$BODY" </dev/null || continue
+        printf 'h-%s\t%s\n' "$ID" "$TITLE" >> "$SENT"; echo "moved $ID"
+        hush "$ID" </dev/null || echo "hush failed $ID";;
+    esac
+  done <<< "$EVENTS"
+  while IFS="$TAB" read -r ID TITLE; do   # 풀려서 NAS가 일정을 지운 헬로 경고는 미리 알림에서도 지움
+    case "$ID" in h-*) ;; *) continue;; esac
+    echo "$EVENTS" | cut -f1 | grep -qxF -- "${ID#h-}" && continue
+    unremind "$TITLE" </dev/null
+    grep -vF -- "$ID$TAB" "$SENT" > "$SENT.new"; mv "$SENT.new" "$SENT"; echo "cleared $ID"
+  done <<< "$(cat "$SENT")"
+}
+onair() {  # 헬로를 지켜보는 시간: 매일 4~6시대, 수 18~20시대, 금 19~21시대, 주일 7~12시대
+  case "$(TZ=Asia/Seoul date +%u%H)" in ?04|?05|?06|318|319|320|519|520|521|707|708|709|710|711|712) return 0;; esac
+  return 1
+}
+# 캘린더 앱은 필요할 때만 씀: 헬로를 지켜보는 시간, 풀리지 않은 경고가 있을 때, 이미 열려 있을 때
+maybe_cal() { if onair || grep -q '^[wh]-' "$SENT" || { [ -n "$1" ] && pgrep -x Calendar >/dev/null; }; then check_cal; fi; }
+maybe_cal open
 
 # 2) 자동화가 멈췄는지 (GitHub 실행 기록)
 last_run() {  # 마지막 실행 시각(초). 인자는 조회 조건
@@ -152,8 +249,14 @@ fi
 
 warn_stop
 
-# 4) 조찬당회 예약(토 22시대), 수·금 저녁 예배(17~19시대), 다음 날 새벽기도(23시대), 구역공과(주일 6시대) 준비 시간과 새벽기도(5시대), 조찬당회(주일 7~8시대), 구역공과(주일 9시대) 시작 무렵에는 끝나지 않고 9분 동안 30초마다 알림만 다시 확인 (실패와 방송 시작을 빨리 알리려고)
-case "$(TZ=Asia/Seoul date +%u%H)" in 622|317|318|319|517|518|519|706|707|708|709|?05|?23)
-  for N in $(seq 18); do sleep 30; check_alerts; [ "$N" = 9 ] && check_late; done;;
-esac
+# 5) 9분 동안 알림만 다시 확인. 조찬당회 예약(토 22시대), 수·금 저녁 예배(17~19시대), 다음 날 새벽기도(23시대), 주일 6~9시대, 헬로를 지켜보는 시간에는 30초마다.
+#    나머지 시간의 1분마다는 NAS 일정이 울리기 전에(2분) 미리 알림으로 먼저 보내려는 것
+LATED=
+while [ "$SECONDS" -lt 530 ]; do
+  FAST=
+  case "$(TZ=Asia/Seoul date +%u%H)" in 622|317|318|319|517|518|519|706|707|708|709|?05|?23) FAST=1;; esac
+  if [ -n "$FAST" ] || onair; then sleep 30; else sleep 60; fi
+  check_alerts; maybe_cal
+  if [ -n "$FAST" ] && [ -z "$LATED" ] && [ "$SECONDS" -ge 270 ]; then LATED=1; check_late; fi
+done
 exit 0
