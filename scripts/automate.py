@@ -34,7 +34,8 @@ PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 �
 PART2_RE = re.compile(r'주일\s*2부')  # 2부는 사용자가 제목을 바꾸고 직접 시작
 MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예배': (21, 0), '금요기도회': (22, 30)}
 SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (6, 30)}  # 그날 예배 제목·썸네일
-START_AT = {'새벽기도': (5, 10), '주일 새벽기도': (5, 10), '구역공과': (9, 1), '수요예배': (19, 3), '금요기도회': (19, 40)}  # 장비가 송출을 시작하는 시각. 예정 방송이 없으면 이 시각으로 새로 만듦
+START_AT = {'새벽기도': (5, 10), '주일 새벽기도': (5, 10), '구역공과': (9, 1), '수요예배': (19, 3), '금요기도회': (19, 40)}  # 장비가 송출을 시작하는 시각. COPY_WAIT이 지나도 예정 방송이 없으면 이 시각으로 새로 만듦
+COPY_WAIT = timedelta(hours=1)  # 설정 시각부터 이만큼은 유튜브가 앞 방송을 복사해 만드는 예정 방송(시각 없음)을 기다림. 직접 만들면 예약 시각이 꼭 붙기 때문
 EVENING = ('수요예배', '금요기도회')
 CHECK_BEFORE = timedelta(minutes=40)  # 저녁 예배는 시작 이만큼 전부터 제목·공개 범위가 바뀌었는지 확인
 WATCH_BEFORE = timedelta(minutes=15)  # 이때부터 송출이 시작될 때까지 1분마다 확인
@@ -324,6 +325,10 @@ def short_why(e):
     return next((v for k, v in SHORT_WHY if k in s), '앱에서 이유 확인')
 
 
+class Waiting(Pending):
+    """정해진 동안 기다리는 중이라 알리지 않음"""
+
+
 def blip(key, e):
     """유튜브 연결 오류가 방금 처음 났는지. 이미 끝난 일도 매번 다시 확인하므로, 한 번 끊긴 것으로 잘못 알리지 않게 함"""
     if not isinstance(e, OSError) and not re.search(r' → (5\d\d|429): ', str(e)):
@@ -340,7 +345,7 @@ def attempt(key, due, label, fn, task=None, name=None, grace=GRACE, suffix='안 
     except Exception as e:
         why = str(e)[:200]
         log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
-        late = not blip(key, e) and NOW >= due + grace
+        late = not blip(key, e) and not isinstance(e, Waiting) and NOW >= due + grace
         if late:
             title = f'⚠️ {name or label} {suffix}'
             if any(k != key and v['title'] == title for k, v in STATE['problems'].items()):  # 맥은 제목으로 지우므로 겹치면 날짜로 구분
@@ -487,6 +492,8 @@ def set_next(slot, done, live, up):
                for b in done if b['snippet'].get('actualStartTime') and ended(b)):
             return title  # 방송까지 끝남
         if not same:
+            if key not in STATE['slots'] and key not in STATE['made'] and NOW < due + COPY_WAIT:
+                raise Waiting('유튜브가 만드는 다음 방송을 기다림')
             ok = [make_service(key, svc, d, title, sid, done, up)]
         else:
             why = '바꿀 수 있는 예정 방송이 없어요. 확인해 주세요.' if up else '예정 방송이 없어요. 확인해 주세요.'
@@ -1070,7 +1077,7 @@ def ask_retry():
     waits = [60] if start_waiting() or any(NOW - datetime.fromisoformat(t) < BLIP for t in STATE['blips'].values()) else []
     if svc:
         age = NOW - datetime.fromisoformat(STATE['service_since'][svc[0]])
-        waits.append(20 if age < URGENT_GRACE else 60 if svc[1] in EVENING or age < GRACE else 300)  # 새벽기도는 밤새 기다릴 수 있어 1시간 뒤부터 5분마다 (유튜브 하루 사용량 때문)
+        waits.append(20 if age < URGENT_GRACE else 60 if svc[1] in EVENING or age < COPY_WAIT + GRACE else 300)  # 새벽기도는 밤새 기다릴 수 있어 2시간 뒤부터 5분마다 (유튜브 하루 사용량 때문)
     if sun:
         age = NOW - datetime.fromisoformat(STATE['jochan_since'].setdefault(str(sun), NOW.isoformat()))
         if age < JOCHAN_RETRY:
