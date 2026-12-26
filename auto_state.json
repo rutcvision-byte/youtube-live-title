@@ -25,7 +25,13 @@
    "body": "12. 25. (금) 재생목록에 넣음"
   }
  },
- "problems": {},
+ "problems": {
+  "nas": {
+   "t": "2026-12-26T00:57:41.201164+00:00",
+   "title": "⚠️ NAS 신호 끊김",
+   "body": "NAS 확인 필요"
+  }
+ },
  "jochan_since": {},
  "made": {},
  "service_since": {},
