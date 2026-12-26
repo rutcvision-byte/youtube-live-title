@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 45   # 보통 1분 안에 끝남. 준비가 안 됐거나 송출 시작을 기다리면 40분까지 계속 다시 함
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # 앞 실행을 기다렸다가 시작해도 가장 새 상태 파일로 시작 (안 적으면 예약된 때의 옛 파일로 시작해 저장이 충돌함)
       - name: Run and save status files
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}

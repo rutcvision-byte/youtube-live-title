@@ -42,6 +42,7 @@ START_GRACE = timedelta(minutes=4)  # 시작 시각에서 이만큼 지나도 �
 START_NEWS = timedelta(minutes=30)  # 시작한 지 이만큼 지난 방송은 "방송 시작" 알림을 보내지 않음 (뒤늦은 알림 방지)
 GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
 URGENT_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결과 다음 방송 설정은 처음 실패한 때부터 이만큼 지나면 알림
+BLIP = timedelta(minutes=2)  # 유튜브 연결이 잠깐 끊긴 것은 이만큼 이어질 때만 알림 (1분 뒤 다시 확인)
 JOCHAN_RETRY = timedelta(minutes=30)  # 이때까지는 같은 실행 안에서 계속 다시 하고, 그 뒤에는 실행할 때마다 다시 함 (유튜브 하루 사용량 때문)
 IMG_DIR = '예배자동화'
 NOW = datetime.now(timezone.utc)
@@ -323,6 +324,14 @@ def short_why(e):
     return next((v for k, v in SHORT_WHY if k in s), '앱에서 이유 확인')
 
 
+def blip(key, e):
+    """유튜브 연결 오류가 방금 처음 났는지. 이미 끝난 일도 매번 다시 확인하므로, 한 번 끊긴 것으로 잘못 알리지 않게 함"""
+    if not isinstance(e, OSError) and not re.search(r' → (5\d\d|429): ', str(e)):
+        STATE['blips'].pop(key, None)
+        return False
+    return NOW - datetime.fromisoformat(STATE['blips'].setdefault(key, NOW.isoformat())) < BLIP
+
+
 def attempt(key, due, label, fn, task=None, name=None, grace=GRACE, suffix='안 됨'):
     """fn을 해 보고, due에서 grace(보통 1시간)가 지나도 안 되면 알림. 되면 그 알림을 거둠. task=(날짜, 할 일 id)는 확인 화면용, name은 알림에 쓰는 짧은 이름"""
     log(f'[{label}]')
@@ -331,15 +340,17 @@ def attempt(key, due, label, fn, task=None, name=None, grace=GRACE, suffix='안 
     except Exception as e:
         why = str(e)[:200]
         log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
-        if NOW >= due + grace:
+        late = not blip(key, e) and NOW >= due + grace
+        if late:
             title = f'⚠️ {name or label} {suffix}'
             if any(k != key and v['title'] == title for k, v in STATE['problems'].items()):  # 맥은 제목으로 지우므로 겹치면 날짜로 구분
                 title += f' ({due.astimezone(KST).day}일)'
             STATE['problems'].setdefault(key, {'t': NOW.isoformat(), 'title': title})['body'] = short_why(e)
         if task:
-            RESULTS[task] = [False, e, '', NOW >= due + grace]
+            RESULTS[task] = [False, e, '', late]
         return False
     STATE['problems'].pop(key, None)
+    STATE['blips'].pop(key, None)
     if task:
         RESULTS.setdefault(task, [True, None, '', False])  # 같은 일에 방송이 둘이면 하나라도 안 된 쪽을 남김
     return True
@@ -981,7 +992,7 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at', 'service_since', 'events', 'problems'):
+    for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at', 'service_since', 'events', 'problems', 'blips'):
         STATE.setdefault(k, {})
 
 
@@ -989,6 +1000,7 @@ def save_state():
     """alerts.txt: 한 줄에 "id<탭>제목<탭>내용". 맥은 처음 보는 id만 알리고, 사라진 w- 알림(풀린 문제)은 지움"""
     for k in ('events', 'problems'):
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
+    STATE['blips'] = {i: t for i, t in STATE['blips'].items() if NOW - datetime.fromisoformat(t) < timedelta(days=1)}
     for k in ('slots', 'thumbs', 'made', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
@@ -1055,7 +1067,7 @@ def ask_retry():
     STATE['service_since'] = {svc[0]: STATE['service_since'].get(svc[0], NOW.isoformat())} if svc else {}
     if not p or DRY:
         return
-    waits = [60] if start_waiting() else []
+    waits = [60] if start_waiting() or any(NOW - datetime.fromisoformat(t) < BLIP for t in STATE['blips'].values()) else []
     if svc:
         age = NOW - datetime.fromisoformat(STATE['service_since'][svc[0]])
         waits.append(20 if age < URGENT_GRACE else 60 if svc[1] in EVENING or age < GRACE else 300)  # 새벽기도는 밤새 기다릴 수 있어 1시간 뒤부터 5분마다 (유튜브 하루 사용량 때문)
