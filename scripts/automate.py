@@ -37,6 +37,7 @@ SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (
 START_AT = {'새벽기도': (5, 10), '주일 새벽기도': (5, 10), '구역공과': (9, 1), '수요예배': (19, 3), '금요기도회': (19, 40)}  # 장비가 송출을 시작하는 시각. COPY_WAIT이 지나도 예정 방송이 없으면 이 시각으로 새로 만듦
 COPY_WAIT = timedelta(hours=1)  # 설정 시각부터 이만큼은 유튜브가 앞 방송을 복사해 만드는 예정 방송(시각 없음)을 기다림. 직접 만들면 예약 시각이 꼭 붙기 때문
 EVENING = ('수요예배', '금요기도회')
+MANUAL = ('구역공과',)  # AJA HELO가 아니라 사람이 다른 장비로 직접 송출을 시작하는 예배 (START_AT은 대략의 시각이라 늦어도 알리지 않음)
 CHECK_BEFORE = timedelta(minutes=40)  # 저녁 예배는 시작 이만큼 전부터 제목·공개 범위가 바뀌었는지 확인
 WATCH_BEFORE = timedelta(minutes=15)  # 이때부터 송출이 시작될 때까지 1분마다 확인
 START_GRACE = timedelta(minutes=4)  # 시작 시각에서 이만큼 지나도 송출이 없으면 알림
@@ -610,7 +611,7 @@ def check_service(done, live, up):
             STATE['started'][key] = on[0]['id']
             if (parse_t(on[0]['snippet'].get('actualStartTime')) or NOW) < start + timedelta(hours=1):  # 같은 스트림 키로 뒤에 시작한 주일 2부는 아래 part2_started가 알림
                 started_event(on[0], key, svc, d)
-        if NOW >= start:
+        if NOW >= start and svc not in MANUAL:
             def started():
                 if key not in STATE['started']:
                     raise Pending('송출이 시작되지 않음')
