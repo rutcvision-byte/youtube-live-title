@@ -2,11 +2,11 @@
 """예배 라이브 자동화 (GitHub Actions에서 약 15분마다 실행). 2026-12-23 사용자 점검표로 확정한 일정.
 
 시각은 모두 KST이고, 그 시각이 지난 뒤 첫 실행 때 한 번 함. 안 되면 실행할 때마다 다시 시도하고 1시간이 지나도 안 되면 한 번 알림.
-알림은 맥이 보냄(mac/notify.sh): ✅ 🔴 📁 소식은 캘린더, ⚠️ 경고와 🔗 링크는 미리 알림. 제목 맨 앞 그림으로 나누므로 바꾸지 말 것. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
+알림은 맥이 보냄(mac/notify.sh): ✅ 📁 소식은 캘린더, ⚠️ 경고와 🔗 링크는 미리 알림. 제목 맨 앞 그림으로 나누므로 바꾸지 말 것. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (이미 있는 예정 방송을 바꿈. 성공 알림*)
    - 예정 방송이 없으면 새로 만들지 않고(예약 시각이 보이므로) 생길 때까지 다시 확인. 안 되면 3분(구역공과는 15분, 예정 방송이 없을 때는 1시간) 뒤 알림. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
-   - 시작 전에 제목·공개 범위가 바뀌었거나 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림. 송출이 시작되면 알림*
+   - 시작 전에 제목·공개 범위가 바뀌었거나 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림 (송출 시작은 유튜브가 알려 주므로 알리지 않음)
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
@@ -41,7 +41,6 @@ CHECK_BEFORE = timedelta(minutes=40)  # 저녁 예배는 시작 이만큼 전부
 WATCH_BEFORE = timedelta(minutes=15)  # 이때부터 송출이 시작될 때까지 1분마다 확인
 START_GRACE = timedelta(minutes=4)  # 시작 시각에서 이만큼 지나도 송출이 없으면 알림
 MANUAL_GRACE = {'구역공과': timedelta(minutes=9)}  # AJA HELO가 아니라 사람이 직접 눌러 시작하는 예배: 09:10까지 없으면 알림
-START_NEWS = timedelta(minutes=30)  # 시작한 지 이만큼 지난 방송은 "방송 시작" 알림을 보내지 않음 (뒤늦은 알림 방지)
 GRACE = timedelta(hours=1)  # 정한 시각에서 이만큼 지나도 안 되면 알림
 URGENT_GRACE = timedelta(minutes=3)  # 조찬당회 예약·스트림 키 연결과 다음 방송 설정은 처음 실패한 때부터 이만큼 지나면 알림
 BLIP = timedelta(minutes=2)  # 유튜브 연결이 잠깐 끊긴 것은 이만큼 이어질 때만 알림 (1분 뒤 다시 확인)
@@ -291,7 +290,7 @@ def muted(kind):
 
 
 def event(key, title, body='', kind=None):
-    """한 번 보내는 알림. kind(setup / start / move / replay)가 있으면 앱에서 끌 수 있음"""
+    """한 번 보내는 알림. kind(setup / move / replay)가 있으면 앱에서 끌 수 있음"""
     if key in STATE['events']:
         return
     if kind and muted(kind):
@@ -370,7 +369,7 @@ def move_regular(done, live):
     def move(b, svc):
         pl[:] = pl or [find_playlist(REGULAR_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], title_of(b)):
-            event('moved-' + b['id'], f'📁 {short(svc)} 정리 끝', f'{md(day_of(b))} 재생목록에 넣음', 'move')
+            event('moved-' + b['id'], f'📁 {short(svc)} 이동 완료', f'{md(day_of(b))} 재생목록에 넣음', 'move')
     for b in done:
         svc, end = regular_of(title_of(b)), ended(b)
         if not svc or not mine(b) or not end or NOW - end > timedelta(days=3):
@@ -569,9 +568,6 @@ def check_service(done, live, up):
             bad.append('check-' + key)
         if on:
             STATE['started'][key] = on[0]['id']
-            # 직접 켜는 구역공과(이어지는 1부 포함)와 주일 2부는 시작 알림을 보내지 않음. 새벽기도 뒤에 같은 스트림 키로 시작한 방송도 새벽기도로 알리지 않음
-            if svc not in MANUAL_GRACE and (parse_t(on[0]['snippet'].get('actualStartTime')) or NOW) < start + timedelta(hours=1):
-                started_event(on[0], key, svc, d)
         if NOW >= start:
             def started():
                 if key not in STATE['started']:
@@ -583,31 +579,9 @@ def check_service(done, live, up):
             show(title_for(svc, d) if svc != '구역공과' else f'{date_str(d)} 구역공과', 'error', why)
 
 
-def started_event(b, key, name, d):
-    """송출이 시작됐다는 알림. 예배마다 한 번, 시작한 지 30분 안에만"""
-    t = parse_t(b['snippet'].get('actualStartTime'))
-    if t and NOW - t < START_NEWS:
-        event('live-' + key, f'🔴 {short(name)} 방송 시작', f'{md(d)} {t.astimezone(KST):%H:%M}', 'start')
-
-
-def jochan_started(live, up):
-    """조찬당회는 전용 스트림 키로 직접 송출함. 시작이 늦어도 경고하지 않고, 시작되면 알림만 보냄"""
-    d = NOW.astimezone(KST).date()
-    key = f'{d}-조찬당회'
-    for b in live + up:
-        if b['id'] != STATE['jochan'].get(str(d)) and not is_jochan_on(b, d):
-            continue
-        if b in live:
-            STATE['started'][key] = b['id']
-            started_event(b, key, '조찬당회', d)
-        elif t := b['snippet'].get('scheduledStartTime'):
-            STATE['jochan_at'][key] = t  # start_waiting이 이 무렵 1분마다 확인하게 함
-
-
 def start_waiting():
     """곧 시작하거나 시작했어야 하는데 아직 송출이 확인되지 않은 예배가 있는지"""
-    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts()) \
-        or any(parse_t(t) - WATCH_BEFORE <= NOW < parse_t(t) + timedelta(minutes=30) and k not in STATE['started'] for k, t in STATE['jochan_at'].items())
+    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts())
 
 
 def show(title, kind, why):
@@ -636,7 +610,7 @@ def sunday_replay(done, live):
         rename(b['id'], f'{date_str(d)} {name}')
         pl[:] = pl or [find_playlist(SUNDAY_PLAYLIST)]
         if add_to_playlist(pl[0], b['id'], name):
-            event('moved-' + b['id'], f'📁 주일 {part}부 정리 끝', f'{md(d)} 다시보기로 바꿈', 'replay')
+            event('moved-' + b['id'], f'📁 주일 {part}부 이동 완료', f'{md(d)} 다시보기 재생목록에 넣음', 'replay')
         if NOW - ended(b) < timedelta(days=2):  # 지난주 영상의 썸네일은 그대로 둠
             p = weekly_image('구역-1부 다시보기' if part == 1 else '2부 다시보기', d)
             if not p:
@@ -832,7 +806,7 @@ def jochan(done, live, up):
         if b['status']['privacyStatus'] != 'private':
             set_privacy(b['id'], title_of(b), 'private')
         if add_to_playlist(find_playlist(JOCHAN_PLAYLIST), b['id'], title_of(b)):
-            event('moved-' + b['id'], '📁 조찬당회 정리 끝', f'{md(day_of(b))} 비공개·재생목록', 'replay')
+            event('moved-' + b['id'], '📁 조찬당회 이동 완료', f'{md(day_of(b))} 비공개로 재생목록에 넣음', 'replay')
 
     def wait():
         raise Pending('방송이 아직 끝나지 않음')
@@ -953,7 +927,8 @@ def load_state():
     p = os.path.join(ROOT, 'auto_state.json')
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at', 'service_since', 'events', 'problems', 'blips'):
+    STATE.pop('jochan_at', None)  # 방송 시작 알림에만 쓰던 값
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'events', 'problems', 'blips'):
         STATE.setdefault(k, {})
 
 
@@ -962,7 +937,7 @@ def save_state():
     for k in ('events', 'problems'):
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
     STATE['blips'] = {i: t for i, t in STATE['blips'].items() if NOW - datetime.fromisoformat(t) < timedelta(days=1)}
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'jochan_at'):
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -1012,7 +987,6 @@ def run():
     move_regular(done, live)
     prepare_next(done, live, up)
     check_service(done, live, up)
-    jochan_started(live, up)
     check_nas()
     now = NOW.astimezone(KST)
     if now.weekday() == 6 and at(now.date(), 6, 30) <= NOW < at(now.date(), 17):
