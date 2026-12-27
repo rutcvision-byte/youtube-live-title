@@ -217,10 +217,11 @@ def regular_sid(done):
 
 def rename(vid, title):
     v = api('GET', f'/videos?part=snippet&id={vid}')['items'][0]['snippet']
-    if v['title'] == title:
+    if v['title'] == title and v.get('defaultAudioLanguage') == 'ko':
         return
-    log('  제목 바꾸기:', v['title'], '→', title)
-    sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId']}
+    log('  제목 바꾸기:' if v['title'] != title else '  영상 언어를 한국어로:', v['title'], '→', title)
+    # 영상 언어는 꼭 함께 보냄. 빠지면 유튜브가 영어(en-US)로 바꿔서 한국어 제목까지 번역 대상이 될 수 있음. 앞 방송을 복사한 방송은 이미 영어일 수 있어 받은 값을 쓰지 않음
+    sn = {'title': title, 'description': v.get('description', ''), 'categoryId': v['categoryId'], 'defaultAudioLanguage': 'ko'}
     for k in ('tags', 'defaultLanguage'):
         if v.get(k):
             sn[k] = v[k]
@@ -485,9 +486,8 @@ def set_next(slot, done, live, up):
         log('  직접 만든 제목이라 그대로 둠:', old)
         STATE['kept'][key] = b['id']
         return old
-    if old != title:
-        rename(b['id'], title)
-        b['snippet']['title'] = title
+    rename(b['id'], title)  # 제목이 이미 맞아도 영상 언어는 확인
+    b['snippet']['title'] = title
     if b['status']['privacyStatus'] != 'public':
         set_privacy(b['id'], title, 'public')
         b['status']['privacyStatus'] = 'public'
