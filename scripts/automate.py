@@ -569,7 +569,8 @@ def check_service(done, live, up):
             bad.append('check-' + key)
         if on:
             STATE['started'][key] = on[0]['id']
-            if (parse_t(on[0]['snippet'].get('actualStartTime')) or NOW) < start + timedelta(hours=1):  # 같은 스트림 키로 뒤에 시작한 주일 2부는 아래 part2_started가 알림
+            # 직접 켜는 구역공과(이어지는 1부 포함)와 주일 2부는 시작 알림을 보내지 않음. 새벽기도 뒤에 같은 스트림 키로 시작한 방송도 새벽기도로 알리지 않음
+            if svc not in MANUAL_GRACE and (parse_t(on[0]['snippet'].get('actualStartTime')) or NOW) < start + timedelta(hours=1):
                 started_event(on[0], key, svc, d)
         if NOW >= start:
             def started():
@@ -587,14 +588,6 @@ def started_event(b, key, name, d):
     t = parse_t(b['snippet'].get('actualStartTime'))
     if t and NOW - t < START_NEWS:
         event('live-' + key, f'🔴 {short(name)} 방송 시작', f'{md(d)} {t.astimezone(KST):%H:%M}', 'start')
-
-
-def part2_started(live):
-    """주일 2부는 직접 시작해서 정해진 시각이 없음. 방송 중인 것이 보이면 알림"""
-    d = NOW.astimezone(KST).date()
-    for b in live:
-        if d.weekday() == 6 and mine(b) and PART2_RE.search(title_of(b)) and '다시보기' not in title_of(b):
-            started_event(b, f'{d}-2부', '주일 2부', d)
 
 
 def jochan_started(live, up):
@@ -1019,7 +1012,6 @@ def run():
     move_regular(done, live)
     prepare_next(done, live, up)
     check_service(done, live, up)
-    part2_started(live)
     jochan_started(live, up)
     check_nas()
     now = NOW.astimezone(KST)
