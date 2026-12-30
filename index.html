@@ -458,6 +458,8 @@
   .kC { --k:#58d68d; --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); } .kF { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h10M4 18h7M18 14v7M14.500 17.500h7'/%3E%3C/svg%3E"); }
   .kP { --in:.2em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); } .kD { --in:.16em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); } .kB { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h11a5 5 0 0 1 0 10H9M8 5L4 9l4 4'/%3E%3C/svg%3E"); }
   /* 방송 중, 송출 중: 2.4초에 한 번 서서히 어두워졌다 밝아짐. 두 표시가 함께 깜박임(--bl) */
+  /* 편집 대기 영상이 있으면 스튜디오 편집 버튼의 불빛이 마우스를 올렸을 때(15%)보다 훨씬 진하게 천천히 밝아졌다 어두워짐 */
+  @keyframes hvBlink { 0%, 100% { --hv:0%; filter:none; } 50% { --hv:60%; filter:brightness(1.3); } } #tabs #hdCut.hot:not(#_) { animation:hvBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   @keyframes onBlink { 0%, 100% { opacity:1; } 50% { opacity:var(--lo, .32); } }
   .we.liv i, .bc.pgm .bd { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   /* 지금 작업 중이거나 기다리는 상태도 같은 박자로 깜박임 */
@@ -468,7 +470,7 @@
   @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:#24272b; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
-  @media (prefers-reduced-motion:reduce) { .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { #tabs #hdCut.hot:not(#_), .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
   .we.liv i { padding-left:9px; padding-right:7px; } @media (min-width:1000px) { .we.liv i { --dn:.045em; } }
   /* 전광판: 지금, 오늘, 내일을 은은한 색으로 구분하고 시각은 같은 색을 조금 밝게(평소 문구만. 경고와 알림은 한 색) */
   #autoStat .run b { font-weight:inherit; } #autoStat:is(.done, .retry):not(.note) .day { color:#8fdde6; } #autoStat:is(.done, .retry):not(.note) .tmr { color:#b7bdf2; } #autoStat:is(.done, .retry):not(.note) .run b { color:color-mix(in srgb, currentColor 55%, #fff); }  /* 지금은 초록(기다릴 때 호박색), 오늘은 하늘색, 내일은 연보라 */
@@ -684,7 +686,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-27';
+const VERSION = '2026-12-31-28';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1244,13 +1246,13 @@ const cutList = () => ((home && home.done) || []).filter(b => b.snippet.actualSt
 const cutDone = b => cutLen[b.id] ? (new Date(b.snippet.actualEndTime) - new Date(b.snippet.actualStartTime)) / 1000 - cutLen[b.id] > 120 : null;  // null: 아직 모름
 const cutConv = b => { const v = cutHd[b.id]; return !!v && Date.now() - new Date(b.snippet.actualEndTime) < 2 * 86400000 && (v.def === 'sd' || v.st === 'processing' && !cutDone(b)); };
 async function cutScan(force) {
-  if (!home || !token || Date.now() > tokenExp - 60000 || Date.now() - cutAt < (force ? 5000 : 600000)) return; cutAt = Date.now();
+  if (!home || !token || Date.now() > tokenExp - 60000 || Date.now() - cutAt < (force ? 5000 : cutList().some(cutConv) ? 290000 : 590000)) return; cutAt = Date.now();
   const ids = cutList().map(b => b.id); if (!ids.length) return;
   ((await api('/videos?part=contentDetails,processingDetails&id=' + ids.join(','))).items || []).forEach(v => { cutHd[v.id] = { def: (v.contentDetails || {}).definition, st: (v.processingDetails || {}).processingStatus }; const m = ((v.contentDetails || {}).duration || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); if (m) cutLen[v.id] = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); });
   cutShow();
 }
 function cutShow() {
-  const l = cutList(), left = l.filter(b => cutDone(b) === false && !cutConv(b)).length; $('hdCut').classList.toggle('hot', left > 0);
+  const l = cutList(), left = l.filter(b => cutDone(b) === false && !cutConv(b)).length; if (left && !$('hdCut').classList.contains('hot')) blinkSync($('hdCut')); $('hdCut').classList.toggle('hot', left > 0); $('hdCut').title = left ? `편집 대기 ${left}개` : '';
   if ($('cutMenu').hidden) return;
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const close = () => cutOpen(false);
@@ -1271,6 +1273,7 @@ document.addEventListener('click', e => { if (!$('cutMenu').hidden && !$('cutMen
 document.addEventListener('keydown', e => { if (e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === ',' || e.code === 'Comma')) { e.preventDefault(); if (!$('cutMenu').hidden) cutOpen(false); go('set'); } });  // ⌘ , 는 맥 앱들의 설정 단축키
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cutMenu').hidden) { cutOpen(false); $('hdCut').focus(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cutScan(true).catch(() => {}); });
+setInterval(() => { if (!document.hidden) cutScan().catch(() => {}); }, 60000);  // 목록을 열지 않아도 확인: 변환 중인 영상이 있으면 5분, 아니면 10분마다. 한 번에 유튜브 사용량 1
 $('wkRef').onclick = () => { if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
