@@ -649,7 +649,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-3';
+const VERSION = '2026-12-31-4';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -821,15 +821,40 @@ function tkSay(msg, cls) {  // cls: ok 알림, err 문제, 없으면 진행 중(
 }
 function tkEnd() { tkNote = null; tkShow(); }
 setInterval(() => { if (!tkNote) tkShow(); }, 5000);
+// 자동화 기록 + 앱에 등록한 특별 방송. 기록은 자동화가 30분마다 돌 때만 바뀌므로, 등록, 수정, 취소는 여기서 바로 반영함. 기록은 누구나 볼 수 있어 방송 이름은 이 화면에서만 붙임
+function monAll() {
+  const out = {}; Object.keys(monDays).forEach(d => { out[d] = { ...monDays[d] }; });
+  if (!home) return out;
+  const isSp = id => /^special(-|$)/.test(id), idOf = t => 'special-' + hhmm(t).replace(':', ''), times = spTimes(), names = {};
+  Object.entries(times).forEach(([title, t]) => { t = new Date(t); names[ymd(t) + idOf(t)] = title; });
+  const on = home.up.concat(home.live, home.done || []).map(b => b.snippet.title.trim()), box = home.sp.filter(b => !on.includes(b.snippet.title.trim())).map(b => ({ title: b.snippet.title.trim(), t: new Date(b.snippet.scheduledStartTime) }));
+  const moved = on.filter(x => times[x]).map(x => new Date(times[x])), all = box.map(x => x.t).concat(moved), keep = new Set(moved.map(t => ymd(t) + idOf(t)));
+  box.forEach(x => { names[ymd(x.t) + idOf(x.t)] = x.title; });
+  // 아직 예정인데 등록이 없어진(취소했거나 시각을 바꾼) 줄은 뺌
+  Object.keys(out).forEach(d => Object.keys(out[d]).forEach(id => { if (isSp(id) && out[d][id].s === 'wait' && !keep.has(d + id)) delete out[d][id]; }));
+  box.filter(x => +x.t > Date.now()).forEach(({ t }) => {  // 설정 시각은 automate.py의 special_due와 같게
+    const d = ymd(t), id = idOf(t), at = (h, m) => new Date(t.getFullYear(), t.getMonth(), t.getDate(), h, m), svc = { 3: '수요예배', 5: '금요기도회' }[t.getDay()], due = [at(6, 30)];
+    if (svc && !spSkip.includes(d + ' ' + svc) && at(...START[svc]) < t) due.push(at(...MOVE_AT[svc]));
+    if (t.getDay() === 0) due.push(at(16, 30));
+    all.forEach(o => { if (ymd(o) === d && o < t) due.push(new Date(+o + 1800000)); });
+    out[d] = out[d] || {}; out[d][id] = out[d][id] || { s: 'wait', at: hhmm(new Date(Math.min(Math.max(...due), +t - 1800000))) };
+  });
+  Object.keys(out).forEach(d => Object.keys(out[d]).forEach(id => {
+    const n = isSp(id) && names[d + id]; if (n) out[d][id] = { ...out[d][id], label: shortTitle({ snippet: { title: n } }) + ' 제목·썸네일 설정', start: id.slice(8, 10) + ':' + id.slice(10) };
+  }));
+  return out;
+}
 function renderMon() {
+  const mon = monAll();
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const kst = ms => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);  // 한국 날짜
   const today = kst(Date.now()), yest = kst(Date.now() - 86400000);
   const dName = d => { const [y, m, n] = d.split('-').map(Number); return `${m}/${n}(${'일월화수목금토'[new Date(y, m - 1, n).getDay()]})`; };
   const tName = (t, d) => (t.slice(0, 10) === d ? '' : dName(t.slice(0, 10)) + ' ') + t.slice(11);
-  const items = d => Object.values(monDays[d] || {}).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+  const items = d => Object.values(mon[d] || {}).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
   const label = (d, v) => {
     const lb = mk('div', 'lb', noDot(v.label)), sub = [];
+    if (v.start) sub.push(['', '', `특별 방송, ${v.start} 시작`]);
     if (v.failed) sub.push(['fail', '실패', tName(v.failed, d)]);
     if (v.why && v.s !== 'none') sub.push(['why', '이유', formal(v.why)]);
     if (v.s === 'done' && v.t) sub.push(v.failed ? ['fixed', '해결됨', tName(v.t, d)] : tName(v.t, d) !== v.at && ['', '', tName(v.t, d) + '에 완료']);
@@ -861,7 +886,7 @@ function renderMon() {
     });
     return t;
   };
-  const past = Object.keys(monDays).filter(d => d < today).sort().reverse(), now = items(today);
+  const past = Object.keys(mon).filter(d => d < today).sort().reverse(), now = items(today);
   const age = monRun ? Math.floor((Date.now() - Date.parse(monRun.created_at)) / 60000) : 0, stalled = age > 120;
   const bad = [...now, ...items(yest)].filter(v => v.s === 'fail').length;
   const badge = $('monBadge');
@@ -897,7 +922,7 @@ function renderMon() {
   }
   const plus = n => kst(Date.now() + n * 86400000), has = d => items(d).length;
   const week = past.filter(d => d >= plus(-7) && has(d)), older = past.filter(d => d < plus(-7));
-  const soon = Object.keys(monDays).filter(d => d > today && d <= plus(7) && has(d)).sort();
+  const soon = Object.keys(mon).filter(d => d > today && d <= plus(7) && has(d)).sort();
   // 칸 하나: 제목 줄에 건수를 색으로 구분해 붙임
   const chips = (days, order) => order.map(k => [k, days.flatMap(items).filter(v => monS(v) === k).length]).filter(x => x[1]).map(([k, n]) => mk('span', 'mp ' + k, `${MON_S[k]} ${n}`));
   const panel = (cls, title, tags, ...rest) => { const e = mk('section', 'mBox ' + cls), h = mk('div', 'mTop'); h.append(mk('h3', '', title), ...tags); e.append(h, ...rest); return e; };
