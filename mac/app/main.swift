@@ -93,12 +93,46 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
     // 유튜브 스튜디오는 교회 채널에 로그인된 크롬 프로필로, 나머지 링크는 평소 쓰는 브라우저로
     func openOut(_ u: URL) {
-        guard u.host == "studio.youtube.com", let dir = churchProfile() else { NSWorkspace.shared.open(u); return }
+        guard u.host == "studio.youtube.com" else { NSWorkspace.shared.open(u); return }
+        if let dir = savedProfile() ?? churchProfile() { openChrome(u, dir) } else { askProfile(u) }
+    }
+    func openChrome(_ u: URL, _ dir: String) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         p.arguments = ["-na", "Google Chrome", "--args", "--profile-directory=" + dir, u.absoluteString]
-        do { try p.run() } catch { NSWorkspace.shared.open(u) }
+        do { try p.run() } catch { tell("크롬을 열지 못했습니다", error.localizedDescription) }
     }
+    func tell(_ m: String, _ i: String) {
+        let a = NSAlert(); a.messageText = m; a.informativeText = i; a.addButton(withTitle: "확인"); a.beginSheetModal(for: window)
+    }
+    // 맥이 크롬 설정 읽기를 막으면 이름으로 찾을 수 없으므로, 프로필 경로를 한 번 받아 폴더 이름만 기억함
+    let chromeDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Google/Chrome")
+    func savedProfile() -> String? { UserDefaults.standard.string(forKey: "chromeProfile").flatMap(validProfile) }
+    func validProfile(_ s: String) -> String? {
+        let d = (s.trimmingCharacters(in: .whitespacesAndNewlines) as NSString).lastPathComponent
+        guard d.range(of: "^(Default|Profile [0-9]+)$", options: .regularExpression) != nil,
+              FileManager.default.fileExists(atPath: chromeDir.appendingPathComponent(d).path) else { return nil }
+        return d
+    }
+    func askProfile(_ u: URL?) {
+        let a = NSAlert(), t = NSTextField(frame: NSRect(x: 0, y: 0, width: 420, height: 24))
+        a.messageText = "크롬 프로필을 한 번만 알려 주시기 바랍니다"
+        a.informativeText = "크롬의 임마누엘교회 창 주소칸에 chrome://version 을 넣고, \"프로필 경로\"를 복사해 아래에 붙여넣습니다."
+        t.placeholderString = "/Users/.../Google/Chrome/Profile 1"
+        t.stringValue = savedProfile() ?? ""
+        a.accessoryView = t; a.addButton(withTitle: "저장"); a.addButton(withTitle: "취소")
+        a.window.initialFirstResponder = t
+        a.beginSheetModal(for: window) { r in
+            guard r == .alertFirstButtonReturn else { return }
+            guard let d = self.validProfile(t.stringValue) else {
+                DispatchQueue.main.async { self.tell("프로필 경로가 맞지 않습니다", "Default 또는 Profile 숫자로 끝나는 경로를 넣어야 합니다.") }
+                return
+            }
+            UserDefaults.standard.set(d, forKey: "chromeProfile")
+            if let u = u { self.openChrome(u, d) }
+        }
+    }
+    @objc func setProfile() { askProfile(nil) }
     // 크롬 설정 파일에서 이름이 "임마누엘교회"인 프로필의 폴더 이름을 찾음 (이름 목록만 읽음)
     func churchProfile() -> String? {
         let f = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Google/Chrome/Local State")
@@ -148,7 +182,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
             for i in items { if let i = i { m.addItem(withTitle: i.0, action: i.1, keyEquivalent: i.2) } else { m.addItem(.separator()) } }
             top.submenu = m; bar.addItem(top)
         }
-        add("Immanuel Studio", [("가리기", #selector(NSApplication.hide(_:)), "h"), nil, ("종료", #selector(NSApplication.terminate(_:)), "q")])
+        add("Immanuel Studio", [("크롬 프로필 정하기", #selector(setProfile), ""), nil, ("가리기", #selector(NSApplication.hide(_:)), "h"), nil, ("종료", #selector(NSApplication.terminate(_:)), "q")])
         add("편집", [("실행 취소", Selector(("undo:")), "z"), ("다시 실행", Selector(("redo:")), "Z"), nil,
                     ("오려두기", #selector(NSText.cut(_:)), "x"), ("복사", #selector(NSText.copy(_:)), "c"),
                     ("붙여넣기", #selector(NSText.paste(_:)), "v"), ("전체 선택", #selector(NSText.selectAll(_:)), "a")])
