@@ -6,9 +6,10 @@ T="$(mktemp -d)"; A="$T/Immanuel Studio.app"; DEST="$HOME/Applications/Immanuel 
 mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" "$T/i.iconset" "$HOME/Applications"
 swiftc -O -swift-version 5 main.swift -o "$A/Contents/MacOS/ImmanuelStudio" -framework Cocoa -framework WebKit
 for s in 16 32 128 256 512; do
-  sips -z $s $s icon.png --out "$T/i.iconset/icon_${s}x${s}.png" >/dev/null
-  sips -z $((s*2)) $((s*2)) icon.png --out "$T/i.iconset/icon_${s}x${s}@2x.png" >/dev/null
+  sips -z $s $s icon-onair.png --out "$T/i.iconset/icon_${s}x${s}.png" >/dev/null
+  sips -z $((s*2)) $((s*2)) icon-onair.png --out "$T/i.iconset/icon_${s}x${s}@2x.png" >/dev/null
 done
+cp icon-onair.png icon-play.png "$A/Contents/Resources/"
 iconutil -c icns "$T/i.iconset" -o "$A/Contents/Resources/icon.icns"
 cat > "$A/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>

@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Immanuel Studio</title>
 <meta name="apple-mobile-web-app-title" content="Immanuel Studio">
-<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
-<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
+<link rel="apple-touch-icon" href="icon-onair.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icon-onair.png">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@700&family=Tilt+Neon&display=swap" rel="stylesheet">
@@ -376,7 +376,7 @@
   .kL { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1'/%3E%3C/svg%3E"); }
   .kX { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
   /* 스튜디오 편집: 아직 안 자른 영상이 있으면 아주 옅은 분홍빛만 돔. 자르기는 컴퓨터에서만 되므로 아이폰과 아이패드(터치 화면)에서는 숨김 */
-  #tabs #hdCut.hot:not([aria-current]) { background:radial-gradient(90% 70% at 50% 115%, #ff9ad52e, #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs #hdCut.hot svg { color:#f2b3d6 !important; }
+  #tabs #hdCut.hot { --k:#ff9ad5; } #tabs #hdCut.hot svg { color:#f2b3d6 !important; }
   #cutMenu { position:absolute; z-index:30; width:430px; max-width:calc(100vw - 24px); padding:12px; border-radius:10px; background:#15181b; border:1px solid #3b424a; box-shadow:0 14px 40px #000c; } #cutMenu[hidden] { display:none; }
   #cutMenu p { margin:2px 6px 10px; font-size:15px; color:#aab1b8; }
   #cutMenu button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; margin:0 0 6px; padding:8px 12px; border-radius:7px; background:#22262a; color:#f3f5f6; font-size:17px; font-weight:600; text-align:left; box-shadow:none; }
@@ -447,6 +447,8 @@
   #autoStat .run :is(.p0, .p1, .p2, b) { text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); }
   /* 위로 넘길 때 카드의 번지는 빛이 머리판 양옆으로 새지 않게 화면 끝까지 덮음 */
   @media (max-width:999px) { #topBar { margin-left:-16px; margin-right:-16px; padding-left:16px; padding-right:16px; } }
+  .icoR { display:flex; gap:14px; flex-wrap:wrap; } .icoR img { width:84px; height:84px; border-radius:19px; display:block; }
+  #iconCard .icoR button { display:flex; flex-direction:column; align-items:center; gap:10px; width:auto; height:auto; padding:16px 22px 12px; margin:0; } #iconCard .icoR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
 </style>
 </head>
 <body data-tab="home">
@@ -563,6 +565,10 @@
   <p id="ntMsg" class="muted" role="status" style="margin:12px 0 0"></p>
   <p class="muted" style="margin:6px 0 0">이 소식은 캘린더로 옵니다. 조찬당회 링크와 ⚠️ 문제 알림은 미리 알림으로 항상 옵니다.</p>
 </details>
+<details class="card" id="iconCard"><summary>앱 아이콘</summary>
+  <div class="icoR"><button type="button" data-i="onair"><img src="icon-onair.png" alt="">ON AIR</button><button type="button" data-i="play"><img src="icon-play.png" alt="">재생 버튼</button></div>
+  <p id="icoMsg" class="muted" role="status" style="margin:12px 0 0"></p>
+</details>
 <details class="card" id="fontCard"><summary>제목 글꼴</summary>
   <p class="muted" style="margin:6px 0 10px">글꼴 파일을 고르면 이 기기의 맨 위 제목에만 씁니다. 파일은 이 기기에만 저장되고 인터넷에 올라가지 않습니다. 기기마다 한 번씩 골라 주시기 바랍니다.</p>
   <label for="fontFile">글꼴 파일 (ttf, otf, woff2)</label>
@@ -613,7 +619,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-27';
+const VERSION = '2026-12-30-28';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -708,6 +714,19 @@ document.addEventListener('mousedown', e => {
   if (!h || e.button || e.clientY > $('topBar').getBoundingClientRect().bottom || e.target.closest('button, a, input, textarea, select, iframe, #cutMenu, #topMsg')) return;
   e.preventDefault(); h.postMessage(1);
 });
+// 앱 아이콘 고르기. 맥 전용 앱은 Dock 아이콘을 바로 바꾸고, 그 밖에는 홈 화면이나 Dock에 추가할 때 쓰는 그림을 바꿈
+function setIcon(i) {
+  if (i !== 'play') i = 'onair';
+  document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(l => { l.href = 'icon-' + i + '.png'; });
+  document.querySelectorAll('#iconCard button').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === i));
+}
+{
+  const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.icon, fixed = !h && navigator.standalone && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  let cur = 'onair'; try { cur = localStorage.getItem('app_icon') || cur; } catch {}
+  setIcon(cur);
+  $('icoMsg').textContent = h ? '고르면 Dock 아이콘이 바로 바뀝니다.' : fixed ? '홈 화면에 이미 있는 아이콘은 여기서 바꿀 수 없습니다. 사파리에서 이 앱을 열어 아이콘을 고른 뒤 홈 화면에 추가하면 그 그림으로 들어갑니다.' : '고른 뒤 홈 화면이나 Dock에 추가하면 이 그림으로 들어갑니다. 이미 추가한 아이콘은 바뀌지 않습니다.';
+  document.querySelectorAll('#iconCard button').forEach(b => { b.disabled = fixed; b.onclick = () => { setIcon(b.dataset.i); try { localStorage.setItem('app_icon', b.dataset.i); } catch {} if (h) h.postMessage(b.dataset.i); }; });
+}
 // 맥 전체 화면처럼 창이 기준(2097×1159)보다 크면 화면 전체를 같은 비율로 키워 빈 곳 없이 채움
 const fitZ = () => document.documentElement.style.setProperty('--z', Math.max(1, Math.min(innerWidth / 2097, innerHeight / 1159)).toFixed(4));
 fitZ(); addEventListener('resize', fitZ);
