@@ -362,8 +362,8 @@
   .kE { --k:#35c3ff; } .kL { --k:#b99bff; } .kX { --k:#ff6a5c; } .kR { --k:#ffc93f; }
   .bc .bt button:not(.now):not(.arm), button.small, #tabs button:not([aria-current]) {
     color:#f3f5f6; background:radial-gradient(80% 60% at 50% 112%, color-mix(in srgb, var(--k) 15%, transparent), #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c);
-    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k) 50%, #2b3036), 0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) 14%, transparent); }
-  #tabs button { --k:#ffc93f; } #tabs button:not([aria-current]) { box-shadow:inset 0 0 0 1px #4a5058, 0 2px 5px #000a; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs button:not([aria-current]) svg { color:#ffd06a; }
+    box-shadow:0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) 14%, transparent); }
+  #tabs button { --k:#ffc93f; } #tabs button:not([aria-current]) { box-shadow:0 2px 5px #000a; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs button:not([aria-current]) svg { color:#ffd06a; }
   #tabs button[aria-current] { background:linear-gradient(#ffffff66, #ffffff1f 48%, #0000 50%), linear-gradient(#ffd46b,#f0a21a); box-shadow:inset 0 0 0 1px #ffe6a8, 0 2px 5px #000a, 0 0 18px #f0a81c88; }
   button.now { background:linear-gradient(#ffffff70, #ffffff24 48%, #0000 50%), linear-gradient(#7fd0ff,#2f93dc); box-shadow:inset 0 0 0 1px #c9ebff, 0 2px 5px #000a, 0 0 18px #35a8ff80; }
   .bc .bt button:not(.arm):active, button.small:active, #tabs button:active { transform:translateY(2px); filter:brightness(1.35); }
@@ -552,7 +552,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-18';
+const VERSION = '2026-12-30-19';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
