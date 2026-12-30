@@ -267,6 +267,8 @@
   #autoStat { display:block; position:relative; padding:0; overflow:hidden; border-radius:7px; background:#050a06; color:#58f08c; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; font-weight:600; text-align:left; white-space:pre; }
   #autoStat::after { content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px), repeating-linear-gradient(90deg,#0000 0 2px,#00000026 2px 3px), linear-gradient(90deg,#050a06,#0000 9% 91%,#050a06); }
   #autoStat .run { display:flex; width:max-content; height:100%; align-items:center; text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); animation:run var(--sec,24s) linear infinite; } #autoStat .run.hold, .tkJs #autoStat .run { animation-play-state:paused; } @media (hover:hover) { #autoStat:hover .run { animation-play-state:paused; } }
+  /* 위쪽 줄(시계, ON AIR, 제목)과 단추는 눌러도 글자 선택이나 복사 메뉴가 뜨지 않음. 문제 안내(#topMsg)와 입력 칸, 방송 제목은 선택됨 */
+  #topBar, button, summary, .bd, .pvb { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } #topBar { -webkit-tap-highlight-color:transparent; } #topMsg, #copyFallback, input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
   #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; }
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
