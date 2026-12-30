@@ -517,7 +517,7 @@ def arm_special(up):
 
 
 def task_id(s):
-    return 'special' if s[2] in SPECIAL else 'next' if s[4] else 'service'
+    return f"special-{SPECIAL[s[2]]['start']:%H%M}" if s[2] in SPECIAL else 'next' if s[4] else 'service'
 
 
 def carried(b, done):
@@ -984,7 +984,7 @@ def plan(d):
         out['jochan-thumb'] = ('22:00', '조찬당회 썸네일')
     for name, e in SPECIAL.items():
         if e['start'].date() == d:
-            out['special'] = (f'{special_due(name):%H:%M}', '임시 예배 제목·썸네일 설정')
+            out[f"special-{e['start']:%H%M}"] = (f'{special_due(name):%H:%M}', f"특별 방송 {e['start']:%H:%M} 제목·썸네일 설정")  # 하루에 여럿이면 한 줄씩. 앱(monAll)이 이 id로 이름을 찾음
     if w != 4:
         out['next'] = ('23:00', '다음 날 새벽기도 제목·썸네일 설정')
     return out
