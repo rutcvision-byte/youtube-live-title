@@ -231,7 +231,7 @@
   /* ── 방송센터 (맥) ── */
   #air { border:1px solid #6b3430; box-shadow:none; } #air.on { border-color:#ff9d92; box-shadow:0 0 16px #ff2d1f80; }
   h1 { text-align:center; } h1 b { font-family:AppTitle,"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; letter-spacing:0; }
-  .bc { box-shadow:0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 42%, transparent); }
+  .bc { --ln:50%; --gl:20%; box-shadow:0 0 0 1px color-mix(in srgb, var(--c) var(--ln), transparent), 0 0 22px color-mix(in srgb, var(--c) var(--gl), transparent); } .bc.pgm { --ln:100%; --gl:42%; }  /* 방송 중이 아닌 카드는 테두리를 연하게 */
   h1 b { display:block; font-weight:700; white-space:nowrap; }
   .bc .pic iframe { width:100%; height:100%; border:0; display:block; }
   @media (max-width:999px) { h1 { position:static; width:auto; height:auto; overflow:visible; display:block; order:-1; flex:1 1 100%; font-size:clamp(24px,7.6vw,36px); } #air { font-size:24px; padding:0 22px; } }
@@ -637,7 +637,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-29';
+const VERSION = '2026-12-31-1';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1121,6 +1121,7 @@ function cutOpen(on) {
 }
 $('hdCut').onclick = e => { e.stopPropagation(); cutOpen($('cutMenu').hidden); };
 document.addEventListener('click', e => { if (!$('cutMenu').hidden && !$('cutMenu').contains(e.target)) cutOpen(false); });
+document.addEventListener('keydown', e => { if (e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === ',' || e.code === 'Comma')) { e.preventDefault(); if (!$('cutMenu').hidden) cutOpen(false); go('set'); } });  // ⌘ , 는 맥 앱들의 설정 단축키
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cutMenu').hidden) { cutOpen(false); $('hdCut').focus(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cutScan(true).catch(() => {}); });
 $('wkRef').onclick = () => { if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
@@ -1990,7 +1991,7 @@ window.cdTick = ms => {
   const next = Math.min(...ts.filter(t => t > now - 180000));  // 시작 시각이 되면 송출이 잡힐 때까지 3분은 0으로 둠
   const sec = st ? Math.max(0, Math.round(now / 1000 - Math.floor(new Date(st) / 1000))) : Math.max(0, Math.ceil((next - now) / 1000));
   if (!st && !isFinite(next)) { box.hidden = true; return; }
-  box.hidden = false; box.className = st ? 'on' : sec < 60 ? 'last' : ''; $('cdL').textContent = st ? '방송 중' : '방송 전'; cdDraw(sec, !st);
+  box.hidden = false; box.className = st ? 'on' : sec < 60 ? 'last' : ''; $('cdL').textContent = st ? '방송 중' : '방송까지'; cdDraw(sec, !st);
   box.setAttribute('aria-label', `${$('cdL').textContent} ${Math.floor(sec / 3600)}시간 ${Math.floor(sec / 60) % 60}분`);
 };
 cdTick(Date.now());

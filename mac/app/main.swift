@@ -214,6 +214,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         o.beginSheetModal(for: window) { done($0 == .OK ? o.urls : nil) }
     }
 
+    // ⌘, : 웹 화면의 "설정" 메뉴를 누른 것과 같음
+    @objc func openSettings() {
+        window.makeKeyAndOrderFront(nil)
+        web.evaluateJavaScript("document.querySelector('#tabs [data-tab=\"set\"]')?.click()", completionHandler: nil)
+    }
+
     // 복사, 붙여넣기 단축키는 메뉴가 있어야 동작함
     func makeMenu() {
         let bar = NSMenu()
@@ -222,7 +228,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
             for i in items { if let i = i { m.addItem(withTitle: i.0, action: i.1, keyEquivalent: i.2) } else { m.addItem(.separator()) } }
             top.submenu = m; bar.addItem(top)
         }
-        add("Immanuel Studio", [("크롬 프로필 정하기", #selector(setProfile), ""), nil, ("가리기", #selector(NSApplication.hide(_:)), "h"), nil, ("종료", #selector(NSApplication.terminate(_:)), "q")])
+        add("Immanuel Studio", [("설정", #selector(openSettings), ","), ("크롬 프로필 정하기", #selector(setProfile), ""), nil, ("가리기", #selector(NSApplication.hide(_:)), "h"), nil, ("종료", #selector(NSApplication.terminate(_:)), "q")])
         add("편집", [("실행 취소", Selector(("undo:")), "z"), ("다시 실행", Selector(("redo:")), "Z"), nil,
                     ("오려두기", #selector(NSText.cut(_:)), "x"), ("복사", #selector(NSText.copy(_:)), "c"),
                     ("붙여넣기", #selector(NSText.paste(_:)), "v"), ("전체 선택", #selector(NSText.selectAll(_:)), "a")])
