@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-title" content="YouTube Studio">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
-<meta name="theme-color" content="#0f0f0f">
+<meta name="theme-color" content="#24272b">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-  :root { --bg:#0f0f0f; --card:#1e1e1e; --line:#333; --text:#f1f1f1; --muted:#aaa; --red:#ff3b30; --blue:#3ea6ff; --green:#2ecc71; }
+  :root { --bg:#24272b; --card:#303338; --line:#4a4f56; --text:#eef0f2; --muted:#bcc2c9; --red:#ff5a4c; --blue:#3ea6ff; --green:#2ecc71; }
   * { box-sizing:border-box; }
   html, body { overflow-x:hidden; overflow-x:clip; overscroll-behavior-x:none; max-width:100vw; }
   /* 아이패드 Safari 날짜 칸이 카드 밖으로 삐져나오는 문제 */
@@ -139,17 +139,78 @@
   .ntR input:disabled { opacity:.45; }
   .ntR input:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
   details summary { cursor:pointer; color:var(--muted); font-size:17px; padding:6px 0; }
+
+  /* ── 부조정실 외관 (2026-12-30) ── */
+  html { background:var(--bg); scroll-padding-top:calc(84px + env(safe-area-inset-top)); }
+  body { background:repeating-linear-gradient(0deg,#ffffff06 0 1px,#0000 1px 3px) var(--bg); }
+  :root { color-scheme:dark; } button, label, .muted, summary, #status, #curTitle { word-break:keep-all; overflow-wrap:anywhere; }
+  input[type=file]::file-selector-button { font:inherit; font-weight:600; color:#f3f5f6; background:#53585f; border:0; border-radius:6px; padding:7px 12px; margin-right:10px; }
+  .card { position:relative; background:linear-gradient(#3a3e44,#2d3035); border:0; border-radius:10px; padding:20px 18px; margin-bottom:18px; box-shadow:inset 0 1px 0 #ffffff26, 0 3px 8px #0008; }
+  body > .card::before { content:''; position:absolute; inset:7px; pointer-events:none; --s:radial-gradient(circle at 35% 30%,#a0a5ab,#4a4e54 70%); background:var(--s) 0 0/8px 8px,var(--s) 100% 0/8px 8px,var(--s) 0 100%/8px 8px,var(--s) 100% 100%/8px 8px; background-repeat:no-repeat; border-radius:4px; }
+  .card .card { background:#24272b; box-shadow:inset 0 1px 4px #0009; }
+  #topBar { background:var(--bg); border-bottom:0; flex-wrap:wrap; justify-content:space-between; align-items:stretch; gap:8px 14px; box-shadow:0 8px 14px -8px #000a; }
+  h1 { flex:1; align-self:center; font-size:21px; } #topMsg { flex:1 1 100%; background:#3a0f0c; border-color:#8c2a22; color:#ffb4ac; }
+  @media (max-width:560px) { h1 { position:absolute; width:1px; height:1px; overflow:hidden; } }
+  #air { display:flex; align-items:center; justify-content:center; min-height:52px; padding:0 15px; border-radius:7px; font-size:19px; font-weight:700; background:#3a1c1a; color:#b98a86; box-shadow:inset 0 2px 5px #0009; }
+  #air.on { background:#e0140a; color:#fff; box-shadow:0 0 22px #ff2d1f99, inset 0 0 12px #ffb3a888; }
+  #clock { display:flex; align-items:center; background:#0a0404; border-radius:7px; padding:9px 13px; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; }
+  #clock svg { display:block; height:34px; width:auto; overflow:hidden; fill:#ff3b26; } #ckOff { opacity:.1; }
+  button { background:linear-gradient(#53585f,#3d4147); color:#f3f5f6; border-radius:7px; box-shadow:inset 0 1px 0 #ffffff55, 0 3px 0 #15171a; margin-bottom:3px; }
+  button:active { transform:translateY(2px); box-shadow:inset 0 1px 0 #ffffff33, 0 1px 0 #15171a; }
+  button.primary { background:linear-gradient(#a8dcff,#4ba6e8); color:#03213a; }
+  button.save { background:linear-gradient(#ee3b2d,#c4150a); color:#fff; font-size:25px; min-height:84px; box-shadow:inset 0 2px 0 #ffffff55, 0 5px 0 #5c0a05, 0 0 26px #ff2d1f55; margin-bottom:8px; }
+  button.small { background:linear-gradient(#484d54,#363a40); border:0; color:#e6e9ec; }
+  :is(button, summary, a, input, textarea, select):focus-visible { outline:3px solid #8ed0ff; outline-offset:2px; }
+  .chips button, .preset .del { background:linear-gradient(#53585f,#3d4147); margin-bottom:3px; }
+  .chips button.on, .keys button.on { background:linear-gradient(#ffd877,#f0a81c); color:#2a1a00; box-shadow:inset 0 1px 0 #ffffff88, 0 3px 0 #15171a, 0 0 14px #f0a81c77; }
+  .chips button.pv-private { color:#ffa69e; }
+  .chips button.pv-private.on { background:linear-gradient(#e23a2d,#c4150a); color:#fff; box-shadow:inset 0 1px 0 #ffffff66, 0 3px 0 #15171a; }
+  .chips button.pv-public.on { background:linear-gradient(#a8dcff,#4ba6e8); color:#03213a; box-shadow:inset 0 1px 0 #ffffff88, 0 3px 0 #15171a, 0 0 14px #3f9be077; }
+  input:not([type=checkbox]), textarea, select.big, #nextPrivacy, .curBox, #preview { background-color:#0c0d0f !important; border:1px solid #000 !important; box-shadow:0 1px 0 #ffffff22; }
+  #title, #nextTitle, #spTitle { color:#ffd877; font-weight:600; }
+  input::placeholder, textarea::placeholder { color:#8d949c; }
+  .pvb.private, .mp.fail, #autoLine.err .ab { background:#c4150a; color:#fff; } .pvb.public { background:#1766c2; }
+  /* 모니터: 송출 중은 빨간 불, 예정은 초록 불, 고른 방송은 노란 테두리 */
+  #listCard { background:none; box-shadow:none; padding:0 5px; } #listCard::before { display:none; }
+  #list { display:grid; gap:24px; padding-top:7px; } #list .bc { margin:0; }
+  .bc { cursor:pointer; background:#0b0c0e; border:0; border-radius:8px; padding:8px; box-shadow:0 0 0 5px var(--tl), 0 0 22px var(--tg); }
+  .bc.pgm { --tl:#f0261a; --tg:#f0261a77; } .bc.pvw { --tl:#2fbf64; --tg:#2fbf6455; }
+  .bc.sel { outline:3px solid #ffd257; outline-offset:7px; }
+  .bc img { display:block; aspect-ratio:16/9; object-fit:cover; border-radius:3px; margin:0; }
+  .bc .tl { display:flex; align-items:flex-start; gap:9px; margin:10px 3px 0; } .bc .tl .t { min-width:0; }
+  .bc .live { flex:none; margin:0; font-size:16px; padding:3px 9px; border-radius:3px; background:#d91f13; } .bc .live.soon { background:#2fbf64; color:#04240f; }
+  .bc .mt { display:flex; justify-content:space-between; align-items:center; margin:8px 3px 2px; color:var(--muted); font-size:17px; }
+  .keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .keys button { margin-top:0; padding:10px 4px; min-height:70px; font-size:17px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; }
+  .keys svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #todayCard h2 { font-size:19px; margin:0 0 6px; }
+  #todayCard .monR { align-items:center; border-top:1px solid #ffffff1c; border-bottom:0; }
+  #todayCard .monR::before { content:''; flex:none; width:13px; height:13px; border-radius:50%; background:#646a72; }
+  #todayCard .monR.done::before { background:#3ddc78; box-shadow:0 0 9px #3ddc78; } #todayCard .monR.fail::before { background:#ff4a3c; box-shadow:0 0 9px #ff4a3c; } #todayCard .monR.retry::before { background:#ffcc33; box-shadow:0 0 9px #ffcc33; }
+  #loginCard { padding:14px 18px 16px; } #loginCard .row button { padding:13px 8px; font-size:19px; margin-top:0; }
+  @media (min-width:700px) {
+    #list { gap:28px; }
+    #editCard { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 28px; align-items:start; } #editCard[hidden] { display:none; }
+    #gGo .save { min-height:110px; } .col { min-width:0; } .col:last-child { grid-column:1 / -1; margin-top:18px; } .col > .g:first-child > label:first-child { margin-top:0 !important; }
+    .keys { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  }
+  /* 아이패드 가로·맥: 위는 모니터와 오늘 자동화, 아래는 조작판 */
+  @media (min-width:1000px) {
+    body, body:has(#editCard:not([hidden])) { display:grid; grid-template-columns:minmax(0,1fr) 340px; column-gap:24px; grid-template-rows:auto auto auto auto 1fr; align-items:start; }
+    body > *, body:has(#editCard:not([hidden])) > *, body:has(#editCard:not([hidden])) > .card { grid-column:1 / -1; min-width:0; }
+    #topBar { grid-row:1; } #autoLine { grid-row:2; } #setupCard { grid-row:3; } #loginCard { grid-row:4; } #todayCard { grid-row:5; } #spCard { grid-row:7; } #monCard { grid-row:8; } #moreCard { grid-row:9; } body > p { grid-row:10; }
+    body:has(#listCard:not([hidden])) > #listCard { grid-column:1; grid-row:4 / span 2; } body:has(#listCard:not([hidden])) > :is(#loginCard, #todayCard) { grid-column:2; }
+    #list.one { grid-template-columns:minmax(0,1fr); }
+    #keyCard { display:none; }
+    body > #editCard, body:has(#editCard:not([hidden])) > #editCard { grid-column:1 / -1; grid-row:6; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.col:last-child { grid-column:3; margin-top:0; }
+  }
 </style>
 </head>
 <body>
 <div id="ptr" hidden></div>
-<header id="topBar"><h1><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><span class="logo">Studio</span></h1><div id="topMsg" hidden></div></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1>예배 방송 부조정실</h1><div id="clock"><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div><div id="topMsg" hidden></div></header>
 <div id="autoLine" hidden></div>
-
-<details class="card" id="monCard" hidden><summary><span>자동화 현황판</span><span class="mp" id="monBadge"></span></summary>
-  <div id="monBody"></div>
-</details>
-
 
 <div class="card" id="setupCard">
   <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
@@ -158,13 +219,87 @@
   <p class="muted">이 페이지 주소(<span id="origin"></span>)를 Google Cloud의 "승인된 JavaScript 원본"에 넣어야 로그인이 됩니다.</p>
 </div>
 
-<div class="card">
+<div class="card" id="loginCard">
   <div class="row">
     <button class="primary" id="loginBtn">Google 로그인</button>
     <button id="refreshBtn" disabled>새로고침</button>
   </div>
   <div class="row"><a href="#" id="switchAcct" class="acct">다른 계정으로</a><div style="flex:1"></div></div>
   <div id="status"></div>
+</div>
+
+<div class="card" id="listCard" hidden>
+  <label id="listLabel">방송 중 / 예정</label>
+  <div id="list"></div>
+  <details style="margin-top:10px">
+    <summary>방송이 안 보이면: 영상 주소로 직접 불러오기</summary>
+    <input id="manualId" placeholder="youtube.com/live/... 또는 영상 ID" autocapitalize="off" style="margin-top:8px">
+    <button id="manualBtn">불러오기</button>
+  </details>
+</div>
+
+<div class="card" id="keyCard">
+  <label>바꿀 것 고르기</label>
+  <div class="keys">
+    <button type="button" data-go="gTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>제목</button>
+    <button type="button" data-go="gThumb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 4"/></svg>썸네일</button>
+    <button type="button" data-go="gSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/></svg>공개 범위</button>
+    <button type="button" data-go="spCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>임시 예배</button>
+    <button type="button" data-go="todayCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화</button>
+    <button type="button" data-go="moreCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button>
+  </div>
+</div>
+
+<div class="card" id="editCard" hidden>
+  <div class="col"><div class="g" id="gCur"><label>지금 설정되어 있는 라이브 스트리밍 제목</label>
+  <div class="curBox">
+    <img id="curThumb" alt="" hidden>
+    <div id="curTitle"></div>
+  </div>
+  <button class="small copy" id="copyCur">링크 복사</button>
+  <input id="copyFallback" readonly hidden style="margin-top:8px; font-size:18px">
+
+  </div>
+  <div class="g" id="gTitle"><div class="sec">변경할 스트리밍 제목</div>
+  <p class="muted" style="margin:4px 0 0">보통은 자동으로 바뀌어요. 직접 바꿔야 할 때만 아래 순서대로 쓰세요.</p>
+
+  <label class="step">날짜 지정</label>
+  <div class="chips" id="dayChips"></div>
+  <input id="bDate" type="date" style="margin-top:8px">
+
+  <label class="step">제목 지정</label>
+  <p class="muted" id="svcHint">먼저 날짜를 고르세요.</p>
+  <div class="chips" id="svcChips"></div>
+  <div id="locBox" hidden>
+    <label style="margin-top:14px">장소</label>
+    <div class="chips" id="locChips"></div>
+    <p class="muted" id="locInfo"></p>
+  </div>
+  </div></div>
+  <div class="col"><div class="g" id="gName"><label for="title" style="margin-top:14px">만들어진 제목 (직접 고쳐도 돼요)</label>
+  <textarea id="title" maxlength="100"></textarea>
+  <div class="count"><span id="cnt">0</span>/100</div>
+
+  </div>
+  <div class="g" id="gThumb"><label class="step">썸네일 지정</label>
+  <img id="thumbPrev" alt="" style="width:100%;border-radius:8px;display:none;margin-bottom:6px">
+  <p class="muted" id="thumbInfo" style="margin:0 0 8px">썸네일은 그대로 둬요.</p>
+  <label for="thumbFile" style="font-size:16px">이번만 다른 사진 고르기</label>
+  <input id="thumbFile" type="file" accept="image/*" style="font-size:18px">
+  <label class="chk" id="saveDefBox" hidden><input type="checkbox" id="saveDefault"> <span id="saveDefText">이 사진을 이 예배 기본 썸네일로 저장</span></label>
+
+  </div></div>
+  <div class="col"><div class="g" id="gSet"><label class="step">스트리밍 설정</label>
+  <label style="margin-top:6px">공개 범위</label>
+  <div class="chips" id="privChips"></div>
+  <p class="muted" id="privWarn" hidden style="color:#ffb340">공개로 바꾸면 적용하는 순간 모든 사람이 볼 수 있어요.</p>
+  <label style="margin-top:14px" for="plSel">재생목록</label>
+  <select id="plSel" class="big"><option value="">추가 안 함</option></select>
+  <p class="muted" id="plInfo" style="margin:6px 0 0"></p>
+  </div>
+  <div class="g" id="gGo"><div id="preview"></div>
+  <button class="save" id="saveBtn">유튜브에 적용</button>
+  <button id="resetBtn" class="small">처음 상태로 되돌리기</button></div></div>
 </div>
 
 <div class="card" id="spCard" hidden>
@@ -194,63 +329,11 @@
   <div id="spList"></div>
 </div>
 
-<div class="card" id="listCard" hidden>
-  <label id="listLabel">방송 중 / 예정</label>
-  <div id="list"></div>
-  <details style="margin-top:10px">
-    <summary>방송이 안 보이면: 영상 주소로 직접 불러오기</summary>
-    <input id="manualId" placeholder="youtube.com/live/... 또는 영상 ID" autocapitalize="off" style="margin-top:8px">
-    <button id="manualBtn">불러오기</button>
-  </details>
-</div>
+<div class="card" id="todayCard" hidden><h2>오늘 자동화</h2><div id="todayBody"></div></div>
 
-<div class="card" id="editCard" hidden>
-  <label>지금 설정되어 있는 라이브 스트리밍 제목</label>
-  <div class="curBox">
-    <img id="curThumb" alt="" hidden>
-    <div id="curTitle"></div>
-  </div>
-  <button class="small copy" id="copyCur">링크 복사</button>
-  <input id="copyFallback" readonly hidden style="margin-top:8px; font-size:18px">
-
-  <div class="sec">변경할 스트리밍 제목</div>
-  <p class="muted" style="margin:4px 0 0">보통은 자동으로 바뀌어요. 직접 바꿔야 할 때만 아래 순서대로 쓰세요.</p>
-
-  <label class="step">날짜 지정</label>
-  <div class="chips" id="dayChips"></div>
-  <input id="bDate" type="date" style="margin-top:8px">
-
-  <label class="step">제목 지정</label>
-  <p class="muted" id="svcHint">먼저 날짜를 고르세요.</p>
-  <div class="chips" id="svcChips"></div>
-  <div id="locBox" hidden>
-    <label style="margin-top:14px">장소</label>
-    <div class="chips" id="locChips"></div>
-    <p class="muted" id="locInfo"></p>
-  </div>
-  <label for="title" style="margin-top:14px">만들어진 제목 (직접 고쳐도 돼요)</label>
-  <textarea id="title" maxlength="100"></textarea>
-  <div class="count"><span id="cnt">0</span>/100</div>
-
-  <label class="step">썸네일 지정</label>
-  <img id="thumbPrev" alt="" style="width:100%;border-radius:8px;display:none;margin-bottom:6px">
-  <p class="muted" id="thumbInfo" style="margin:0 0 8px">썸네일은 그대로 둬요.</p>
-  <label for="thumbFile" style="font-size:16px">이번만 다른 사진 고르기</label>
-  <input id="thumbFile" type="file" accept="image/*" style="font-size:18px">
-  <label class="chk" id="saveDefBox" hidden><input type="checkbox" id="saveDefault"> <span id="saveDefText">이 사진을 이 예배 기본 썸네일로 저장</span></label>
-
-  <label class="step">스트리밍 설정</label>
-  <label style="margin-top:6px">공개 범위</label>
-  <div class="chips" id="privChips"></div>
-  <p class="muted" id="privWarn" hidden style="color:#ffb340">공개로 바꾸면 적용하는 순간 모든 사람이 볼 수 있어요.</p>
-  <label style="margin-top:14px" for="plSel">재생목록</label>
-  <select id="plSel" class="big"><option value="">추가 안 함</option></select>
-  <p class="muted" id="plInfo" style="margin:6px 0 0"></p>
-  <div id="preview"></div>
-  <button class="save" id="saveBtn">유튜브에 적용</button>
-  <button id="resetBtn" class="small">처음 상태로 되돌리기</button>
-</div>
-
+<details class="card" id="monCard" hidden><summary><span>자동화 현황판</span><span class="mp" id="monBadge"></span></summary>
+  <div id="monBody"></div>
+</details>
 
 
 <details class="card" id="moreCard"><summary>더 보기 (알림 설정, 새로 만들기, 프리셋, 로그인 유지)</summary>
@@ -299,7 +382,8 @@
 
 <p class="muted" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-1';
+const VERSION = '2026-12-30-2';
+const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
@@ -332,6 +416,34 @@ function renderAuto() {
   if (kind !== 'ok' && why2) { const w = document.createElement('span'); w.className = 'why'; w.textContent = '(' + why2 + ')'; el.append(w); }
 }
 loadAuto();
+// 부조정실 시계(한국 시각). 첫 숫자가 1이면 왼쪽 획이 없어 비어 보이므로 그만큼 화면을 잘라 좌우 여백을 같게 함
+{
+  const HX=(x,y,w)=>`M${x} ${y}l4-4h${w-8}l4 4l-4 4h${8-w}z`, VX=(x,y,h)=>`M${x} ${y}l4 4v${h-8}l-4 4l-4-4v${8-h}z`;
+  const SEG=[HX(5,5,28),VX(34,6,28),VX(34,36,28),HX(5,65,28),VX(4,36,28),VX(4,6,28),HX(5,35,28)].map(String);
+  const ON=['012345','12','01643','01623','5612','05623','056423','012','0123456','012356'];
+  const shift=(d,dx)=>d.replace(/^M([\d.]+)/,(m,x)=>'M'+(+x+dx));
+  const X=[0,48,112,160,224,272], COL=[98,210];
+  const digits = t => [...t].map((c, i) => [...ON[+c]].map(k => shift(SEG[k], X[i])).join('')).join('');
+  const tick = () => {
+    if (document.hidden) return;
+    const now = Date.now(), t = new Date(now + 9 * 3600000).toISOString().slice(11, 19).replace(/:/g, ''), one = t[0] === '1';
+    $('ckOn').setAttribute('d', digits(t));
+    $('ckOff').setAttribute('d', one ? digits('188888') : digits('888888'));
+    $('ckOn').ownerSVGElement.setAttribute('viewBox', one ? '30 0 280 70' : '0 0 310 70');
+    $('ckDot').style.opacity = now % 1000 < 500 ? 1 : .3;
+  };
+  $('ckDot').setAttribute('d', COL.map(x => `M${x - 4} 19h8v8h-8zM${x - 4} 43h8v8h-8z`).join(''));
+  tick(); setInterval(tick, 250); document.addEventListener('visibilitychange', tick);
+}
+function setAir(on) { $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
+// 버튼판: 고치는 칸으로 바로 이동
+document.querySelectorAll('.keys button').forEach(b => b.onclick = () => {
+  const e = $(b.dataset.go);
+  if (e.hidden || (e.classList.contains('g') && $('editCard').hidden)) return status('먼저 로그인해서 방송을 불러오세요.', 'err');
+  if (e.tagName === 'DETAILS') e.open = true;
+  document.querySelectorAll('.keys button').forEach(x => x.classList.toggle('on', x === b));
+  e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+});
 // 자동화 현황판: monitor.json(날마다 할 일과 결과, 자동화가 적음) + GitHub 실행 기록(마지막 실행 시각). 로그인 없이 보임
 const MON_RUNS = 'https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1';
 const MON_S = { wait: '예정', retry: '재시도 중', fail: '실패', done: '완료', none: '기록 없음' };
@@ -410,6 +522,7 @@ function renderMon() {
   const week = past.filter(d => d >= plus(-7) && has(d)), older = past.filter(d => d < plus(-7));
   const soon = Object.keys(monDays).filter(d => d > today && d <= plus(7) && has(d)).sort();
   const cnt = (days, s) => days.flatMap(items).filter(v => v.s === s).length;
+  $('todayCard').hidden = !now.length; $('todayBody').replaceChildren(...now.map(v => { const e = row(today, v); e.classList.add(v.s); return e; }));
   if (now.length) body.append(table('오늘', [today])); else body.append(mk('div', 'monH', `오늘 ${dName(today)}`), mk('p', 'muted', '오늘 기록이 아직 없어요. 자동화가 다음에 실행되면 나타나요.'));
   const g = mk('div', 'monG');
   if (soon.length) g.append(table(`앞으로 7일 예약 ${cnt(soon, 'wait')}건`, soon));
@@ -449,7 +562,6 @@ fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.t
 }).catch(() => {});
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
 const API = 'https://www.googleapis.com/youtube/v3';
-const $ = id => document.getElementById(id);
 loadMon();
 let token = localStorage.getItem('yt_token'), tokenExp = +localStorage.getItem('yt_token_exp') || 0, tokenClient = null, current = null;
 function clearToken() { token = null; tokenExp = 0; localStorage.removeItem('yt_token'); localStorage.removeItem('yt_token_exp'); }
@@ -632,18 +744,21 @@ async function loadLive(keepId) {
     .sort((x, y) => rank(x.b) - rank(y.b) || (x.b.snippet.scheduledStartTime || '9').localeCompare(y.b.snippet.scheduledStartTime || '9'));
   const items = live.concat(upcoming);
   $('listCard').hidden = false;
-  const list = $('list'); list.innerHTML = '';
+  const list = $('list'); list.innerHTML = ''; setAir(live.length > 0);
   $('listLabel').textContent = live.length ? '방송 중 / 예정' : '예정';
   list.classList.toggle('one', items.length === 1);
   if (!items.length) {
     status('진행 중이거나 예정된 방송이 없습니다. 급하면 아래 "다음 방송 새로 만들기"를 쓰세요.', 'err');
     $('editCard').hidden = true; $('moreCard').open = $('nextCard').open = true; return;
   }
+  const live0 = live.length;  // 방송 중 다음에 오는 첫 예정 방송
   items.forEach(({ b, live, main }, i) => {
-    const el = document.createElement('div'); el.className = 'bc';
+    const el = document.createElement('div'); el.className = 'bc ' + (live ? 'pgm' : 'pvw');
     const th = b.snippet.thumbnails && (b.snippet.thumbnails.medium || b.snippet.thumbnails.default);
-    const badge = live ? '<span class="live">LIVE</span>' : '<span class="live soon">예정</span>';
-    el.innerHTML = (th ? '<div class="th"><img alt="">' + badge + '</div>' : badge) + '<div class="tl"><span class="t"></span>' + (PRIV[b.status && b.status.privacyStatus] ? '<span class="pvb ' + b.status.privacyStatus + '">' + PRIV[b.status.privacyStatus] + '</span>' : '') + '</div>';
+    const badge = live ? '<span class="live">송출 중</span>' : '<span class="live soon">' + (i === live0 ? '다음' : '예정') + '</span>';
+    el.innerHTML = (th ? '<div class="th"><img alt=""></div>' : '') + '<div class="tl">' + badge + '<span class="t"></span></div><div class="mt"><span></span>' + (PRIV[b.status && b.status.privacyStatus] ? '<span class="pvb ' + b.status.privacyStatus + '">' + PRIV[b.status.privacyStatus] + '</span>' : '') + '</div>';
+    const st = live && b.snippet.actualStartTime ? new Date(b.snippet.actualStartTime) : null;
+    el.querySelector('.mt span').textContent = st ? pad(st.getHours()) + ':' + pad(st.getMinutes()) + ' 시작' : live ? '방송 중' : '시작 전';
     if (th) el.querySelector('img').src = th.url;
     el.querySelector('.t').textContent = b.snippet.title;
     const cp = document.createElement('button'); cp.className = 'small copy'; cp.style.display = 'block'; cp.textContent = '링크 복사';
