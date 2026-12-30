@@ -376,6 +376,13 @@
   .kX { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
   .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
   .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
+  /* 방송 뒤 할 일: ① 재생목록으로 이동 ② 다음 방송 설정. 버튼을 눌러도 한 줄 그대로라 카드 높이가 바뀌지 않음 */
+  .bc.end { --c:#8b949e; } .bc.end .bd { background:#59626c; }
+  #cards .bc .bt .now { flex:1.7 1 0; display:flex; align-items:center; justify-content:center; gap:.5em; }
+  .bc .bt .now b { display:grid; place-items:center; width:1.5em; height:1.5em; border-radius:50%; background:#03213a; color:#8fd6ff; font-size:.85em; line-height:1; }
+  #cards .bc .bt .fin { flex:1.7 1 0; background:#0f2c1a; color:#7af0a2; font-weight:700; } #cards .bc .bt .res { flex:1.7 1 0; background:#33270a; color:#ffd257; font-weight:700; }
+  @media (max-width:1199px) { #cards .bc .bt:has(.now, .fin, .res) { flex-wrap:nowrap; gap:8px; } #cards .bc .bt:has(.now, .fin, .res) > * { font-size:16px; white-space:nowrap; } #cards .bc.nx .bt .fin { display:none; } }
+  @media (max-width:395px) { .bc:is(.end, .nx) .sub { font-size:15px; letter-spacing:-.02em; } }
   @media (min-width:1700px) { #cards.onair .pgm .bt button.ic { min-width:132px; } }
   /* 방송 중, 송출 중: 1초 켜지고 1초 어두워짐. 두 표시가 함께 깜박임(--bl) */
   @keyframes onBlink { 0%, 46% { opacity:1; } 54%, 94% { opacity:.28; } 100% { opacity:1; } }
@@ -552,7 +559,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-19';
+const VERSION = '2026-12-30-20';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -785,11 +792,12 @@ async function autoCheck(force) {
   const q = st => api('/liveBroadcasts?part=status&broadcastStatus=' + st + '&broadcastType=all&maxResults=10');
   const [a, u] = await Promise.all([q('active'), q('upcoming')]); tkOk = Date.now();
   loadAuto();
-  if (liveSig(a, u) === lastSig) return;
+  // 설정 예약이 있는데 새 방송의 스트림 키나 제목이 늦게 채워진 경우에는 상태가 같아도 다시 읽음
+  const same = liveSig(a, u) === lastSig; if (same && !(resGet() && home.up.length)) return;
   const keep = current ? current.id : undefined, t = $('title').value, pv = bPriv;
   await loadLive(keep);
   if (keep && current && current.id === keep) { $('title').value = t; bPriv = pv; renderPriv(); updateCount(); }
-  status('방송 상태가 바뀌어서 목록을 새로 불러왔습니다.', 'ok');
+  if (!same) status('방송 상태가 바뀌어서 목록을 새로 불러왔습니다.', 'ok'); else if (tkNote && tkNote.cls === 'busy') status('');
 }
 setInterval(() => autoCheck().catch(() => {}), 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(true).catch(() => {}); });
@@ -984,7 +992,10 @@ async function loadLive(keepId) {
   const items = live.concat(upcoming);
   showIn(); setAir(live.length > 0); $('spCard').hidden = false;
   home = { live: live.map(x => x.b), up: upcoming.map(x => x.b), sp: boxes, done: c.items || [], key: mainKey }; tkOk = Date.now(); renderHome(); tkShow();
+  resRun();
   if (!items.length) {
+    // 방송이 끝나고 유튜브가 다음 방송을 만들기까지 보통 36~110분 걸림. 그동안은 정상이라 경고하지 않음
+    if ((c.items || []).some(b => Date.now() - new Date(b.snippet.actualEndTime || 0) < 2 * 3600000)) { status(''); current = null; $('editCard').hidden = true; if (document.body.dataset.tab === 'edit') go('home'); return; }
     status('진행 중이거나 예정된 방송이 없습니다. 급하면 설정의 "다음 방송 새로 만들기"를 쓰시기 바랍니다.', 'err');
     current = null; $('editCard').hidden = true; $('nextCard').open = true; if (document.body.dataset.tab === 'edit') go('home'); return;
   }
@@ -1691,9 +1702,9 @@ function setWhen(o) {  // 자동화가 제목·썸네일을 바꾸는 때
   const s = new Date(o.t); if (o.svc.includes('새벽')) { s.setDate(s.getDate() - 1); s.setHours(23, 0); } else if (o.svc === '구역공과') s.setHours(6, 30); else if (o.svc === '주일 2부') return ''; else s.setHours(17, 0);
   return s > new Date() ? `${dayWord(s)} ${hhmm(s)}에 제목과 썸네일 자동 설정` : '자동 설정 확인 중';
 }
-// 지금 변경: 자동화(automate.py의 set_next, service_thumb)와 같은 제목·썸네일을 바로 넣음. 구역공과·주일 2부는 장소와 그림이 매주 달라 "고치기"로
+// 지금 변경: 자동화(automate.py의 set_next, service_thumb)와 같은 제목·썸네일을 바로 넣음(버튼 이름은 "다음 방송 설정"). 구역공과·주일 2부는 장소와 그림이 매주 달라 "고치기"로
 const QUICK = ['새벽기도', '주일 새벽기도', '수요예배', '금요기도회'];
-const svcThumbs = {}, nowSet = {};  // nowSet: 방금 바꾼 방송. 유튜브 썸네일 주소는 잠시 옛 그림을 주므로 올린 그림을 보여 줌
+const svcThumbs = {}, nowSet = {}; try { Object.assign(nowSet, JSON.parse(localStorage.getItem('yt_now_set') || '{}')); } catch {}  // nowSet: 방금 바꾼 방송. 유튜브 썸네일 주소는 잠시 옛 그림을 주므로 올린 그림을 보여 줌
 async function repoThumb(svc, y) {  // 예배자동화 폴더의 그 해 그림. 맥에서 올린 파일 이름은 자모가 풀려 있음(NFD)
   const n = svc.includes('새벽') ? '새벽기도회' : svc;
   for (; y >= 2027; y--) for (const f of ['NFD', 'NFC']) { const r = await fetch('예배자동화/' + encodeURIComponent(`${y} ${n}.png`.normalize(f))).catch(() => null); if (r && r.ok) return r.blob(); }
@@ -1720,15 +1731,70 @@ async function setNow(c) {
   await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: b.id, snippet }) });
   localStorage.removeItem('yt_draft_' + b.id);
   let warn = jpg ? '' : '썸네일로 쓸 그림을 찾지 못했습니다.';
-  if (jpg) try { await uploadThumb(jpg, b.id); nowSet[b.id] = o.svc; } catch (e) { warn = e.message; }
+  if (jpg) try { await uploadThumb(jpg, b.id); nowSet[b.id] = o.svc; localStorage.setItem('yt_now_set', JSON.stringify({ [b.id]: o.svc })); } catch (e) { warn = e.message; }
   await loadLive().catch(() => {});
   status(warn ? '제목만 바꿨습니다: ' + title + '\n⚠️ ' + warn + ' "제목 수정"에서 썸네일을 골라 주시기 바랍니다.' : '✅ 지금 바꿨습니다: ' + title, warn ? 'err' : 'ok');
 }
 // 제목이 맞으면 셋팅 완료. 자동화 기록에 썸네일까지 끝났거나 앱에서 직접 바꾼 경우만 썸네일도 완료라고 씀
-function setDone(o) {
+function setDone(o, id) {
+  if (nowSet[id] === o.svc) return '제목, 썸네일 셋팅 완료';
   const key = d => new Date(+d + 9 * 3600000).toISOString().slice(0, 10), day = key(o.t), prev = key(+o.t - 86400000), it = (d, n) => Object.values((monDays || {})[d] || {}).find(v => v.label === n + ' 제목·썸네일 설정');
   const v = it(day, o.svc) || it(prev, '다음 날 ' + o.svc.replace('주일 ', ''));
   return v && v.s === 'done' ? '제목, 썸네일 셋팅 완료' : v && v.s === 'fail' ? '제목 셋팅 완료, 썸네일은 확인이 필요합니다' : '제목 셋팅 완료';
+}
+// ── 방송 뒤 할 일: 자동화가 할 일을 먼저 끝내는 버튼. 안 누르면 자동화가 원래 시각에 함 ──
+const MOVE_AT = { 새벽기도: [6, 30], 수요예배: [21, 0], 금요기도회: [22, 30] };  // automate.py의 MOVE_AT과 같게
+const ifNot = o => { const w = setWhen(o); return w.includes('자동 설정') && w.includes('에 ') ? '안 누르면 ' + w.replace('에 제목과 썸네일 자동 설정', '에 자동으로 설정합니다') : w; };
+// 먼저 있을 특별 방송이 다음 방송을 쓸 차례면 그 뒤의 예배는 아직 설정하지 않음
+const spFirst = o => home.sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > Date.now() && s < +o.t; }) || home.up.some(b => { const p = readTitle(b.snippet.title); return p.special && +p.d < +o.t; });
+const plMoved = {}, plAsk = {}; let moving = '', setting = '';
+const endSvc = b => Object.keys(MOVE_AT).find(n => b.snippet.title.trim().endsWith(n));
+function endedCard() {  // 방금 끝난 정규 방송. 30분보다 짧게 끊긴 것과 일부 공개는 자동화처럼 보지 않음
+  if (!home || home.live.length) return null;
+  const b = home.done.filter(x => x.snippet.actualEndTime && x.snippet.actualStartTime).sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime))[0], svc = b && endSvc(b);
+  if (!svc || b.status.privacyStatus === 'unlisted') return null;
+  const e = new Date(b.snippet.actualEndTime), age = Date.now() - e; if (e - new Date(b.snippet.actualStartTime) < 1800000) return null;
+  if (age < 86400000) askMoved(b);
+  const ok = !!plMoved[b.id]; if (age > (ok || !(b.id in plMoved) ? 3 : 24) * 3600000) return null;  // 옮긴 뒤에는 끝난 지 3시간까지만 보임
+  const due = new Date(e); due.setHours(...MOVE_AT[svc]);
+  return { b, k: 'end', bd: '방송 끝남', at: dayWord(e) + ' ' + hhmm(e) + ' 종료', t: -1, ok, sub: ok ? `"${REG_PL}"에 옮겼습니다` : +due > Date.now() ? `안 누르면 ${hhmm(due)}에 자동으로 옮깁니다` : '자동으로 옮기는 중입니다. 지금 눌러도 됩니다' };
+}
+async function regPl() {
+  await loadPlaylists(); const o = [...$('plSel').options].find(x => x.textContent === REG_PL);
+  if (!o) throw new Error(`재생목록 "${REG_PL}"을 찾지 못했습니다.`); return o.value;
+}
+const inPl = async (pl, id) => !!((await api('/playlistItems?part=id&playlistId=' + pl + '&videoId=' + id)).items || []).length;
+function askMoved(b) {  // 이미 옮겼는지 유튜브에서 확인. 아직이면 4분마다 다시 봄
+  if (plMoved[b.id] || moving || !token || Date.now() > tokenExp - 60000 || Date.now() - (plAsk[b.id] || 0) < 240000) return; plAsk[b.id] = Date.now();
+  regPl().then(pl => inPl(pl, b.id)).then(v => { if (moving === b.id || plMoved[b.id]) return; const was = plMoved[b.id]; plMoved[b.id] = v; if (was !== v) renderHome(); }).catch(() => {});
+}
+async function moveNow(b) {
+  if (moving) return; moving = b.id; renderHome();
+  try {
+    await getToken(); const pl = await regPl();
+    if (!await inPl(pl, b.id)) await api('/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: pl, resourceId: { kind: 'youtube#video', videoId: b.id } } }) });
+    plMoved[b.id] = true; status('✅ 재생목록에 옮겼습니다: ' + b.snippet.title, 'ok');
+  } catch (e) { status('재생목록 이동 실패: ' + e.message, 'err'); }
+  moving = ''; renderHome();
+}
+// 설정 예약: 유튜브가 다음 방송을 만들기 전에 누르면 이 기기에 적어 두고, 앱이 열려 있을 때 생기면 바로 설정
+const resKey = o => ymd(o.t) + ' ' + o.svc;
+function resGet() { let v = null; try { v = JSON.parse(localStorage.getItem('yt_res') || 'null'); } catch {} if (v && v.t < Date.now()) { localStorage.removeItem('yt_res'); v = null; } return v; }
+function resSet(o) { if (o) localStorage.setItem('yt_res', JSON.stringify({ k: resKey(o), t: +o.t, n: 0 })); else localStorage.removeItem('yt_res'); }
+async function setStep(c, auto) {
+  if (setting) return; setting = resKey(c.o); renderHome(); let err = null;
+  try { await setNow(c); } catch (e) { err = e; }
+  setting = '';
+  if (!err) resSet(null);
+  else {
+    const v = auto && resGet(); if (v && v.n < 2) { v.n++; localStorage.setItem('yt_res', JSON.stringify(v)); } else { resSet(null); status('설정 실패: ' + err.message + '\n원래 시각에 자동화가 다시 설정합니다.', 'err'); }
+  }
+  renderHome();
+}
+function resRun() {
+  const v = resGet(); if (!v || setting || home.live.length) return;
+  const c = homeCards().find(x => x.o && x.b && resKey(x.o) === v.k); if (!c) return;
+  if (c.ok) { resSet(null); renderHome(); } else if (c.quick) setStep(c, true);
 }
 function homeCards() {
   const { live = [], up = [], sp = [] } = home || {}, now = Date.now(), times = spTimes(Object.fromEntries(sp.map(b => [b.snippet.title.trim(), b.snippet.scheduledStartTime])));
@@ -1743,18 +1809,22 @@ function homeCards() {
     if (o && !used.has(o)) {
       guess = true; used.add(o);
       // 아직 앞 방송 제목인 예정 방송: 카드에는 이번 예배로 보이고 "지금 변경"을 낼 수 있음. 먼저 있을 임시 예배가 이 방송을 쓸 차례면 내지 않음
-      const cd = b.contentDetails || {}, first = sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > now && s < +o.t; });
+      const cd = b.contentDetails || {}, first = spFirst(o);
       const quick = !same && !first && QUICK.includes(o.svc) && !st && b.status.privacyStatus === 'public' && !!home.key && cd.boundStreamId === home.key && !!p.svc;
-      out.push({ b, o, quick, title: quick ? titleOf(o.svc, o.t, '') : '', at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? setDone(o) : (quick ? '유튜브는 아직 앞 방송 제목, ' + setWhen(o).replace('제목과 썸네일 자동 설정', '자동 변경') : setWhen(o)), ok: same, t: +o.t, reg: 1 });
+      out.push({ b, o, quick, title: quick ? titleOf(o.svc, o.t, '') : '', at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? setDone(o, b.id) : (quick ? ifNot(o) : setWhen(o)), ok: same, t: +o.t, reg: 1 });
     }
     else out.push({ b, bd: '예정', at: st ? dayWord(st) + ' ' + hhmm(new Date(st)) : '시작 전', sub: '', t: st ? +new Date(st) : 8e15 });
   });
-  const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length, lim = Math.max(2, 3 - spN);
-  for (const o of occ) { const n = out.filter(x => x.reg).length; if (n >= lim) break; if (!used.has(o)) { used.add(o); out.push({ fill: n >= 2, o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
+  const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length, end = endedCard(), lim = end ? Math.max(1, 2 - spN) : Math.max(2, 3 - spN);
+  if (end) out.push(end);
+  for (const o of occ) { const n = out.filter(x => x.reg).length; if (n >= lim) break; if (!used.has(o)) { used.add(o); out.push({ fill: n >= (end ? 1 : 2), o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
   const moved = new Set(up.map(b => b.snippet.title.trim()));
   sp.filter(b => !moved.has(b.snippet.title.trim())).forEach(b => { const t = new Date(b.snippet.scheduledStartTime); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났습니다' : '예약됨 ✓ 그날 앞 방송이 끝나면 자동 설정', ok: +t >= now, t: +t }); });
   out.sort((a, b) => a.t - b.t);
-  const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) { n.k = 'nx'; n.bd = '예정 방송'; }
+  const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) {
+    n.k = 'nx'; n.bd = '예정 방송'; n.step = !!end;
+    if (!n.b && home && home.key && !live.length && QUICK.includes(n.o.svc) && !spFirst(n.o)) { const v = resGet(); n.res = v && v.k === resKey(n.o) ? 'on' : 'can'; n.sub = n.res === 'on' ? '유튜브에 다음 방송이 생기면 바로 설정합니다' : ifNot(n.o); }
+  }
   out.forEach(x => { x.bd = x.bd || '정규 방송'; });
   return out;
 }
@@ -1821,7 +1891,15 @@ function renderHome() {
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     const bd = mk('span', 'bd', c.bd); if (c.k === 'pgm') blinkSync(bd); hd.append(bd, mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
-    if (!b) bt.append(mk('span', '', '자동으로 설정됩니다'));
+    const big = (no, text, busy, fn) => { const x = mk('button', 'primary now'); x.type = 'button'; x.disabled = !!busy; if (busy) x.textContent = busy; else x.append(...(no ? [mk('b', '', no)] : []), text); x.onclick = fn; return x; };
+    const setBtn = fn => big(c.step && '2', '다음 방송 설정', setting && setting === resKey(c.o) && '설정하는 중...', fn);
+    if (!b && c.res === 'on') { const x = mk('button', 'ic kX', '예약 취소'); x.type = 'button'; x.onclick = () => { resSet(null); renderHome(); status('설정 예약을 취소했습니다. 원래 시각에 자동으로 설정합니다.', 'ok'); }; bt.append(mk('span', 'res', '설정 예약됨, 기다리는 중'), x); }
+    else if (!b && c.res) bt.append(setBtn(async () => { resSet(c.o); renderHome(); status('설정을 예약했습니다. 앱을 열어 두면 다음 방송이 생길 때 바로 설정합니다.', 'ok'); }));
+    else if (!b) bt.append(mk('span', '', '자동으로 설정됩니다'));
+    else if (c.k === 'end') {
+      const l = mk('button', 'ic kL', '링크 복사'); l.type = 'button'; l.onclick = () => copyLink(b.id, l);
+      bt.append(c.ok ? mk('span', 'fin', '이동 완료 ✓') : big('1', '재생목록으로 이동', moving === b.id && '옮기는 중...', () => moveNow(b)), l);
+    }
     else if (c.box) {
       const x = mk('button', 'ic kX', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
       const calm = () => { clearInterval(tm); left = 0; x.classList.remove('arm'); x.textContent = '등록 취소'; };
@@ -1839,15 +1917,7 @@ function renderHome() {
       const e = mk('button', 'ic kE', '제목 수정'), l = mk('button', 'ic kL', '링크 복사'); e.type = l.type = 'button';
       e.onclick = () => { status(''); go('edit'); if (current && current.id === b.id) { if (localStorage.getItem('yt_draft_' + b.id)) status('저장하지 않은 제목이 남아 있습니다. "유튜브에 적용"을 눌러야 반영됩니다.', 'ok'); return; } e.disabled = true; select(b.id).catch(x => { go('home'); status(x.message, 'err'); }).finally(() => { e.disabled = false; }); };
       l.onclick = () => copyLink(b.id, l);
-      if (c.quick) {
-        const q = mk('button', 'primary now ic kN', '지금 변경'); let arm = 0; q.type = 'button';
-        q.onclick = async () => {
-          if (Date.now() > arm) { arm = Date.now() + 4000; q.textContent = '한 번 더 누르면 바로 바뀝니다'; setTimeout(() => { if (!q.disabled) q.textContent = '지금 변경'; }, 4000); return; }
-          q.disabled = true; q.textContent = '바꾸는 중...';
-          try { await setNow(c); } catch (x) { q.disabled = false; q.textContent = '지금 변경'; status('변경 실패: ' + x.message, 'err'); }
-        };
-        bt.append(q);
-      }
+      if (c.quick) bt.append(setBtn(() => setStep(c))); else if (c.step && c.ok) bt.append(mk('span', 'fin', '설정 완료 ✓'));
       bt.append(e, l);
     }
     box.append(hd, mk('h3', '', c.title || b.snippet.title), mk('div', 'sub' + (c.ok ? ' ok' : ''), c.sub), bt); el.append(pic, box); if (tvId) tvKeep = { id: tvId, el }; return el;
@@ -1855,7 +1925,7 @@ function renderHome() {
   const kept = els.find(e => e.isConnected); [...$('cards').children].forEach(e => { if (e !== kept) e.remove(); });
   let past = !kept; els.forEach(e => { if (e === kept) past = true; else if (past) $('cards').append(e); else $('cards').insertBefore(e, kept); });
   $('cards').scrollLeft = keepX;
-  const extra = cards.filter(c => c.b && c.k !== 'pgm' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
+  const extra = cards.filter(c => c.b && c.k !== 'pgm' && c.k !== 'end' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
   // 지금 송출 중인 방송을 편성표의 예배와 맞춤: 제목의 날짜와 예배로 찾고, 제목이 아직 안 바뀌었으면 시작 시각이 가까운 예배로 봄
   const week = regDays(7), liveRows = [], onSvc = new Set();
   ((home && home.live) || []).forEach(b => {
