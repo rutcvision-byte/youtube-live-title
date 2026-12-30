@@ -361,11 +361,11 @@
   button { --k:#aebccb; }
   .kE { --k:#35c3ff; } .kL { --k:#b99bff; } .kX { --k:#ff6a5c; } .kR { --k:#ffc93f; }
   .bc .bt button:not(.now):not(.arm), button.small, #tabs button:not([aria-current]) {
-    color:#f3f5f6; background:radial-gradient(70% 55% at 50% 108%, color-mix(in srgb, var(--k) 42%, transparent), #0000), linear-gradient(#ffffff1f, #ffffff0a 48%, #0000 50%), linear-gradient(#30353b,#141619);
-    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k) 42%, #2b3036), inset 0 -2px 0 color-mix(in srgb, var(--k) 80%, transparent), 0 3px 0 #08090a, 0 5px 14px color-mix(in srgb, var(--k) 20%, transparent); }
-  #tabs button { --k:#ffc93f; } #tabs button:not([aria-current]) { box-shadow:inset 0 0 0 1px #474d55, inset 0 -2px 0 #ffc93f59, 0 3px 0 #08090a; background:linear-gradient(#ffffff1f, #ffffff0a 48%, #0000 50%), linear-gradient(#30353b,#141619); } #tabs button:not([aria-current]) svg { color:#ffd06a; }
-  #tabs button[aria-current] { background:linear-gradient(#ffffff66, #ffffff1f 48%, #0000 50%), linear-gradient(#ffd46b,#f0a21a); box-shadow:inset 0 0 0 1px #ffe6a8, 0 3px 0 #5e3c00, 0 0 18px #f0a81c88; }
-  button.now { background:linear-gradient(#ffffff70, #ffffff24 48%, #0000 50%), linear-gradient(#7fd0ff,#2f93dc); box-shadow:inset 0 0 0 1px #c9ebff, 0 3px 0 #0b3a5c, 0 0 18px #35a8ff80; }
+    color:#f3f5f6; background:radial-gradient(80% 60% at 50% 112%, color-mix(in srgb, var(--k) 15%, transparent), #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k) 50%, #2b3036), 0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) 14%, transparent); }
+  #tabs button { --k:#ffc93f; } #tabs button:not([aria-current]) { box-shadow:inset 0 0 0 1px #4a5058, 0 2px 5px #000a; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs button:not([aria-current]) svg { color:#ffd06a; }
+  #tabs button[aria-current] { background:linear-gradient(#ffffff66, #ffffff1f 48%, #0000 50%), linear-gradient(#ffd46b,#f0a21a); box-shadow:inset 0 0 0 1px #ffe6a8, 0 2px 5px #000a, 0 0 18px #f0a81c88; }
+  button.now { background:linear-gradient(#ffffff70, #ffffff24 48%, #0000 50%), linear-gradient(#7fd0ff,#2f93dc); box-shadow:inset 0 0 0 1px #c9ebff, 0 2px 5px #000a, 0 0 18px #35a8ff80; }
   .bc .bt button:not(.arm):active, button.small:active, #tabs button:active { transform:translateY(2px); filter:brightness(1.35); }
   @media (hover:hover) { .bc .bt button:not(.arm):hover, button.small:hover, #tabs button:hover { filter:brightness(1.22); } }
   .ic:not([hidden]):not(.arm) { display:flex; align-items:center; justify-content:center; gap:.45em; }
@@ -377,6 +377,14 @@
   .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
   .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
   @media (min-width:1700px) { #cards.onair .pgm .bt button.ic { min-width:132px; } }
+  /* 방송 중, 송출 중: 1초 켜지고 1초 어두워짐. 두 표시가 함께 깜박임(--bl) */
+  @keyframes onBlink { 0%, 46% { opacity:1; } 54%, 94% { opacity:.28; } 100% { opacity:1; } }
+  .we.liv i, .bc.pgm .bd { animation:onBlink 2s linear infinite; animation-delay:var(--bl, 0s); }
+  @media (prefers-reduced-motion:reduce) { .we.liv i, .bc.pgm .bd { animation:none; } }
+  .we.liv i { padding-left:9px; padding-right:7px; } @media (min-width:1000px) { .we.liv i { --dn:.045em; } }
+  /* 전광판: 문단과 시각을 색으로 살짝 구분(평소 문구만. 경고와 알림은 한 색) */
+  #autoStat .run b { font-weight:inherit; } #autoStat.done:not(.note) .p1 { color:#6fe0ea; } #autoStat.done:not(.note) .p2 { color:#b9ea74; } #autoStat.done:not(.note) .run b { color:#ffc95a; }
+  #autoStat .run :is(.p0, .p1, .p2, b) { text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); }
   /* 위로 넘길 때 카드의 번지는 빛이 머리판 양옆으로 새지 않게 화면 끝까지 덮음 */
   @media (max-width:999px) { #topBar { margin-left:-16px; margin-right:-16px; padding-left:16px; padding-right:16px; } }
 </style>
@@ -544,7 +552,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-16';
+const VERSION = '2026-12-30-17';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -651,12 +659,14 @@ function tkShow() {
   const as = $('autoStat'), t = v.parts.join(GAP), cls = v.cls + (tkNote ? ' note' : ''); as.hidden = false; if (as.className !== cls) as.className = cls;
   if (t === tkText) return; tkText = t;  // 같은 문구면 그대로 둬서 흐르던 자리에서 끊기지 않음
   as.setAttribute('aria-label', '전광판: ' + v.parts.join('. ')); as.replaceChildren();
+  // 문단마다 색을 살짝 다르게(p0~p2), 시각은 호박색
+  const paint = (x, end) => { x.replaceChildren(); v.parts.forEach((q, i) => { const g = document.createElement('span'); g.className = 'p' + i % 3; q.split(/(\d{1,2}:\d{2})/).forEach((y, j) => { if (j % 2) { const h = document.createElement('b'); h.textContent = y; g.append(h); } else g.append(y); }); x.append(...(i ? [GAP] : []), g); }); x.append(end); };
   const run = document.createElement('span'); run.className = 'run'; run.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 2; i++) { const x = document.createElement('span'); x.textContent = t + GAP; run.append(x); }
+  for (let i = 0; i < 2; i++) { const x = document.createElement('span'); paint(x, GAP); run.append(x); }
   as.append(run);
   const fit = () => {  // 다 들어가는 짧은 문구는 가운데에 멈춰 두고, 긴 문구만 흐르게 함
     const w = run.firstChild.offsetWidth, still = v !== tkBase && w < as.clientWidth + 40, sec = Math.max(v === tkBase ? 12 : 6, w / (v === tkBase ? 55 : 85));
-    run.classList.toggle('still', still); run.firstChild.textContent = still ? t : t + GAP; run.style.setProperty('--sec', sec + 's'); return still ? 0 : sec;
+    run.classList.toggle('still', still); paint(run.firstChild, still ? '' : GAP); run.style.setProperty('--sec', sec + 's'); return still ? 0 : sec;
   };
   const sec = fit(); document.fonts.ready.then(() => { if (run.isConnected) fit(); }); return sec;
 }
@@ -1758,6 +1768,39 @@ window.cdTick = ms => {
 };
 cdTick(Date.now());
 let homeTurn = 0;
+const blinkSync = e => e.style.setProperty('--bl', -(Date.now() % 2000) + 'ms');  // 따로 만들어져도 같은 박자로 깜박이게 함
+// 방송 화면 지킴이: 방송은 계속되는데 앱 안의 유튜브 재생기만 멈추면 다시 재생함. 사람이 직접 멈춘 것은 그대로 둠
+const YT = 'https://www.youtube.com';
+let tvW = null;
+const tvSay = o => { try { tvW.v.contentWindow.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...o }), YT); } catch (e) {} };
+function tvWatch(v) {
+  tvW = { v, src: v.src, st: null, t: -1, at: Date.now(), heard: false, played: false, hold: false, nudged: 0, tries: 0, last: 0, shown: Date.now() };
+  v.addEventListener('load', () => { if (tvW && tvW.v === v) { let n = 0; const go = () => { if (!tvW || tvW.v !== v || ++n > 10) return; tvSay({ event: 'listening' }); if (!tvW.heard) setTimeout(go, 500); }; tvW.heard = false; go(); } });
+}
+addEventListener('message', e => {
+  const w = tvW; if (!w || e.origin !== YT || e.source !== w.v.contentWindow) return;
+  let d; try { d = JSON.parse(e.data); } catch (x) { return; } w.heard = true;
+  const i = d.event === 'onStateChange' ? { playerState: d.info } : d.info; if (!i || typeof i !== 'object') return;
+  if (typeof i.currentTime === 'number' && i.currentTime !== w.t) { w.t = i.currentTime; w.at = Date.now(); }
+  if (typeof i.playerState === 'number' && i.playerState !== w.st) {
+    w.st = i.playerState; if (w.st === 1) { w.played = true; w.hold = false; w.nudged = 0; }
+    if (w.st === 2) w.hold = !document.hidden && document.activeElement === w.v && Date.now() - w.shown > 3000;  // 화면을 보면서 재생기를 눌러 멈춘 경우
+  }
+});
+document.addEventListener('visibilitychange', () => { if (tvW && !document.hidden) tvW.shown = tvW.at = Date.now(); });
+function tvCheck() {
+  const w = tvW, now = Date.now(); if (!w || !w.v.isConnected) return;
+  if (document.hidden || !w.v.offsetParent) { w.at = now; return; }
+  if (!w.heard || w.hold) return;
+  const stuck = now - w.at; if (w.st === 1 && stuck < 5000 && now - w.last > 120000) w.tries = 0;
+  if (w.st !== 0 && stuck < (w.st === 2 ? 3000 : 15000)) return;
+  if (w.st !== 0 && !w.nudged) { w.nudged = now; tvSay({ event: 'command', func: 'playVideo', args: [] }); return; }  // 먼저 재생 단추만 누름
+  if (w.st !== 0 && now - w.nudged < 8000) return;
+  if (now - w.last < Math.min(60000, 15000 * w.tries) || (!w.played && w.tries >= 2)) return;
+  w.last = w.at = now; w.tries++; w.nudged = 0; w.st = null; w.heard = false; w.v.src = w.src;  // 그래도 멈춰 있으면 지금 방송 위치로 다시 연결
+  if (w.tries === 1) status('방송 화면이 멈춰서 다시 연결했습니다.', 'ok');
+}
+setInterval(tvCheck, 3000);
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
 const shortTitle = b => b.snippet.title.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/, '').replace(/^임마누엘교회\s*/, '');
 function renderHome() {
@@ -1773,9 +1816,9 @@ function renderHome() {
     const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
     const mineTh = !b || c.quick || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
-    if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1'; v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
+    if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
-    hd.append(mk('span', 'bd', c.bd), mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
+    const bd = mk('span', 'bd', c.bd); if (c.k === 'pgm') blinkSync(bd); hd.append(bd, mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
     if (!b) bt.append(mk('span', '', '자동으로 설정됩니다'));
     else if (c.box) {
       const x = mk('button', 'ic kX', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
@@ -1822,7 +1865,7 @@ function renderHome() {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
     const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : +o.t < Date.now() - 2 * 3600000 ? 'past' : '', s: o.off ? '없음' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '자동' }))
       .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d)).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows).sort((a, b) => a.t - b.t);
-    rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); w.append(e); });
+    rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); if (r.c === 'liv') blinkSync(e.lastChild); w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
     return w;
   }));
