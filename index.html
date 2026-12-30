@@ -344,7 +344,7 @@
   @media (min-width:1000px) and (max-width:1199px) { #topBar { --g:448px; } #topBar #air { width:190px; font-size:41px; } #topBar :is(#cd, #clock) { padding:0 11px; } #topBar :is(#clock, #cd) svg { height:34px; } #topBar #cdL { font-size:16px; } }
   @media (min-width:1000px) and (max-width:1099px) { #topBar h1 { font-size:33px; } #topBar #tabs button svg { display:none; } #topBar #air { width:170px; font-size:37px; } }
   /* 검정 배경에서는 시계와 전광판에 얇은 회색 테두리와 옅은 빛 */
-  @media (max-width:699px), (max-height:499px) and (pointer:coarse) { #topBar :is(#cd, #clock, #autoStat) { box-shadow:inset 0 0 0 1px #59626c, 0 0 9px #9cc4e02e; } #topBar :is(#cd, #clock) { background:#0a0c0f; } #topBar #autoStat { outline:1px solid #59626c; outline-offset:-1px; } }
+  @media (max-width:699px), (max-height:499px) and (pointer:coarse) { #topBar :is(#cd, #clock, #autoStat) { box-shadow:inset 0 0 0 1px #3b424a, 0 0 9px #9cc4e01c; } #topBar :is(#cd, #clock) { background:#0a0c0f; } #topBar #autoStat { outline:1px solid #3b424a; outline-offset:-1px; } }
   /* 두 시계 모두 이름을 붙임. 자리가 좁으면 이름을 숫자 위에, 넓은 맥에서는 숫자 왼쪽에 */
   #ckL { color:#19b8ff; white-space:nowrap; font-weight:700; line-height:1.1; }
   @media (min-width:700px) {
@@ -355,6 +355,30 @@
   @media (min-width:2000px) {
     #topBar { --g:800px; } #topBar :is(#cd, #clock) { flex-direction:row; justify-content:space-between; gap:14px; padding:0 20px; } #topBar :is(#cdL, #ckL) { font-size:24px; } #topBar :is(#cd, #clock) svg { height:50px; }
   }
+  /* 배지: 실제 아이폰 화면에서 잰 만큼만 글자를 내림 */
+  @media (max-width:999px) { .bc .bd, .pvb { --dn:.018em; } .we.liv i { --dn:.022em; } }
+  /* 버튼: 방송 장비의 어두운 유리 키. 그림과 아래쪽 불빛에 기능별 색(--k)이 들어옴 */
+  button { --k:#aebccb; }
+  .kE { --k:#35c3ff; } .kL { --k:#b99bff; } .kX { --k:#ff6a5c; } .kR { --k:#ffc93f; }
+  .bc .bt button:not(.now):not(.arm), button.small, #tabs button:not([aria-current]) {
+    color:#f3f5f6; background:radial-gradient(70% 55% at 50% 108%, color-mix(in srgb, var(--k) 42%, transparent), #0000), linear-gradient(#ffffff1f, #ffffff0a 48%, #0000 50%), linear-gradient(#30353b,#141619);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k) 42%, #2b3036), inset 0 -2px 0 color-mix(in srgb, var(--k) 80%, transparent), 0 3px 0 #08090a, 0 5px 14px color-mix(in srgb, var(--k) 20%, transparent); }
+  #tabs button { --k:#ffc93f; } #tabs button:not([aria-current]) { box-shadow:inset 0 0 0 1px #474d55, inset 0 -2px 0 #ffc93f59, 0 3px 0 #08090a; background:linear-gradient(#ffffff1f, #ffffff0a 48%, #0000 50%), linear-gradient(#30353b,#141619); } #tabs button:not([aria-current]) svg { color:#ffd06a; }
+  #tabs button[aria-current] { background:linear-gradient(#ffffff66, #ffffff1f 48%, #0000 50%), linear-gradient(#ffd46b,#f0a21a); box-shadow:inset 0 0 0 1px #ffe6a8, 0 3px 0 #5e3c00, 0 0 18px #f0a81c88; }
+  button.now { background:linear-gradient(#ffffff70, #ffffff24 48%, #0000 50%), linear-gradient(#7fd0ff,#2f93dc); box-shadow:inset 0 0 0 1px #c9ebff, 0 3px 0 #0b3a5c, 0 0 18px #35a8ff80; }
+  .bc .bt button:not(.arm):active, button.small:active, #tabs button:active { transform:translateY(2px); filter:brightness(1.35); }
+  @media (hover:hover) { .bc .bt button:not(.arm):hover, button.small:hover, #tabs button:hover { filter:brightness(1.22); } }
+  .ic:not([hidden]):not(.arm) { display:flex; align-items:center; justify-content:center; gap:.45em; }
+  .ic:not(.arm)::before { content:''; flex:none; width:1.12em; height:1.12em; margin-top:calc(-1 * var(--dn)); background:var(--k); -webkit-mask:var(--i) center / contain no-repeat; mask:var(--i) center / contain no-repeat; }
+  .now.ic::before { background:#03213a; }
+  .kE { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 19zM14.500 6l3.500 3.500'/%3E%3C/svg%3E"); }
+  .kL { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1'/%3E%3C/svg%3E"); }
+  .kX { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
+  .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
+  .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
+  @media (min-width:1700px) { #cards.onair .pgm .bt button.ic { min-width:132px; } }
+  /* 위로 넘길 때 카드의 번지는 빛이 머리판 양옆으로 새지 않게 화면 끝까지 덮음 */
+  @media (max-width:999px) { #topBar { margin-left:-16px; margin-right:-16px; padding-left:16px; padding-right:16px; } }
 </style>
 </head>
 <body data-tab="home">
@@ -379,7 +403,7 @@
 
 <section id="cards" data-v="home" aria-label="방송"></section>
 
-<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
+<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card" id="editCard" data-v="edit" hidden>
   <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목·썸네일 수정</h2></div>
@@ -388,7 +412,7 @@
     <img id="curThumb" alt="" hidden>
     <div id="curTitle"></div>
   </div>
-  <button class="small copy" id="copyCur" hidden>링크 복사</button>
+  <button class="small copy ic kL" id="copyCur" hidden>링크 복사</button>
 
   </div>
   <div class="g" id="gTitle">
@@ -454,7 +478,7 @@
     <button class="save" id="spSave">등록하기</button>
   </div>
   <p id="spMsg" class="muted" role="status" style="margin:12px 0 0;white-space:pre-line"></p>
-  <button class="small copy" id="spCopy" hidden>링크 복사</button>
+  <button class="small copy ic kL" id="spCopy" hidden>링크 복사</button>
 </div>
 
 <details class="card" id="monCard" data-v="auto" open hidden><summary><span>자동화 현황판</span><span class="mp" id="monBadge"></span></summary>
@@ -520,7 +544,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-15';
+const VERSION = '2026-12-30-16';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1754,7 +1778,7 @@ function renderHome() {
     hd.append(mk('span', 'bd', c.bd), mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
     if (!b) bt.append(mk('span', '', '자동으로 설정됩니다'));
     else if (c.box) {
-      const x = mk('button', '', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
+      const x = mk('button', 'ic kX', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
       const calm = () => { clearInterval(tm); left = 0; x.classList.remove('arm'); x.textContent = '등록 취소'; };
       x.onclick = async () => {
         if (!left) {  // 첫 번째 누름: 빨갛게 바뀌고 5초를 셈
@@ -1767,11 +1791,11 @@ function renderHome() {
       };
       bt.append(x);
     } else {
-      const e = mk('button', '', '제목 수정'), l = mk('button', '', '링크 복사'); e.type = l.type = 'button';
+      const e = mk('button', 'ic kE', '제목 수정'), l = mk('button', 'ic kL', '링크 복사'); e.type = l.type = 'button';
       e.onclick = () => { status(''); go('edit'); if (current && current.id === b.id) { if (localStorage.getItem('yt_draft_' + b.id)) status('저장하지 않은 제목이 남아 있습니다. "유튜브에 적용"을 눌러야 반영됩니다.', 'ok'); return; } e.disabled = true; select(b.id).catch(x => { go('home'); status(x.message, 'err'); }).finally(() => { e.disabled = false; }); };
       l.onclick = () => copyLink(b.id, l);
       if (c.quick) {
-        const q = mk('button', 'primary now', '지금 변경'); let arm = 0; q.type = 'button';
+        const q = mk('button', 'primary now ic kN', '지금 변경'); let arm = 0; q.type = 'button';
         q.onclick = async () => {
           if (Date.now() > arm) { arm = Date.now() + 4000; q.textContent = '한 번 더 누르면 바로 바뀝니다'; setTimeout(() => { if (!q.disabled) q.textContent = '지금 변경'; }, 4000); return; }
           q.disabled = true; q.textContent = '바꾸는 중...';
