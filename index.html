@@ -47,7 +47,7 @@
   .pvb { display:inline-block; font-size:15px; font-weight:700; padding:2px 9px; border-radius:6px; margin-left:8px; vertical-align:2px; }
   .pvb.public { background:#1a73e8; color:#fff; } .pvb.unlisted { background:#ffcc33; color:#000; } .pvb.private { background:var(--red); color:#fff; }
   #autoLine .ab { display:table; font-size:17px; padding:2px 10px; border-radius:6px; margin:0 auto 6px; }
-  #autoLine.wait .ab { background:#ffcc33; color:#000; } #autoLine.ok .ab { background:var(--green); color:#000; } #autoLine.err .ab { background:var(--red); color:#fff; }
+  #autoLine.err .ab { background:var(--red); color:#fff; }
   #autoLine .nt { color:#fff; } #autoLine .why { display:block; color:var(--muted); font-weight:400; font-size:17px; margin-top:4px; }
   #status .sub { display:block; font-weight:400; font-size:17px; color:var(--muted); }
   .live { display:inline-block; background:var(--red); color:#fff; font-size:16px; font-weight:700; padding:3px 10px; border-radius:6px; margin-right:6px; }
@@ -123,7 +123,7 @@
   .monG { display:grid; gap:16px; margin-top:14px; } @container (min-width:640px) { .monG { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } .mBox:is(.now, .bad) { align-self:stretch; } }
   .mBox { --k:#7d8590; background:#1b1d20; border:1px solid #474c53; border-top:4px solid var(--k); border-radius:8px; padding:0 16px 8px; min-width:0; overflow:hidden; }
   .mBox.now { --k:#ffc93f; } .mBox.soon { --k:#3ea6ff; } .mBox.week { --k:#2ecc71; } .mBox.bad { --k:#8a5a56; } .mBox.bad.hot { --k:#ff4a3a; background:#2a1513; }
-  @media (max-width:699px) { #monCard { padding:16px 10px; } .mBox { padding:0 10px 6px; } .mBox .mTop { margin:0 -10px 4px; padding:10px; } .mBox .monT .dy { width:46px; } .mBox .monT :is(th, td):nth-last-child(3) { width:50px; } .mBox .monT :is(th, td):last-child { width:62px; } }
+  @media (max-width:699px) { #monCard { padding:16px 10px; } .mBox { padding:0 10px 6px; } .mBox .mTop { margin:0 -10px 4px; padding:10px; } .mBox .monT .dy { width:56px; } .mBox .monT :is(th, td):nth-last-child(3) { width:54px; } .mBox .monT :is(th, td):last-child { width:62px; } }
   .mTop { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 -16px 6px; padding:11px 16px; background:#ffffff0d; border-bottom:1px solid #474c53; } .mTop h3 { margin:0 auto 0 0; font-size:20px; }
   .mBox tbody + tbody { border-top:2px solid #5b6169; } .mBox :is(.monT tbody tr:last-child td, .monT .dy, .monR:last-child) { border-bottom:0; } .mBox .monT thead th { padding-top:7px; } .mBox p { margin:12px 0; }
   .ln b { display:inline-block; margin-right:7px; padding:0 7px; border-radius:4px; font-size:14px; line-height:1.55; } .ln.fail { color:#ff9d92; } .ln.fail b { background:#c4150a; color:#fff; } .ln.fixed { color:#7fe3da; } .ln.fixed b { background:#14857b; color:#fff; } .ln.why { color:#ffd98a; } .ln.why b, .ln.note b { background:#6b5312; color:#ffe6a8; }
@@ -458,13 +458,21 @@
   #lookCard h3 { margin:20px 0 10px; font-size:18px; } .lkC { display:flex; align-items:center; gap:12px; margin:14px 0 0; } .lkC input { width:64px; height:38px; padding:3px; }
   .sw { display:block; flex:none; width:34px; height:34px; border-radius:7px; box-shadow:inset 0 0 0 1px #ffffff26; } .sw[data-dk=""] { --dk:#0000; } .sw[data-wv] { width:64px; background:linear-gradient(var(--dk),var(--dk)),var(--wv); } .sw[data-wv=""] { --wv:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27h%27%20x1=%270%27%20x2=%270%27%20y1=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%23303338%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231d1f22%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%27v%27%20x1=%270%27%20x2=%271%27%20y1=%270%27%20y2=%270%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%2317191b%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%230e0f10%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2712%27%20height=%2712%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%270%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-12%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%273%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-9%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%276%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-6%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%279%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-3%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3C/svg%3E) 0 0/12px 12px; }
   @media (max-width:1199px), (hover:none) { .lkG { display:none; } } @media (max-width:699px), (max-height:499px) and (pointer:coarse) { #lookCard { display:none; } }
+  /* 아래에 더 있음: 화면 아래 가운데 화살표와 흐려지는 그늘. 끝까지 내리면 사라짐 */
+  #moreDn:not(#_) { --k:#ffc02e; --on:26%; position:fixed; left:50%; bottom:var(--mb, 24px); z-index:9; width:60px; height:60px; min-height:0; margin:0 0 0 -30px; padding:0; border-radius:50%; display:grid; place-items:center; opacity:1; transition:opacity .25s, --hv .2s; }
+  #moreDn[hidden]:not(#_) { display:grid; opacity:0; pointer-events:none; visibility:hidden; transition:opacity .25s, visibility 0s .25s; }
+  #moreDn::before { content:'' !important; display:block !important; position:fixed; left:0; right:0; bottom:0; width:auto !important; height:calc(var(--mb, 24px) + 96px) !important; margin:0 !important; z-index:-1; pointer-events:none; background:linear-gradient(#0000, #000000b3) !important; -webkit-mask:none !important; mask:none !important; }
+  #moreDn svg { position:relative; width:30px; height:30px; margin:0; fill:none; stroke:#ffd668; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 5px #ffb52e99); }
+  #moreDn path { animation:moreDn 1.8s ease-in-out infinite; } #moreDn path + path { animation-delay:.22s; } @keyframes moreDn { 0%, 70%, 100% { opacity:.35; } 30% { opacity:1; } }
+  html.navB { --mb:calc(var(--navH) + 12px); } html.navB #moreDn:not(#_) { width:50px; height:50px; margin-left:-25px; }
+  @media (prefers-reduced-motion:reduce) { #moreDn path { animation:none; } }
   .icoR { display:flex; gap:14px; flex-wrap:wrap; } .icoR img { width:84px; height:84px; border-radius:19px; display:block; }
   #iconCard .icoR button { display:flex; flex-direction:column; align-items:center; gap:10px; width:auto; height:auto; padding:16px 22px 12px; margin:0; } #iconCard .icoR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
 </style>
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="autoLine" data-v="auto" hidden></div>
 
@@ -563,7 +571,7 @@
   <button class="small copy ic kL" id="spCopy" hidden>링크 복사</button>
 </div>
 
-<details class="card" id="monCard" data-v="auto" open hidden><summary><span>자동화 현황판</span><span class="mp" id="monBadge"></span></summary>
+<details class="card" id="monCard" data-v="auto" open hidden><summary><span>자동화 일정</span><span class="mp" id="monBadge"></span></summary>
   <div id="monBody"></div>
 </details>
 
@@ -635,9 +643,10 @@
   </details>
 </details>
 
+<button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-1';
+const VERSION = '2026-12-31-2';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -658,17 +667,18 @@ try { const c = JSON.parse(localStorage.getItem('yt_priv_cache') || '{}'); bcPri
 function renderAuto() {
   if (!autoData) return;
   const { next, kind, why } = autoData;
-  const el = $('autoLine'); el.hidden = false; el.className = kind === 'ok' ? 'ok' : kind === 'error' ? 'err' : kind === 'waiting' ? 'wait' : '';
+  const el = $('autoLine'); el.hidden = kind !== 'error'; el.className = 'err';  // 설정된 방송은 메인에 보이므로 문제가 있을 때만 알림
+  if (el.hidden) return;
   el.innerHTML = '';
   const b = document.createElement('span'); b.className = 'ab';
-  b.textContent = kind === 'ok' ? '자동 설정됨 ✓' : kind === 'error' ? '⚠️ 확인 필요' : kind === 'waiting' ? '자동 설정 대기' : '자동 설정';
+  b.textContent = '⚠️ 확인 필요';
   const nt = document.createElement('span'); nt.className = 'nt'; nt.textContent = next || '-';
   el.append(b, nt);
   const pv = bcPriv[next] || nextPriv;
   if (PRIV[pv]) { const p = document.createElement('span'); p.className = 'pvb ' + pv; p.textContent = PRIV[pv]; el.append(p); }
   // 예: "주일 새벽기도는 토요일 21:00에 설정" → "토요일 21:00에 스트리밍 자동 설정"
   const why2 = (why || '').replace(/^.*?는\s*/, '').replace(/에 설정$/, '에 스트리밍 자동 설정');
-  if (kind !== 'ok' && why2) { const w = document.createElement('span'); w.className = 'why'; w.textContent = '(' + why2 + ')'; el.append(w); }
+  if (why2) { const w = document.createElement('span'); w.className = 'why'; w.textContent = '(' + why2 + ')'; el.append(w); }
 }
 loadAuto();
 // 부조정실 시계(한국 시각). 첫 숫자가 1이면 왼쪽 획이 없어 비어 보이므로 그만큼 화면을 잘라 좌우 여백을 같게 함
@@ -704,9 +714,16 @@ function setAir(on) { document.documentElement.classList.toggle('live', on); $('
 function go(tab) {
   document.body.dataset.tab = tab;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => { if (b.dataset.tab === (tab === 'edit' ? 'home' : tab)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  scrollTo(0, 0);
+  scrollTo(0, 0); if (window.moreUp) moreUp();
 }
 document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { status(''); go(b.dataset.tab); });
+// 메인이 아닌 화면에서 아래로 더 있으면 화살표를 보여 주고, 누르면 한 화면만큼 내려감
+const moreDn = window.moreUp = () => {
+  const e = document.scrollingElement, n = $('tabs'), b = getComputedStyle(n).position === 'fixed';  // 아이폰은 메뉴가 아래에 있어 그 위에 놓음. 좁아서 내리기 시작하면 치움
+  e.classList.toggle('navB', b); if (b) e.style.setProperty('--navH', n.offsetHeight + 'px');
+  $('moreDn').hidden = document.body.dataset.tab === 'home' || e.scrollHeight - e.scrollTop - innerHeight < 48 || (b && e.scrollTop > 10); };
+addEventListener('scroll', moreDn, { passive: true }); addEventListener('resize', moreDn); new ResizeObserver(moreDn).observe(document.body);
+$('moreDn').onclick = () => scrollBy({ top: innerHeight * .7, behavior: 'smooth' });
 $('autoStat').onclick = () => go('auto'); $('backBtn').onclick = () => { status(''); go('home'); }; go('home');
 // 자동화 현황판: monitor.json(날마다 할 일과 결과, 자동화가 적음) + GitHub 실행 기록(마지막 실행 시각). 로그인 없이 보임
 const MON_RUNS = 'https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1';
