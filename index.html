@@ -374,6 +374,9 @@
   .kE { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 19zM14.500 6l3.500 3.500'/%3E%3C/svg%3E"); }
   .kL { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1'/%3E%3C/svg%3E"); }
   .kX { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
+  .wkH button { white-space:nowrap; } @media (max-width:699px) { #cutBtn { display:none !important; } }  /* 자르기 화면은 컴퓨터에서만 열려서 아이폰에서는 숨김 */
+  @media (min-width:1000px) { #moreBtn:not([hidden]) { margin-left:auto; } }
+  .kC { --k:#ff9ad5; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M8.500 8L20 19M8.500 16L20 5'/%3E%3C/svg%3E"); }
   .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
   .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
   /* 방송 뒤 할 일: ① 재생목록으로 이동 ② 다음 방송 설정. 버튼을 눌러도 한 줄 그대로라 카드 높이가 바뀌지 않음 */
@@ -420,7 +423,7 @@
 
 <section id="cards" data-v="home" aria-label="방송"></section>
 
-<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
+<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small ic kC" id="cutBtn" hidden></button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card" id="editCard" data-v="edit" hidden>
   <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목과 썸네일 수정</h2></div>
@@ -561,7 +564,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-21';
+const VERSION = '2026-12-30-22';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -971,6 +974,12 @@ $('relayOffBtn').onclick = () => {
   relayArm = 0; b.textContent = '연결 끊기'; setRelay(null); $('relayMsg').textContent = '연결을 끊었습니다. 다음부터 구글 로그인을 씁니다.';
 };
 $('moreBtn').onclick = () => { const c = $('cards'), end = c.scrollLeft + c.clientWidth >= c.scrollWidth - 4; c.scrollTo({ left: end ? 0 : c.scrollLeft + c.clientWidth * .5, behavior: 'smooth' }); };
+// 새벽기도 자르기: 가장 최근에 끝난 새벽기도의 유튜브 스튜디오 편집 화면을 엶. 저장은 되돌릴 수 없어서 자르기와 저장은 사람이 직접 함
+function cutShow() {
+  const b = ((home && home.done) || []).filter(x => x.snippet.actualEndTime && x.snippet.title.trim().endsWith('새벽기도')).sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime))[0], c = $('cutBtn');
+  c.hidden = !b; if (!b) return; const d = new Date(b.snippet.actualStartTime || b.snippet.actualEndTime);
+  c.textContent = `${d.getMonth() + 1}/${d.getDate()} 새벽기도 자르기`; c.onclick = () => window.open('https://studio.youtube.com/video/' + b.id + '/editor', '_blank', 'noopener');
+}
 $('hdRef').onclick = () => $('wkRef').click();
 $('wkRef').onclick = () => { if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
@@ -1878,6 +1887,7 @@ setInterval(tvCheck, 3000);
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
 const shortTitle = b => b.snippet.title.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/, '').replace(/^임마누엘교회\s*/, '');
 function renderHome() {
+  cutShow();
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const cards = homeCards(), turn = ++homeTurn;
   $('cards').className = (cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (cards.some(c => c.k === 'pgm') ? ' onair' : ''); $('cards').style.setProperty('--n', cards.filter(c => c.k !== 'pgm').length);
