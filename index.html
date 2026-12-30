@@ -454,10 +454,11 @@
   .kC { --k:#58d68d; --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); } .kF { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h10M4 18h7M18 14v7M14.500 17.500h7'/%3E%3C/svg%3E"); }
   .kP { --in:.2em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); } .kD { --in:.16em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); } .kB { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h11a5 5 0 0 1 0 10H9M8 5L4 9l4 4'/%3E%3C/svg%3E"); }
   /* 방송 중, 송출 중: 2.4초에 한 번 서서히 어두워졌다 밝아짐. 두 표시가 함께 깜박임(--bl) */
-  @keyframes onBlink { 0%, 100% { opacity:1; } 50% { opacity:.32; } }
+  @keyframes onBlink { 0%, 100% { opacity:1; } 50% { opacity:var(--lo, .32); } }
   .we.liv i, .bc.pgm .bd { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   /* 지금 작업 중이거나 기다리는 상태도 같은 박자로 깜박임 */
   .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
+  #autoStat { --lo:.65; }  /* 전광판 글씨는 어두워져도 읽히게 */
   /* 편성표에서 기다리는 방송은 연한 하늘빛, 지난 것과 없음은 회색 */
   .we.up b { color:#d3eafa; } .we.up :is(span, i) { color:#93bdd6; } .we:is(.off, .past) :is(span, b, i) { color:#959ba3; }
   @media (min-width:1000px) { .we.we.up { background:#7cc4ff1f; box-shadow:inset 0 0 0 1px #7cc4ff36; } .we.we:is(.off, .past) { background:#24272b; } }
@@ -678,7 +679,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-17';
+const VERSION = '2026-12-31-18';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
