@@ -192,6 +192,7 @@
   .bc h3 { font-size:19px; line-height:1.35; margin:10px 0 4px; word-break:keep-all; overflow-wrap:anywhere; } .bc .sub { font-size:16px; line-height:1.4; color:#c3c8ce; } .bc .sub.ok { color:#7af0a2; }
   .bc .bt { display:flex; gap:10px; margin-top:auto; padding-top:13px; } .bc .bt > * { flex:1 1 0; min-width:0; min-height:52px; margin:0 0 5px; padding:6px; font-size:18px; border-radius:7px; }
   .bc .bt span { display:grid; place-items:center; background:#1b1d20; color:#bcc2c9; font-size:17px; }
+  .bc .bt { flex-wrap:wrap; } .bc .bt .now { flex:1 1 100%; }
   .wkH { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; } .wkH button { width:auto; margin:0; padding:9px 14px; font-size:16px; }
   .wd { margin-bottom:16px; } .wd h3 { font-size:17px; margin:0; padding-bottom:7px; border-bottom:2px solid #5b6169; } .wd.now h3 { color:#ffd877; border-color:#ffd877; }
   .we { display:grid; grid-template-columns:58px minmax(0,1fr) auto; gap:10px; align-items:center; min-height:48px; padding:6px 0; border-bottom:1px solid #ffffff1c; font-size:18px; line-height:1.3; }
@@ -375,7 +376,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-3';
+const VERSION = '2026-12-30-4';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -740,7 +741,7 @@ async function loadLive(keepId) {
     .sort((x, y) => rank(x.b) - rank(y.b) || (x.b.snippet.scheduledStartTime || '9').localeCompare(y.b.snippet.scheduledStartTime || '9'));
   const items = live.concat(upcoming);
   showIn(); setAir(live.length > 0); $('spCard').hidden = false;
-  home = { live: live.map(x => x.b), up: upcoming.map(x => x.b), sp: boxes }; renderHome();
+  home = { live: live.map(x => x.b), up: upcoming.map(x => x.b), sp: boxes, done: c.items || [], key: mainKey }; renderHome();
   if (!items.length) {
     status('진행 중이거나 예정된 방송이 없습니다. 급하면 설정의 "다음 방송 새로 만들기"를 쓰세요.', 'err');
     current = null; $('editCard').hidden = true; $('nextCard').open = true; if (document.body.dataset.tab === 'edit') go('home'); return;
@@ -1448,6 +1449,39 @@ function setWhen(o) {  // 자동화가 제목·썸네일을 바꾸는 때
   const s = new Date(o.t); if (o.svc.includes('새벽')) { s.setDate(s.getDate() - 1); s.setHours(23, 0); } else if (o.svc === '구역공과') s.setHours(6, 30); else if (o.svc === '주일 2부') return ''; else s.setHours(17, 0);
   return s > new Date() ? `${dayWord(s)} ${hhmm(s)}에 제목·썸네일 자동 설정` : '자동 설정 확인 중';
 }
+// 지금 변경: 자동화(automate.py의 set_next, service_thumb)와 같은 제목·썸네일을 바로 넣음. 구역공과·주일 2부는 장소와 그림이 매주 달라 "고치기"로
+const QUICK = ['새벽기도', '주일 새벽기도', '수요예배', '금요기도회'];
+const svcThumbs = {}, nowSet = {};  // nowSet: 방금 바꾼 방송. 유튜브 썸네일 주소는 잠시 옛 그림을 주므로 올린 그림을 보여 줌
+async function repoThumb(svc, y) {  // 예배자동화 폴더의 그 해 그림. 맥에서 올린 파일 이름은 자모가 풀려 있음(NFD)
+  const n = svc.includes('새벽') ? '새벽기도회' : svc;
+  for (; y >= 2027; y--) for (const f of ['NFD', 'NFC']) { const r = await fetch('예배자동화/' + encodeURIComponent(`${y} ${n}.png`.normalize(f))).catch(() => null); if (r && r.ok) return r.blob(); }
+  return null;
+}
+async function lastThumb(svc) {  // 같은 예배의 지난 방송 썸네일
+  const base = svc.replace('주일 ', ''), b = ((home && home.done) || []).filter(x => x.snippet.title.trim().endsWith(base)).sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || ''))[0];
+  const th = b && b.snippet.thumbnails, x = th && (th.maxres || th.standard || th.high); if (!x) return null;
+  const r = await fetch(x.url).catch(() => null); return r && r.ok ? r.blob() : null;
+}
+function svcThumb(o) {
+  const k = o.svc + o.t.getFullYear() + (home && home.done ? 1 : 0);
+  return svcThumbs[k] = svcThumbs[k] || (async () => await repoThumb(o.svc, o.t.getFullYear()) || await lastThumb(o.svc) || await thumbGet(o.svc))().catch(() => null).then(f => { if (!f) delete svcThumbs[k]; return f; });
+}
+async function setNow(c) {
+  const { b, o } = c, title = titleOf(o.svc, o.t, '');
+  await getToken();
+  const cur = ((await api('/liveBroadcasts?part=snippet,status&id=' + b.id)).items || [])[0];
+  if (!cur || !['created', 'ready'].includes(cur.status.lifeCycleStatus)) throw new Error('이미 시작했거나 없어진 방송이에요. 새로고침해 주세요.');
+  if (cur.snippet.title !== b.snippet.title) throw new Error('그사이 제목이 바뀌었어요. 새로고침해 주세요.');
+  const f = await svcThumb(o), jpg = f && await toJpeg(f);
+  const sn = (await api('/videos?part=snippet&id=' + b.id)).items[0].snippet, snippet = { title, categoryId: sn.categoryId, description: sn.description || '', defaultAudioLanguage: 'ko' };
+  ['tags', 'defaultLanguage'].forEach(k => { if (sn[k]) snippet[k] = sn[k]; });
+  await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: b.id, snippet }) });
+  localStorage.removeItem('yt_draft_' + b.id);
+  let warn = jpg ? '' : '썸네일로 쓸 그림을 찾지 못했어요.';
+  if (jpg) try { await uploadThumb(jpg, b.id); nowSet[b.id] = o.svc; } catch (e) { warn = e.message; }
+  await loadLive().catch(() => {});
+  status(warn ? '제목만 바꿨어요: ' + title + '\n⚠️ ' + warn + ' "고치기"에서 썸네일을 골라 주세요.' : '✅ 지금 바꿨어요: ' + title, warn ? 'err' : 'ok');
+}
 function homeCards() {
   const { live = [], up = [], sp = [] } = home || {}, now = Date.now(), times = spTimes(Object.fromEntries(sp.map(b => [b.snippet.title.trim(), b.snippet.scheduledStartTime])));
   const occ = regDays(8).flatMap(x => x.l).filter(o => !o.off && +o.t > now - (live.length ? 0 : 20 * 60000)), used = new Set(), out = [];
@@ -1458,7 +1492,13 @@ function homeCards() {
     if (p.special) { const t = times[title] || st; out.push({ b, k: 'tmp', bd: '임시 예배', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '준비됐어요 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
     let o = p.d && occ.find(x => x.svc === p.svc && ymd(x.t) === ymd(p.d)); const same = !!o;
     if (!o && !guess && p.svc !== '조찬') o = occ.find(x => !used.has(x));  // 아직 제목이 안 바뀐 다음 방송
-    if (o && !used.has(o)) { guess = true; used.add(o); out.push({ b, o, at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? '제목이 준비됐어요 ✓' : setWhen(o), ok: same, t: +o.t, reg: 1 }); }
+    if (o && !used.has(o)) {
+      guess = true; used.add(o);
+      // 아직 앞 방송 제목인 예정 방송: 카드에는 이번 예배로 보이고 "지금 변경"을 낼 수 있음. 먼저 있을 임시 예배가 이 방송을 쓸 차례면 내지 않음
+      const cd = b.contentDetails || {}, first = sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > now && s < +o.t; });
+      const quick = !same && !first && QUICK.includes(o.svc) && !st && b.status.privacyStatus === 'public' && !!home.key && cd.boundStreamId === home.key && !!p.svc;
+      out.push({ b, o, quick, title: quick ? titleOf(o.svc, o.t, '') : '', at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? '제목이 준비됐어요 ✓' : (quick ? '유튜브에는 아직 앞 방송 제목이에요. ' : '') + setWhen(o), ok: same, t: +o.t, reg: 1 });
+    }
     else out.push({ b, bd: '예정', at: st ? dayWord(st) + ' ' + hhmm(new Date(st)) : '시작 전', sub: '', t: st ? +new Date(st) : 8e15 });
   });
   for (const o of occ) { if (out.filter(x => x.reg).length >= 2) break; if (!used.has(o)) { used.add(o); out.push({ o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
@@ -1470,6 +1510,7 @@ function homeCards() {
   return out;
 }
 let homeTurn = 0;
+const MAC_WIN = [1240, 1020];
 function renderHome() {
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const cards = homeCards(), turn = ++homeTurn;
@@ -1479,8 +1520,8 @@ function renderHome() {
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없어요';
     const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
-    const th = b && b.snippet.thumbnails; if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
-    if (!b) thumbGet(c.o.svc).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
+    const mineTh = !b || c.quick || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
+    if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     hd.append(mk('span', 'bd', c.bd), mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
     if (!b) bt.append(mk('span', '', '자동으로 준비돼요'));
     else if (c.box) {
@@ -1494,9 +1535,19 @@ function renderHome() {
     } else {
       const e = mk('button', '', '고치기'), l = mk('button', '', '링크 복사'); e.type = l.type = 'button';
       e.onclick = () => { status(''); go('edit'); if (current && current.id === b.id) { if (localStorage.getItem('yt_draft_' + b.id)) status('저장하지 않은 제목이 남아 있어요. "유튜브에 적용"을 눌러야 반영돼요.', 'ok'); return; } e.disabled = true; select(b.id).catch(x => { go('home'); status(x.message, 'err'); }).finally(() => { e.disabled = false; }); };
-      l.onclick = () => copyLink(b.id, l); bt.append(e, l);
+      l.onclick = () => copyLink(b.id, l);
+      if (c.quick) {
+        const q = mk('button', 'primary now', '지금 변경'); let arm = 0; q.type = 'button';
+        q.onclick = async () => {
+          if (Date.now() > arm) { arm = Date.now() + 4000; q.textContent = '한 번 더 누르면 바로 바뀌어요'; setTimeout(() => { if (!q.disabled) q.textContent = '지금 변경'; }, 4000); return; }
+          q.disabled = true; q.textContent = '바꾸는 중...';
+          try { await setNow(c); } catch (x) { q.disabled = false; q.textContent = '지금 변경'; status('변경 실패: ' + x.message, 'err'); }
+        };
+        bt.append(q);
+      }
+      bt.append(e, l);
     }
-    box.append(hd, mk('h3', '', b ? b.snippet.title : c.title), mk('div', 'sub' + (c.ok ? ' ok' : ''), c.sub), bt); el.append(pic, box); return el;
+    box.append(hd, mk('h3', '', c.title || b.snippet.title), mk('div', 'sub' + (c.ok ? ' ok' : ''), c.sub), bt); el.append(pic, box); return el;
   }));
   const extra = cards.filter(c => c.b && c.k !== 'pgm' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
   $('weekBody').replaceChildren(...regDays(7).map(({ d, l }, i) => {
@@ -1507,6 +1558,18 @@ function renderHome() {
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
     return w;
   }));
+}
+// 맥 Safari 앱(Dock에 추가)의 창 크기를 늘 같게. 다른 브라우저와 아이폰·아이패드, 전체 화면에서는 하지 않음. Safari가 받아 주지 않으면 그만둠
+if (matchMedia('(display-mode: standalone)').matches && /Macintosh/.test(navigator.userAgent) && !navigator.maxTouchPoints && /^Apple/.test(navigator.vendor)) {
+  let tries = 0, timer = 0;
+  const fit = () => {
+    const w = Math.min(MAC_WIN[0], screen.availWidth), h = Math.min(MAC_WIN[1], screen.availHeight);
+    if (Math.abs(outerWidth - w) < 3 && Math.abs(outerHeight - h) < 3) { tries = 0; return; }
+    if (outerWidth >= screen.width && outerHeight >= screen.height - 60 || tries >= 3) return;
+    tries++; resizeTo(w, h); clearTimeout(timer); timer = setTimeout(fit, 600);
+  };
+  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(fit, 400); });
+  if (document.readyState === 'complete') fit(); else addEventListener('load', fit);
 }
 renderHome(); setInterval(() => { if (!document.hidden && !$('cards').querySelector('button:disabled')) renderHome(); }, 300000);
 
