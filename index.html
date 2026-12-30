@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Immanuel Church YouTube Studio</title>
+<title>Immanuel YouTube Studio</title>
 <meta name="apple-mobile-web-app-title" content="YouTube Studio">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
@@ -100,7 +100,7 @@
   :is(#monCard, #ntCard)[open] > summary::after { transform:rotate(-90deg); }
   #monCard > summary .mp { margin-left:auto; }
   .mp { flex:none; font-size:15px; font-weight:700; padding:3px 10px; border-radius:6px; background:#3a3a3a; color:var(--text); }
-  .mp.done { background:var(--green); color:#000; } .mp.fail { background:var(--red); color:#fff; } .mp.retry { background:#ffcc33; color:#000; }
+  .mp.done { background:var(--green); color:#000; } .mp.fail { background:var(--red); color:#fff; } .mp.retry { background:#ffcc33; color:#000; } .mp.wait { background:#1c3f63; color:#cfe6ff; } .mp.fixed { background:#14857b; color:#fff; } .mp.none { background:none; box-shadow:inset 0 0 0 1px #7d8590; color:#c3c8ce; }
   .monH { font-size:18px; font-weight:700; margin:18px 0 2px; }
   .monR { display:flex; align-items:flex-start; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
   .monR .at { flex:none; min-width:52px; color:var(--muted); font-size:17px; line-height:1.5; font-variant-numeric:tabular-nums; }
@@ -120,7 +120,13 @@
   .monT .lb .muted { display:block; margin-top:2px; }
   .monT .mp { display:inline-block; padding:3px 8px; white-space:nowrap; }
   /* 아이패드·맥처럼 넓으면 예약과 결과를 나란히 */
-  @container (min-width:640px) { .monG { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 28px; align-items:start; } }
+  .monG { display:grid; gap:16px; margin-top:14px; } @container (min-width:640px) { .monG { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } .mBox:is(.now, .bad) { align-self:stretch; } }
+  .mBox { --k:#7d8590; background:#1b1d20; border:1px solid #474c53; border-top:4px solid var(--k); border-radius:8px; padding:0 16px 8px; min-width:0; overflow:hidden; }
+  .mBox.now { --k:#ffc93f; } .mBox.soon { --k:#3ea6ff; } .mBox.week { --k:#2ecc71; } .mBox.bad { --k:#8a5a56; } .mBox.bad.hot { --k:#ff4a3a; background:#2a1513; }
+  @media (max-width:699px) { #monCard { padding:16px 10px; } .mBox { padding:0 10px 6px; } .mBox .mTop { margin:0 -10px 4px; padding:10px; } .mBox .monT .dy { width:46px; } .mBox .monT :is(th, td):nth-last-child(3) { width:50px; } .mBox .monT :is(th, td):last-child { width:62px; } }
+  .mTop { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 -16px 6px; padding:11px 16px; background:#ffffff0d; border-bottom:1px solid #474c53; } .mTop h3 { margin:0 auto 0 0; font-size:20px; }
+  .mBox tbody + tbody { border-top:2px solid #5b6169; } .mBox :is(.monT tbody tr:last-child td, .monT .dy, .monR:last-child) { border-bottom:0; } .mBox .monT thead th { padding-top:7px; } .mBox p { margin:12px 0; }
+  .ln b { display:inline-block; margin-right:7px; padding:0 7px; border-radius:4px; font-size:14px; line-height:1.55; } .ln.fail { color:#ff9d92; } .ln.fail b { background:#c4150a; color:#fff; } .ln.fixed { color:#7fe3da; } .ln.fixed b { background:#14857b; color:#fff; } .ln.why { color:#ffd98a; } .ln.why b, .ln.note b { background:#6b5312; color:#ffe6a8; }
   /* 알림 설정 스위치 */
   .ntR { display:flex; align-items:center; gap:12px; margin:0; padding:14px 0; border-bottom:1px solid var(--line); color:var(--text); font-weight:500; word-break:keep-all; }
   .ntR > span { flex:1; min-width:0; }
@@ -226,19 +232,24 @@
   .bc .pic iframe { width:100%; height:100%; border:0; display:block; }
   @media (max-width:999px) { h1 { position:static; width:auto; height:auto; overflow:visible; display:block; order:-1; flex:1 1 100%; font-size:clamp(24px,7.6vw,36px); } #air { font-size:24px; padding:0 22px; } }
   @media (min-width:1000px) {
-    #topBar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:10px 26px; align-items:center; margin-bottom:14px; padding:14px 0 12px; }
+    #topBar { --g:600px; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:10px 0; align-items:center; margin-bottom:14px; padding:14px 0 12px; }
     h1 { position:static; width:auto; height:auto; overflow:visible; display:block; font-size:clamp(34px,2.9vw,60px); line-height:1.15; }
-    #air { min-height:0; width:172px; height:76px; padding:0; font-size:40px; letter-spacing:.05em; border-radius:6px; border:1px solid #6b3430; box-shadow:none; background:#2a1514; }
+    #air { min-height:0; width:230px; height:76px; padding:0; font-size:46px; letter-spacing:.05em; border-radius:6px; border:1px solid #6b3430; box-shadow:none; background:#2a1514; }
     #air.on { border-color:#ff9d92; background:linear-gradient(#ea2114,#cf1007); box-shadow:0 0 26px #ff2d1f80; }
-    #air, h1, #clock { grid-row:1; } #air { justify-self:start; } #clock { grid-column:3; justify-self:end; height:76px; padding:0 20px; border-radius:9px; } #clock svg { height:52px; }
-    #tabs { grid-column:1 / 3; grid-row:2; align-self:end; } #tabs button { flex:0 1 172px; }
-    #autoStat { grid-column:3; grid-row:2; grid-column:2 / 4; justify-self:end; width:496px; height:76px; font-size:26px; border-radius:9px; }
+    #air, h1, #clocks { grid-row:1; } h1 { grid-column:1; text-align:left; } #air { grid-column:2; } #clocks { grid-column:3; justify-self:end; width:var(--g); gap:10px; } #topBar #cd { flex:1; height:76px; padding:0 20px; border-radius:9px; } #topBar #cd svg { height:46px; } #topBar #cdL { font-size:24px; } #clock { height:76px; padding:0 20px; border-radius:9px; } #clock svg { height:52px; }
+    #tabs { grid-column:1 / 4; grid-row:2; align-self:end; margin-right:calc(var(--g) + 16px); } #tabs button { flex:0 1 172px; }
+    #autoStat { grid-column:3; grid-row:2; grid-column:1 / 4; justify-self:end; width:var(--g); height:76px; font-size:26px; border-radius:9px; }
     :is(#topMsg, #status, #copyFallback) { grid-column:1 / -1; }
     .bc { position:relative; }
     .bc .hd { font-size:21px; } .bc .bd { font-size:18px; padding:3px 11px; } .bc h3 { font-size:22px; margin:8px 0 3px; } .bc .sub { font-size:17px; }
   }
   #tabs #hdRef { display:none; } #hdRef svg { width:21px; height:21px; flex:none; }
   @media (min-width:1000px) { #tabs #hdRef { display:flex; } #wkRef { display:none; } .wkH { min-height:34px; } }
+  /* 방송 전 시계 */
+  #clocks { display:flex; align-items:stretch; gap:8px; } #cd { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; background:#0b0803; color:#ffb52e; border-radius:7px; padding:6px 10px; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; } #cd[hidden] { display:none; }
+  #cd svg { display:block; width:auto; height:20px; min-width:0; fill:currentColor; stroke:none; overflow:hidden; } #cdOff { opacity:.1; } #cdL { white-space:nowrap; font-size:14px; font-weight:700; line-height:1.1; } #cd:is(.soon, .on) { color:#ff5a45; }
+  @media (max-width:699px) { #cd { flex-direction:column; justify-content:center; gap:5px; } #topBar { column-gap:8px; } #topBar #air { font-size:19px; padding:0 9px; } #topBar #clock { padding:8px 10px; } #topBar #clock svg { height:27px; } #clocks { flex:1; justify-content:flex-end; } #cd { flex:1; } }
+  @media (min-width:700px) and (max-width:999px) { #topBar h1 { flex:1 1 0; font-size:34px; text-align:left; align-self:center; } #topBar #tabs { flex:1 1 100%; order:1; } #topBar #tabs button { flex:1 1 0; } #topBar #autoStat { order:2; } #topBar #air { font-size:22px; padding:0 14px; } #cdL { font-size:16px; } #cd svg { height:24px; } #topBar #clock svg { height:32px; } }
   /* 전광판 */
   @media (max-width:999px) { #autoStat { height:46px; font-size:19px; } }
   #autoStat { display:block; position:relative; padding:0; overflow:hidden; border-radius:7px; background:#050a06; color:#58f08c; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; font-weight:600; text-align:left; white-space:pre; }
@@ -248,7 +259,8 @@
   @media (prefers-reduced-motion:reduce) { #autoStat { height:auto; min-height:46px; white-space:normal; } #autoStat .run { animation:none; width:auto; padding:8px 12px; } #autoStat .run > :last-child { display:none; } }
   @media (min-width:700px) and (max-width:999px) { #tabs button { font-size:15px; padding-left:4px; padding-right:4px; gap:5px; } }
   @media (max-width:1199px) { .bc.fill, #moreBtn { display:none; } }
-  @media (min-width:1000px) and (max-width:1399px) { #air { width:130px; height:62px; font-size:29px; } #tabs button { flex-basis:130px; font-size:16px; } #clock { height:62px; padding:0 14px; } #clock svg { height:42px; } #autoStat { width:392px; height:62px; font-size:21px; } h1 { font-size:clamp(34px,3.4vw,44px); } #topBar { column-gap:18px; } }
+  @media (min-width:1000px) and (max-width:1399px) { #topBar { --g:min(440px, 41vw); } #air { width:130px; height:62px; font-size:29px; } #clocks { gap:8px; } #topBar #cd { height:62px; padding:0 12px; } #topBar #cd svg { height:30px; } #topBar #cdL { font-size:17px; } #tabs button { flex-basis:130px; font-size:16px; } #clock { height:62px; padding:0 14px; } #clock svg { height:42px; } #autoStat { height:62px; font-size:21px; } h1 { font-size:clamp(34px,3.4vw,44px); } }
+  @media (min-width:1000px) and (max-width:1199px) { #clock { padding:0 10px; } #clock svg { height:34px; } #topBar #cd svg { height:26px; } #tabs button { font-size:15px; gap:5px; padding:4px; } }
   /* 맥: 카드는 늘 세 칸 크기, 썸네일은 정확히 16:9. 창을 아래로 늘리거나 편성이 늘면 편성표만 늘어남. 메뉴를 바꿔도 위쪽은 그대로 */
   @media (min-width:1000px) { html { scrollbar-gutter:stable; } }
   @media (min-width:1200px) {
@@ -281,7 +293,7 @@
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel Church YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdRef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>새로고침</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clock"><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div><div id="topMsg" hidden></div><div id="status" role="status"></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdRef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>새로고침</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/></svg></div><div id="clock"><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><div id="status" role="status"></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="autoLine" data-v="auto" hidden></div>
 
 <div class="card" id="setupCard" data-v="home set">
@@ -442,7 +454,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-7';
+const VERSION = '2026-12-30-8';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -494,6 +506,14 @@ loadAuto();
   };
   $('ckDot').setAttribute('d', COL.map(x => `M${x - 4} 19h8v8h-8zM${x - 4} 43h8v8h-8z`).join(''));
   tick(); setInterval(tick, 250); document.addEventListener('visibilitychange', tick);
+  // 방송 전 시계: 앞에 빼기 표시. 시간이 한 자리면 앞 숫자는 끔
+  window.cdDraw = (sec, minus) => {
+    const h = Math.min(99, Math.floor(sec / 3600)), t = [h, Math.floor(sec / 60) % 60, sec % 60].map(n => String(n).padStart(2, '0')).join('');
+    const mv = (d, dx) => d.replace(/M([\d.]+)/g, (m, x) => 'M' + (+x + dx)), sm = h < 10, ox = sm ? -8 : 40, dg = u => [...u].map((c, i) => sm && !i ? '' : [...ON[+c]].map(k => shift(SEG[k], X[i])).join('')).join('');
+    const dots = COL.map(x => `M${x - 4} 19h8v8h-8zM${x - 4} 43h8v8h-8z`).join('');
+    $('cdOn').setAttribute('d', (minus ? HX(0, 35, 28) : '') + mv(dg(t) + dots, ox)); $('cdOff').setAttribute('d', mv(sm ? dg('088888') : dg('888888'), ox));
+    $('cdOn').ownerSVGElement.setAttribute('viewBox', `0 0 ${310 + ox} 70`);
+  };
 }
 function setAir(on) { $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
 // 화면 나누기: 방송(첫 화면), 예배 등록, 자동화, 설정, 고치기(방송 카드에서만 들어감)
@@ -506,7 +526,8 @@ document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { s
 $('autoStat').onclick = () => go('auto'); $('backBtn').onclick = () => { status(''); go('home'); }; go('home');
 // 자동화 현황판: monitor.json(날마다 할 일과 결과, 자동화가 적음) + GitHub 실행 기록(마지막 실행 시각). 로그인 없이 보임
 const MON_RUNS = 'https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1';
-const MON_S = { wait: '예정', retry: '재시도 중', fail: '실패', done: '완료', none: '기록 없음' };
+const MON_S = { wait: '예정', retry: '재시도 중', fail: '실패', done: '완료', none: '기록 없음', fixed: '해결됨' };
+const monS = v => v.s === 'done' && v.failed ? 'fixed' : v.s;  // 실패했다가 나중에 끝난 일은 "해결됨"
 let monSig = '', monDays = null, monRun = null, monRunAt = 0;
 async function loadMon() {
   try {
@@ -521,12 +542,12 @@ async function loadMon() {
   // 셋팅 완료 문구는 자동화 기록을 보고 쓰므로, 기록이 바뀐 때만 카드를 다시 그림
   const sig = JSON.stringify(Object.values(monDays || {}).map(d => Object.values(d).map(v => v.s))); if (home && sig !== monSig) renderHome(); monSig = sig;
 }
-let tickText = '';
+let tickText = ''; const GAP = '\u2003\u2003\u2003';
 function ticker(cls, parts) {  // 같은 문구면 그대로 둬서 흐르던 자리에서 끊기지 않음
-  const as = $('autoStat'), t = parts.join('   ◆   '); as.hidden = false; as.className = cls; if (t === tickText) return; tickText = t;
+  const as = $('autoStat'), t = parts.join(GAP); as.hidden = false; as.className = cls; if (t === tickText) return; tickText = t;
   as.setAttribute('aria-label', '자동화 상태: ' + parts.join('. ')); as.replaceChildren();
   const run = document.createElement('span'); run.className = 'run'; run.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 2; i++) { const x = document.createElement('span'); x.textContent = t + '   ◆   '; run.append(x); }
+  for (let i = 0; i < 2; i++) { const x = document.createElement('span'); x.textContent = t + GAP; run.append(x); }
   as.append(run); const go = () => run.style.setProperty('--sec', Math.max(12, run.firstChild.getBoundingClientRect().width / 55) + 's'); go(); document.fonts.ready.then(go);
 }
 function renderMon() {
@@ -538,15 +559,15 @@ function renderMon() {
   const items = d => Object.values(monDays[d] || {}).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
   const label = (d, v) => {
     const lb = mk('div', 'lb', v.label), sub = [];
-    if (v.s === 'done' && v.t) sub.push(tName(v.t, d) + ' 완료');
-    if (v.failed) sub.push(tName(v.failed, d) + ' 실패' + (v.s === 'done' ? ', 뒤에 해결됨' : ''));
-    if (v.why && v.s !== 'none') sub.push('이유: ' + formal(v.why));
-    if (v.note) sub.push(formal(v.note));
-    if (v.s === 'none') sub.push('해당 방송이 없었거나 실행되지 않았습니다');
-    sub.forEach(x => lb.append(mk('span', 'muted', x)));
+    if (v.failed) sub.push(['fail', '실패', tName(v.failed, d)]);
+    if (v.why && v.s !== 'none') sub.push(['why', '이유', formal(v.why)]);
+    if (v.s === 'done' && v.t) sub.push(v.failed ? ['fixed', '해결됨', tName(v.t, d)] : tName(v.t, d) !== v.at && ['', '', tName(v.t, d) + '에 완료']);
+    if (v.note) sub.push(['note', '참고', formal(v.note)]);
+    if (v.s === 'none') sub.push(['', '', '해당 방송이 없었거나 실행되지 않았습니다']);
+    sub.filter(Boolean).forEach(([k, tag, x]) => { const e = mk('span', 'muted ln ' + k); if (tag) e.append(mk('b', '', tag)); e.append(x); lb.append(e); });
     return lb;
   };
-  const mark = v => mk('span', 'mp ' + v.s, MON_S[v.s] || v.s);
+  const mark = v => mk('span', 'mp ' + monS(v), MON_S[monS(v)] || v.s);
   const row = (d, v, withDay) => {
     const el = mk('div', 'monR');
     el.append(mk('span', 'at', withDay ? dName(d) : v.at), label(d, v), mark(v));
@@ -554,7 +575,7 @@ function renderMon() {
   };
   const table = (title, days) => {  // 날짜, 시각, 할 일, 상태
     const t = mk('table', 'monT'), hr = t.createTHead().insertRow();
-    t.prepend(mk('caption', '', title));
+    t.setAttribute('aria-label', title);
     ['날짜', '시각', '할 일', '상태'].forEach((x, i) => { const h = mk('th', i ? '' : 'dy', x); h.scope = 'col'; hr.append(h); });
     days.forEach(d => {
       const tb = t.appendChild(mk('tbody'));
@@ -580,7 +601,7 @@ function renderMon() {
   badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : retry ? '재시도 중' : !now.length ? '오늘 기록 없음'
     : next ? `정상 · 다음 ${next.at}` : left.length ? '정상 · 곧 실행' : '정상 · 오늘 일 끝';
 
-  const plain = v => { const l = v.label.replace('다음 날', '내일').replace('임시 예배', '특별 방송'), eul = x => x + ((x.charCodeAt(x.length - 1) - 44032) % 28 > 0 ? '을' : '를');
+  const plain = v => { const l = v.label.replace('제목·썸네일', '제목과 썸네일').replace('다음 날', '내일').replace('임시 예배', '특별 방송'), eul = x => x + ((x.charCodeAt(x.length - 1) - 44032) % 28 > 0 ? '을' : '를');
     const m = l.match(/^(.*) 재생목록 이동$/); return m ? eul(m[1]) + ' 재생목록에 옮깁니다' : l.endsWith(' 설정') ? l.replace(/ 설정$/, '을 바꿉니다') : l.endsWith(' 정리') ? eul(l.replace(/ 정리$/, '')) + ' 정리합니다' : l.endsWith('썸네일') ? l + '을 바꿉니다' : l; };
   const tmr = new Date(Date.now() + 33 * 3600000).toISOString().slice(0, 10), todo = left.filter(v => v.at > hm).map(v => `오늘 ${v.at} ${plain(v)}`);
   if (todo.length < 2) items(tmr).filter(v => v.s === 'wait').slice(0, 2 - todo.length).forEach(v => todo.push(`내일 ${v.at} ${plain(v).replace(/^내일/, '모레')}`));
@@ -599,15 +620,16 @@ function renderMon() {
   const plus = n => kst(Date.now() + n * 86400000), has = d => items(d).length;
   const week = past.filter(d => d >= plus(-7) && has(d)), older = past.filter(d => d < plus(-7));
   const soon = Object.keys(monDays).filter(d => d > today && d <= plus(7) && has(d)).sort();
-  const cnt = (days, s) => days.flatMap(items).filter(v => v.s === s).length;
-  if (now.length) body.append(table('오늘', [today])); else body.append(mk('div', 'monH', `오늘 ${dName(today)}`), mk('p', 'muted', '오늘 기록이 아직 없습니다. 자동화가 다음에 실행되면 나타납니다.'));
-  const g = mk('div', 'monG');
-  if (soon.length) g.append(table(`앞으로 7일 예약 ${cnt(soon, 'wait')}건`, soon));
-  if (week.length) g.append(table(`지난 7일 결과: 완료 ${cnt(week, 'done')}건, 실패 ${cnt(week, 'fail')}건`, week));
+  // 칸 하나: 제목 줄에 건수를 색으로 구분해 붙임
+  const chips = (days, order) => order.map(k => [k, days.flatMap(items).filter(v => monS(v) === k).length]).filter(x => x[1]).map(([k, n]) => mk('span', 'mp ' + k, `${MON_S[k]} ${n}`));
+  const panel = (cls, title, tags, ...rest) => { const e = mk('section', 'mBox ' + cls), h = mk('div', 'mTop'); h.append(mk('h3', '', title), ...tags); e.append(h, ...rest); return e; };
+  const g = mk('div', 'monG'), ALL = ['fail', 'retry', 'fixed', 'done', 'wait', 'none'];
+  g.append(panel('now', `오늘 ${dName(today)}`, chips([today], ALL), now.length ? table('오늘', [today]) : mk('p', 'muted', '오늘 기록이 아직 없습니다. 자동화가 다음에 실행되면 나타납니다.')));
+  const fails = [today, ...past].flatMap(d => items(d).filter(v => v.failed || v.s === 'fail').map(v => row(d, v, true))), open1 = [today, ...past].flatMap(items).filter(v => v.s === 'fail').length;
+  g.append(panel('bad' + (open1 ? ' hot' : ''), '실패 기록 (최근 2주)', chips([today, ...past], ['fail', 'fixed']), ...(fails.length ? fails : [mk('p', 'muted', '실패한 일이 없습니다.')])));
+  g.append(panel('soon', '앞으로 7일 예약', chips(soon, ALL), soon.length ? table('앞으로 7일 예약', soon) : mk('p', 'muted', '예약된 일이 없습니다.')));
+  g.append(panel('week', '지난 7일 결과', chips(week, ALL), week.length ? table('지난 7일 결과', week) : mk('p', 'muted', '기록이 없습니다.')));
   body.append(g);
-  body.append(mk('div', 'monH', '실패 기록 (최근 2주)'));
-  const fails = [today, ...past].flatMap(d => items(d).filter(v => v.failed).map(v => row(d, v, true)));
-  if (fails.length) body.append(...fails); else body.append(mk('p', 'muted', '실패한 일이 없습니다.'));
   if (older.length) body.append(mk('div', 'monH', '더 지난 결과'));
   older.forEach(d => {
     const l = items(d), n = l.filter(v => v.s === 'fail').length, dt = mk('details'); dt.dataset.d = d; dt.open = open.has(d);
@@ -1607,6 +1629,18 @@ function homeCards() {
   out.forEach(x => { x.bd = x.bd || '정규 방송'; });
   return out;
 }
+// 방송 전에는 다음 방송까지 남은 시간(-), 방송 중에는 시작한 뒤 지난 시간
+function cdTick() {
+  if (document.hidden) return;
+  const now = Date.now(), on = home && home.live[0], st = on && on.snippet.actualStartTime, box = $('cd');
+  const ts = regDays(8).flatMap(x => x.l).filter(o => !o.off).map(o => +o.t).concat([...((home && home.sp) || []), ...((home && home.up) || [])].map(b => +new Date(b.snippet.scheduledStartTime || 0)));
+  const next = Math.min(...ts.filter(t => t > now - 180000));  // 시작 시각이 되면 송출이 잡힐 때까지 3분은 0으로 둠
+  const sec = st ? Math.max(0, Math.floor((now - new Date(st)) / 1000)) : Math.max(0, Math.ceil((next - now) / 1000));
+  if (!st && !isFinite(next)) { box.hidden = true; return; }
+  box.hidden = false; box.className = st ? 'on' : sec < 600 ? 'soon' : ''; $('cdL').textContent = st ? '방송 중' : '방송 전'; cdDraw(sec, !st);
+  box.setAttribute('aria-label', `${$('cdL').textContent} ${Math.floor(sec / 3600)}시간 ${Math.floor(sec / 60) % 60}분`);
+}
+cdTick(); setInterval(cdTick, 500); document.addEventListener('visibilitychange', cdTick);
 let homeTurn = 0;
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
 function renderHome() {
@@ -1675,10 +1709,10 @@ async function fontUse(f) {
   if (titleFace) document.fonts.delete(titleFace);
   document.fonts.add(titleFace = face); $('fontMsg').textContent = '지금 글꼴: ' + f.name; $('fontReset').hidden = false; fitTitle();
 }
-function fitTitle() {  // 글꼴마다 폭이 달라서 ON AIR와 시계 사이(아이폰은 화면 폭)에 맞게 줄임
-  const b = document.querySelector('h1 b'), a = $('air').getBoundingClientRect(), k = $('clock').getBoundingClientRect(); b.style.fontSize = '';
-  const g = document.createRange(); g.selectNodeContents(b); const w = g.getBoundingClientRect().width, top = $('topBar').getBoundingClientRect(), mid = top.left + top.width / 2;
-  const room = innerWidth >= 1000 ? 2 * Math.min(mid - a.right, k.left - mid) - 40 : top.width - 8;
+function fitTitle() {  // 글꼴마다 폭이 달라서 ON AIR 앞까지(아이폰은 화면 폭)에 맞게 줄임
+  const b = document.querySelector('h1 b'), a = $('air').getBoundingClientRect(); b.style.fontSize = '';
+  const g = document.createRange(); g.selectNodeContents(b); const w = g.getBoundingClientRect().width, top = $('topBar').getBoundingClientRect();
+  const room = innerWidth >= 700 ? a.left - top.left - 20 : top.width - 8;
   if (w > room) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * room / w * 10) / 10 + 'px';
 }
 $('fontFile').onchange = async () => {
