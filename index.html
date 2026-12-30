@@ -266,7 +266,7 @@
   @media (max-width:999px) { #autoStat { height:46px; font-size:19px; } }
   #autoStat { display:block; position:relative; padding:0; overflow:hidden; border-radius:7px; background:#050a06; color:#58f08c; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; font-weight:600; text-align:left; white-space:pre; }
   #autoStat::after { content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px), repeating-linear-gradient(90deg,#0000 0 2px,#00000026 2px 3px), linear-gradient(90deg,#050a06,#0000 9% 91%,#050a06); }
-  #autoStat .run { display:flex; width:max-content; height:100%; align-items:center; text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); animation:run var(--sec,24s) linear infinite; } #autoStat .run.hold { animation-play-state:paused; } @media (hover:hover) { #autoStat:hover .run { animation-play-state:paused; } }
+  #autoStat .run { display:flex; width:max-content; height:100%; align-items:center; text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); animation:run var(--sec,24s) linear infinite; } #autoStat .run.hold, .tkJs #autoStat .run { animation-play-state:paused; } @media (hover:hover) { #autoStat:hover .run { animation-play-state:paused; } }
   #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; }
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
@@ -681,7 +681,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-24';
+const VERSION = '2026-12-31-25';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -878,6 +878,15 @@ var tkDrag = { moved: false };
     const slide = () => { const n = performance.now(), dt = Math.min(40, n - t); t = n; v *= Math.pow(.995, dt); if (my !== turn || Math.abs(v) < .03 || !move(v * dt)) return; rest(); requestAnimationFrame(slide); }; requestAnimationFrame(slide);
   };
   as.addEventListener('pointerup', up); as.addEventListener('pointercancel', up);
+  // 맥: 스크롤하는 동안 WebKit이 CSS 애니메이션을 멈췄다가 한꺼번에 건너뛰어 그림(맥에서 재서 확인). 그래서 멈춰 둔 애니메이션의 시각을 화면이 그려질 때마다 직접 옮김
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    document.documentElement.classList.add('tkJs'); let last = 0;
+    const flow = n => {
+      const dt = Math.min(100, n - last), r = run(); last = n; requestAnimationFrame(flow);
+      if (!r || dt <= 0 || r.classList.contains('hold') || as.matches(':hover')) return;
+      const a = r.getAnimations && r.getAnimations()[0]; if (a) a.currentTime = (+a.currentTime + dt) % a.effect.getComputedTiming().duration;
+    }; requestAnimationFrame(flow);
+  }
 }
 setInterval(() => { if (!tkNote) tkShow(); }, 5000);
 // 자동화 기록 + 앱에 등록한 특별 방송. 기록은 자동화가 30분마다 돌 때만 바뀌므로, 등록, 수정, 취소는 여기서 바로 반영함. 기록은 누구나 볼 수 있어 방송 이름은 이 화면에서만 붙임
