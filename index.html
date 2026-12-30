@@ -410,17 +410,26 @@
   @media (max-width:699px) { #cards .bc.end .bt :is(.now, .ic) { gap:.35em; } }
   /* 모든 버튼을 "링크 복사"와 같은 어두운 유리 키로 통일. 색(--k)과 불빛 세기(--on)만 다름: 평소 15%, 고른 것과 꼭 누를 것은 더 밝게.
      전광판, 스튜디오 편집 목록, 등록 취소 카운트다운은 그대로 둠 */
-  button { --on:15%; --tx:#f3f5f6; }
+  button { --on:15%; --tx:#f3f5f6; --o1:calc(var(--on) + var(--hv)); --o2:calc((var(--on) + var(--hv)) * .9); }
   button:not(#autoStat, #cutMenu *, .arm):not(#_) {
-    color:var(--tx); border:0; background:radial-gradient(80% 60% at 50% 112%, color-mix(in srgb, var(--k) var(--on), transparent), #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c);
-    box-shadow:0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) calc(var(--on) * .9), transparent); }
+    color:var(--tx); border:0; background:radial-gradient(80% 60% at 50% 112%, color-mix(in srgb, var(--k) var(--o1), transparent), #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c);
+    box-shadow:0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) var(--o2), transparent); }
   button:not(#autoStat, #cutMenu *, .arm):not(#_):active { transform:translateY(2px); filter:brightness(1.35); }
-  @media (hover:hover) { button:not(#autoStat, #cutMenu *, .arm):not(#_):hover { filter:brightness(1.22); } }
+  /* 마우스를 올리면 그 버튼의 불빛만 살짝 밝아짐. 되돌리려면 아래 한 줄(--hv:15%)만 지우면 됨 */
+  @property --hv { syntax:'<percentage>'; inherits:true; initial-value:0%; } @property --o1 { syntax:'<percentage>'; inherits:true; initial-value:15%; } @property --o2 { syntax:'<percentage>'; inherits:true; initial-value:14%; }
+  @media (hover:hover) { button:not(#autoStat, #cutMenu *, .arm):not(#_) { transition:--hv .2s ease-out; } button:not(#autoStat, #cutMenu *, .arm):not(#_):hover { filter:none; }
+    button:not(#autoStat, #cutMenu *, .arm):not(:disabled):hover { --hv:15%; }
+  }
   button.primary { --k:#35b4ff; --on:46%; --tx:#bfe6ff; } button.save { --k:#ff4a3a; --on:52%; --tx:#ffd2cc; }
   button:is(.primary, .save) { font-size:19px; min-height:58px; padding:12px 14px; margin-bottom:3px; font-weight:700; }
   #cards .bc .bt .now b { background:#5cc3ff; color:#06202f; }
-  #tabs button[aria-current], .chips button.on, .keys button.on { --k:#ffc02e; --on:62%; --tx:#ffd668; } #tabs button[aria-current] svg { color:#ffd668; }
+  #tabs button[aria-current], .chips button.on, .keys button.on { --k:#ffc02e; --on:30%; --tx:#ffd668; } #tabs button[aria-current] svg { color:#ffd668; }
   .chips button.pv-private { --k:#ff5a4a; --tx:#ffa69e; } .chips button.pv-unlisted { --k:#ffc02e; --tx:#ffd668; } .chips button.pv-public { --k:#35b4ff; --tx:#a9dcff; }
+  /* 맥: 창 가장자리 빛. 평소 하늘빛, 방송 중 빨강 */
+  @media (min-width:1200px) and (hover:hover) {
+    html { --gw:#8fd4ff; } html.live { --gw:#ff3b2e; }
+    html::after { content:''; position:fixed; inset:0; z-index:99; pointer-events:none; border-radius:12px; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--gw) 60%, transparent), inset 0 0 9px color-mix(in srgb, var(--gw) 55%, transparent), inset 0 0 30px color-mix(in srgb, var(--gw) 26%, transparent); }
+  }
   /* 맥: 카본 바깥 여백 */
   @media (min-width:1200px) { body { --w:calc(min(100vw / var(--z), 2900px) - 58px); padding:0 28px 24px; } #topBar { padding-top:26px; } body[data-tab=home] { height:max(100dvh / var(--z), var(--pic) + 664px); } }
   ::file-selector-button { border:0 !important; border-radius:7px !important; padding:8px 14px !important; color:#f3f5f6 !important; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c) !important; box-shadow:0 2px 5px #000a !important; }
@@ -666,7 +675,7 @@ loadAuto();
     $('cdOn').ownerSVGElement.setAttribute('viewBox', !minus && sm ? `${X[1] + ox} 0 ${310 - X[1]} 70` : `0 0 ${310 + ox} 70`);  // 한 자리 시간이면 빈 앞자리를 빼서 가운데에 오게 함
   };
 }
-function setAir(on) { $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
+function setAir(on) { document.documentElement.classList.toggle('live', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
 // 화면 나누기: 방송(첫 화면), 예배 등록, 자동화, 설정, 고치기(방송 카드에서만 들어감)
 function go(tab) {
   document.body.dataset.tab = tab;
@@ -693,13 +702,13 @@ async function loadMon() {
   // 셋팅 완료 문구는 자동화 기록을 보고 쓰므로, 기록이 바뀐 때만 카드를 다시 그림
   const sig = JSON.stringify(Object.values(monDays || {}).map(d => Object.values(d).map(v => v.s))); if (home && sig !== monSig) renderHome(); monSig = sig;
 }
-// 맥 전체 화면처럼 창이 기준(2097×1159)보다 크면 화면 전체를 같은 비율로 키워 빈 곳 없이 채움
 // 맥 전용 앱: 위쪽 카본(단추가 아닌 곳)을 잡고 끌면 창이 움직임
 document.addEventListener('mousedown', e => {
   const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.drag;
   if (!h || e.button || e.clientY > $('topBar').getBoundingClientRect().bottom || e.target.closest('button, a, input, textarea, select, iframe, #cutMenu, #topMsg')) return;
   e.preventDefault(); h.postMessage(1);
 });
+// 맥 전체 화면처럼 창이 기준(2097×1159)보다 크면 화면 전체를 같은 비율로 키워 빈 곳 없이 채움
 const fitZ = () => document.documentElement.style.setProperty('--z', Math.max(1, Math.min(innerWidth / 2097, innerHeight / 1159)).toFixed(4));
 fitZ(); addEventListener('resize', fitZ);
 // 전광판: 평소에는 자동화 문구(tkBase), 알림(tkNote)은 잠깐 보여 주고 원래대로, 경고는 해결될 때까지 번쩍임
@@ -790,7 +799,14 @@ function renderMon() {
 
   const plain = v => { const l = noDot(v.label).replace('다음 날', '내일').replace('임시 예배', '특별 방송'), eul = x => x + ((x.charCodeAt(x.length - 1) - 44032) % 28 > 0 ? '을' : '를');
     const m = l.match(/^(.*) 재생목록 이동$/); return m ? eul(m[1]) + ' 재생목록에 옮깁니다' : l.endsWith(' 설정') ? l.replace(/ 설정$/, '을 바꿉니다') : l.endsWith(' 정리') ? eul(l.replace(/ 정리$/, '')) + ' 정리합니다' : l.endsWith('썸네일') ? l + '을 바꿉니다' : l; };
-  const tmr = new Date(Date.now() + 33 * 3600000).toISOString().slice(0, 10), todo = left.filter(v => v.at > hm).map(v => `오늘 ${v.at} ${plain(v)}`);
+  // 앱에서 먼저 눌러 끝낸 일은 "이미 했습니다"로 바꿔 씀. 유튜브 스튜디오에서 썸네일만 바꾼 것은 알 수 없음
+  const cs = home ? homeCards() : [], did = (v, d) => {
+    const m = v.label.match(/^(다음 날 )?(.+) 제목·썸네일 설정$/), mv = v.label.match(/^(.+) 재생목록 이동$/);
+    if (mv) return d === today && cs.some(c => c.k === 'end' && c.ok && endSvc(c.b) === mv[1] && kst(+new Date(c.b.snippet.actualEndTime)) === d);
+    const day = m && (m[1] ? kst(Date.parse(d + 'T12:00:00+09:00') + 86400000) : d);
+    return !!m && cs.some(c => c.o && c.b && c.ok && c.k !== 'end' && kst(+c.o.t) === day && [c.o.svc, c.o.svc.replace('주일 ', '')].includes(m[2]) && (nowSet[c.b.id] === c.o.svc || handSet[c.b.id]));
+  }, say = (v, d, w) => did(v, d) ? plain(v).replace('바꿉니다', '이미 바꿨습니다').replace('옮깁니다', '이미 옮겼습니다') : `${w} ${v.at} ${plain(v)}`;
+  const tmr = new Date(Date.now() + 33 * 3600000).toISOString().slice(0, 10), todo = left.filter(v => v.at > hm).map(v => say(v, today, '오늘'));
   if (todo.length < 2) items(tmr).filter(v => v.s === 'wait').slice(0, 2 - todo.length).forEach(v => todo.push(`내일 ${v.at} ${plain(v).replace(/^내일/, '모레')}`));
   const broken = [...now, ...items(yest)].filter(v => v.s === 'fail').map(v => noDot(v.label) + ' 실패');
   ticker(badge.className.slice(3), [stalled ? '경고: 자동화가 멈췄습니다. 눌러서 확인하시기 바랍니다' : bad ? '경고: 확인하시기 바랍니다. ' + broken.join(', ') : retry ? '다시 시도하고 있습니다: ' + now.filter(v => v.s === 'retry').map(v => noDot(v.label)).join(', ') : '자동화 시스템이 정상 작동 중입니다', ...(stalled || bad ? [] : todo)]);
@@ -1597,6 +1613,7 @@ async function uploadThumb(blob, id = current.id) {
     { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg' }, body: blob });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('썸네일: ' + ((d.error && d.error.message) || ('HTTP ' + r.status)));
+  handSet[id] = Date.now(); Object.keys(handSet).forEach(k => { if (handSet[k] < Date.now() - 7 * 86400000) delete handSet[k]; }); localStorage.setItem('yt_hand_set', JSON.stringify(handSet));
 }
 // 적용할 썸네일: 이번만 고른 사진 > 이 예배 기본 썸네일 > 없음(그대로)
 let appliedDef = ''; // 이 방송에 이미 올린 기본 썸네일 (같은 걸 또 올리지 않음)
@@ -1787,6 +1804,7 @@ function setWhen(o) {  // 자동화가 제목·썸네일을 바꾸는 때
 }
 // 지금 변경: 자동화(automate.py의 set_next, service_thumb)와 같은 제목·썸네일을 바로 넣음(버튼 이름은 "수동으로 다음 방송 설정"). 구역공과·주일 2부는 장소와 그림이 매주 달라 "고치기"로
 const QUICK = ['새벽기도', '주일 새벽기도', '수요예배', '금요기도회'];
+const handSet = {}; try { Object.assign(handSet, JSON.parse(localStorage.getItem('yt_hand_set') || '{}')); } catch {}  // 이 기기의 앱에서 썸네일을 직접 올린 방송
 const svcThumbs = {}, nowSet = {}; try { Object.assign(nowSet, JSON.parse(localStorage.getItem('yt_now_set') || '{}')); } catch {}  // nowSet: 방금 바꾼 방송. 유튜브 썸네일 주소는 잠시 옛 그림을 주므로 올린 그림을 보여 줌
 async function repoThumb(svc, y) {  // 예배자동화 폴더의 그 해 그림. 맥에서 올린 파일 이름은 자모가 풀려 있음(NFD)
   const n = svc.includes('새벽') ? '새벽기도회' : svc;
@@ -1820,7 +1838,7 @@ async function setNow(c) {
 }
 // 제목이 맞으면 셋팅 완료. 자동화 기록에 썸네일까지 끝났거나 앱에서 직접 바꾼 경우만 썸네일도 완료라고 씀
 function setDone(o, id) {
-  if (nowSet[id] === o.svc) return '제목, 썸네일 셋팅 완료';
+  if (nowSet[id] === o.svc || handSet[id]) return '제목, 썸네일 셋팅 완료';
   const key = d => new Date(+d + 9 * 3600000).toISOString().slice(0, 10), day = key(o.t), prev = key(+o.t - 86400000), it = (d, n) => Object.values((monDays || {})[d] || {}).find(v => v.label === n + ' 제목·썸네일 설정');
   const v = it(day, o.svc) || it(prev, '다음 날 ' + o.svc.replace('주일 ', ''));
   return v && v.s === 'done' ? '제목, 썸네일 셋팅 완료' : v && v.s === 'fail' ? '제목 셋팅 완료, 썸네일은 확인이 필요합니다' : '제목 셋팅 완료';
@@ -2009,6 +2027,7 @@ function renderHome() {
   const kept = els.find(e => e.isConnected); [...$('cards').children].forEach(e => { if (e !== kept) e.remove(); });
   let past = !kept; els.forEach(e => { if (e === kept) past = true; else if (past) $('cards').append(e); else $('cards').insertBefore(e, kept); });
   $('cards').scrollLeft = keepX;
+  if (monDays) renderMon();  // 앱에서 끝낸 일을 전광판에도 바로 반영
   const extra = cards.filter(c => c.b && c.k !== 'pgm' && c.k !== 'end' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
   // 지금 송출 중인 방송을 편성표의 예배와 맞춤: 제목의 날짜와 예배로 찾고, 제목이 아직 안 바뀌었으면 시작 시각이 가까운 예배로 봄
   const week = regDays(7), liveRows = [], onSvc = new Set();
