@@ -81,7 +81,7 @@
   button.copy { margin-top:8px; }
   .bc .copy { width:auto; padding:8px 14px; font-size:16px; }
   button.small { font-size:17px; padding:12px; background:transparent; border:1px solid var(--line); color:var(--muted); }
-  html, body { overscroll-behavior-y:contain; }
+  html, body { overscroll-behavior-y:none; }  /* 끝에서 튕기지 않아 고정한 위쪽이 흔들리지 않음 */
   #ptr { position:fixed; top:calc(14px + env(safe-area-inset-top)); left:50%; width:30px; height:30px; margin-left:-15px; z-index:20; border-radius:50%; border:3px solid #555; border-top-color:#ddd; }
   #ptr.spin { animation:ptrspin .8s linear infinite; }
   @keyframes ptrspin { to { transform:rotate(360deg); } }
@@ -481,6 +481,8 @@
   #spCard.ed :is(label[for=spLine], #spLine, #spFill, #spPrivL, #spPriv), #spCard:not(.ed) #spQuit { display:none; } @media (min-width:1000px) { #spCard.ed #spPrev { width:340px !important; } #spCard.ed #spTitle { min-height:0; height:80px; } }  /* 맥에서는 저장 버튼까지 한 화면에 보이게 */ @media (max-width:1199px) { .bt:has(.cxl.arm) .spE { display:none; } }
   .icoR { display:flex; gap:14px; flex-wrap:wrap; } .icoR img { width:84px; height:84px; border-radius:19px; display:block; }
   #iconCard .icoR button { display:flex; flex-direction:column; align-items:center; gap:10px; width:auto; height:auto; padding:16px 22px 12px; margin:0; } #iconCard .icoR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
+  /* 위쪽(제목, 시계, 전광판, 메뉴)은 처음부터 맨 위에 붙어 스크롤해도 1픽셀도 안 움직임 */
+  @media (max-width:999px) { body { padding-top:0; } body #topBar { padding-top:calc(16px + env(safe-area-inset-top)); } }
 </style>
 </head>
 <body data-tab="home">
@@ -662,7 +664,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-6';
+const VERSION = '2026-12-31-7';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1162,7 +1164,7 @@ function cArr() {
   const card = c.querySelector('.bc:not(.pgm)'), pic = card && card.querySelector('.pic'); if (!over || !pic) return;
   const tv = c.classList.contains('onair') && c.querySelector('.pgm'), y = card.offsetTop + pic.offsetTop + pic.offsetHeight / 2;
   $('cPrev').style.top = $('cNext').style.top = c.offsetTop + (tv ? c.offsetHeight / 2 : y - c.offsetTop) + 'px';
-  $('cPrev').style.left = c.offsetLeft + (tv ? tv.offsetWidth + 14 : -14) + 'px'; $('cNext').style.left = c.offsetLeft + c.offsetWidth - 42 + 'px';
+  $('cPrev').style.left = c.offsetLeft + (tv ? tv.offsetWidth + 14 : 8) + 'px'; $('cNext').style.left = c.offsetLeft + c.offsetWidth - 64 + 'px';
 }
 function cStep(d) { const c = $('cards'), card = c.querySelector('.bc:not(.pgm)'); if (card) c.scrollBy({ left: d * (card.offsetWidth + 22), behavior: 'smooth' }); }
 $('cPrev').onclick = () => cStep(-1); $('cNext').onclick = () => cStep(1);
