@@ -421,9 +421,11 @@
   #cards .bc .bt .now b { background:#5cc3ff; color:#06202f; }
   #tabs button[aria-current], .chips button.on, .keys button.on { --k:#ffc02e; --on:62%; --tx:#ffd668; } #tabs button[aria-current] svg { color:#ffd668; }
   .chips button.pv-private { --k:#ff5a4a; --tx:#ffa69e; } .chips button.pv-unlisted { --k:#ffc02e; --tx:#ffd668; } .chips button.pv-public { --k:#35b4ff; --tx:#a9dcff; }
+  /* 맥: 카본 바깥 여백 */
+  @media (min-width:1200px) { body { --w:calc(min(100vw / var(--z), 2900px) - 58px); padding:0 28px 24px; } #topBar { padding-top:26px; } body[data-tab=home] { height:max(100dvh / var(--z), var(--pic) + 664px); } }
   ::file-selector-button { border:0 !important; border-radius:7px !important; padding:8px 14px !important; color:#f3f5f6 !important; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c) !important; box-shadow:0 2px 5px #000a !important; }
   .chips button, #moreCard button.ic, #loginCard .row button { font-size:19px; } @media (max-width:699px) { .chips button { font-size:17px; padding:14px 6px; } #moreCard button.ic { font-size:17px; } }
-  #cards .bc .bt .cxl:not(.arm)::after { content:''; }  /* 등록 취소만 글자 4분의 1만큼 왼쪽으로(기택 님이 눈으로 보고 정함) */
+  #cards .bc .bt .cxl:not(.arm)::after { content:''; width:.25em; }  /* 등록 취소만 글자 8분의 3만큼 왼쪽으로(기택 님이 눈으로 보고 정함) */
   .kC { --k:#58d68d; --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); } .kF { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h10M4 18h7M18 14v7M14.500 17.500h7'/%3E%3C/svg%3E"); }
   .kP { --in:.2em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); } .kD { --in:.16em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); } .kB { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h11a5 5 0 0 1 0 10H9M8 5L4 9l4 4'/%3E%3C/svg%3E"); }
   /* 방송 중, 송출 중: 1초 켜지고 1초 어두워짐. 두 표시가 함께 깜박임(--bl) */
@@ -602,7 +604,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-26';
+const VERSION = '2026-12-30-27';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -692,6 +694,12 @@ async function loadMon() {
   const sig = JSON.stringify(Object.values(monDays || {}).map(d => Object.values(d).map(v => v.s))); if (home && sig !== monSig) renderHome(); monSig = sig;
 }
 // 맥 전체 화면처럼 창이 기준(2097×1159)보다 크면 화면 전체를 같은 비율로 키워 빈 곳 없이 채움
+// 맥 전용 앱: 위쪽 카본(단추가 아닌 곳)을 잡고 끌면 창이 움직임
+document.addEventListener('mousedown', e => {
+  const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.drag;
+  if (!h || e.button || e.clientY > $('topBar').getBoundingClientRect().bottom || e.target.closest('button, a, input, textarea, select, iframe, #cutMenu, #topMsg')) return;
+  e.preventDefault(); h.postMessage(1);
+});
 const fitZ = () => document.documentElement.style.setProperty('--z', Math.max(1, Math.min(innerWidth / 2097, innerHeight / 1159)).toFixed(4));
 fitZ(); addEventListener('resize', fitZ);
 // 전광판: 평소에는 자동화 문구(tkBase), 알림(tkNote)은 잠깐 보여 주고 원래대로, 경고는 해결될 때까지 번쩍임

@@ -26,9 +26,21 @@ final class Strip: NSView {
     }
 }
 
-final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
+// 마우스를 누른 순간을 기억해 두었다가, 화면이 "여기는 카본"이라고 알리면 창을 옮김
+final class Web: WKWebView {
+    var down: NSEvent?
+    override func mouseDown(with e: NSEvent) { down = e; super.mouseDown(with: e) }
+}
+
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     var window: NSWindow!
-    var web: WKWebView!
+    var web: Web!
+
+    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard m.name == "drag", m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == home.host,
+              NSEvent.pressedMouseButtons & 1 == 1, let e = web.down else { return }
+        window.performDrag(with: e)
+    }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         makeMenu()
@@ -36,7 +48,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         c.websiteDataStore = .default()  // 로그인 연결과 글꼴을 다음에 열 때도 기억
         c.mediaTypesRequiringUserActionForPlayback = []  // 방송 화면 자동 재생
         c.preferences.isElementFullscreenEnabled = true
-        web = WKWebView(frame: .zero, configuration: c)
+        c.userContentController.add(self, name: "drag")
+        web = Web(frame: .zero, configuration: c)
         web.navigationDelegate = self
         web.uiDelegate = self
         let bg = NSColor(srgbRed: 0x22 / 255, green: 0x25 / 255, blue: 0x29 / 255, alpha: 1)
