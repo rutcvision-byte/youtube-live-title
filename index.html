@@ -362,8 +362,8 @@
   .kE { --k:#35c3ff; } .kL { --k:#b99bff; } .kX { --k:#ff6a5c; } .kR { --k:#ffc93f; }
   .bc .bt button:not(.now):not(.arm), button.small, #tabs button:not([aria-current]) {
     color:#f3f5f6; background:radial-gradient(80% 60% at 50% 112%, color-mix(in srgb, var(--k) 15%, transparent), #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c);
-    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k) 50%, #2b3036), 0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) 14%, transparent); }
-  #tabs button { --k:#ffc93f; } #tabs button:not([aria-current]) { box-shadow:inset 0 0 0 1px #4a5058, 0 2px 5px #000a; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs button:not([aria-current]) svg { color:#ffd06a; }
+    box-shadow:0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) 14%, transparent); }
+  #tabs button { --k:#ffc93f; } #tabs button:not([aria-current]) { box-shadow:0 2px 5px #000a; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs button:not([aria-current]) svg { color:#ffd06a; }
   #tabs button[aria-current] { background:linear-gradient(#ffffff66, #ffffff1f 48%, #0000 50%), linear-gradient(#ffd46b,#f0a21a); box-shadow:inset 0 0 0 1px #ffe6a8, 0 2px 5px #000a, 0 0 18px #f0a81c88; }
   button.now { background:linear-gradient(#ffffff70, #ffffff24 48%, #0000 50%), linear-gradient(#7fd0ff,#2f93dc); box-shadow:inset 0 0 0 1px #c9ebff, 0 2px 5px #000a, 0 0 18px #35a8ff80; }
   .bc .bt button:not(.arm):active, button.small:active, #tabs button:active { transform:translateY(2px); filter:brightness(1.35); }
@@ -414,7 +414,7 @@
 <section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card" id="editCard" data-v="edit" hidden>
-  <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목·썸네일 수정</h2></div>
+  <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목과 썸네일 수정</h2></div>
   <div class="col"><div class="g" id="gCur"><label>지금 제목</label>
   <div class="curBox">
     <img id="curThumb" alt="" hidden>
@@ -496,9 +496,9 @@
 
 <details class="card" id="moreCard" data-v="set" open><summary>더 보기 (알림 설정, 새로 만들기, 프리셋, 로그인 유지)</summary>
 <details class="card" id="ntCard"><summary>알림 설정</summary>
-  <label class="ntR"><span>제목·썸네일 설정 완료</span><input type="checkbox" role="switch" data-k="setup" disabled></label>
+  <label class="ntR"><span>제목과 썸네일 설정 완료</span><input type="checkbox" role="switch" data-k="setup" disabled></label>
   <label class="ntR"><span>예배 재생목록 이동 완료</span><input type="checkbox" role="switch" data-k="move" disabled></label>
-  <label class="ntR"><span>주일 다시보기·조찬당회 이동 완료</span><input type="checkbox" role="switch" data-k="replay" disabled></label>
+  <label class="ntR"><span>주일 다시보기와 조찬당회 이동 완료</span><input type="checkbox" role="switch" data-k="replay" disabled></label>
   <p id="ntMsg" class="muted" role="status" style="margin:12px 0 0"></p>
   <p class="muted" style="margin:6px 0 0">이 소식은 캘린더로 옵니다. 조찬당회 링크와 ⚠️ 문제 알림은 미리 알림으로 항상 옵니다.</p>
 </details>
@@ -552,7 +552,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-17';
+const VERSION = '2026-12-30-19';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -687,7 +687,7 @@ function renderMon() {
   const tName = (t, d) => (t.slice(0, 10) === d ? '' : dName(t.slice(0, 10)) + ' ') + t.slice(11);
   const items = d => Object.values(monDays[d] || {}).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
   const label = (d, v) => {
-    const lb = mk('div', 'lb', v.label), sub = [];
+    const lb = mk('div', 'lb', noDot(v.label)), sub = [];
     if (v.failed) sub.push(['fail', '실패', tName(v.failed, d)]);
     if (v.why && v.s !== 'none') sub.push(['why', '이유', formal(v.why)]);
     if (v.s === 'done' && v.t) sub.push(v.failed ? ['fixed', '해결됨', tName(v.t, d)] : tName(v.t, d) !== v.at && ['', '', tName(v.t, d) + '에 완료']);
@@ -728,14 +728,14 @@ function renderMon() {
   const left = now.filter(v => v.s === 'wait'), next = left.find(v => v.at > hm), retry = now.some(v => v.s === 'retry');
   badge.className = 'mp ' + (stalled || bad ? 'fail' : retry ? 'retry' : now.length ? 'done' : '');
   badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : retry ? '재시도 중' : !now.length ? '오늘 기록 없음'
-    : next ? `정상 · 다음 ${next.at}` : left.length ? '정상 · 곧 실행' : '정상 · 오늘 일 끝';
+    : next ? `정상, 다음 ${next.at}` : left.length ? '정상, 곧 실행' : '정상, 오늘 일 끝';
 
-  const plain = v => { const l = v.label.replace('제목·썸네일', '제목과 썸네일').replace('다음 날', '내일').replace('임시 예배', '특별 방송'), eul = x => x + ((x.charCodeAt(x.length - 1) - 44032) % 28 > 0 ? '을' : '를');
+  const plain = v => { const l = noDot(v.label).replace('다음 날', '내일').replace('임시 예배', '특별 방송'), eul = x => x + ((x.charCodeAt(x.length - 1) - 44032) % 28 > 0 ? '을' : '를');
     const m = l.match(/^(.*) 재생목록 이동$/); return m ? eul(m[1]) + ' 재생목록에 옮깁니다' : l.endsWith(' 설정') ? l.replace(/ 설정$/, '을 바꿉니다') : l.endsWith(' 정리') ? eul(l.replace(/ 정리$/, '')) + ' 정리합니다' : l.endsWith('썸네일') ? l + '을 바꿉니다' : l; };
   const tmr = new Date(Date.now() + 33 * 3600000).toISOString().slice(0, 10), todo = left.filter(v => v.at > hm).map(v => `오늘 ${v.at} ${plain(v)}`);
   if (todo.length < 2) items(tmr).filter(v => v.s === 'wait').slice(0, 2 - todo.length).forEach(v => todo.push(`내일 ${v.at} ${plain(v).replace(/^내일/, '모레')}`));
-  const broken = [...now, ...items(yest)].filter(v => v.s === 'fail').map(v => v.label + ' 실패');
-  ticker(badge.className.slice(3), [stalled ? '경고: 자동화가 멈췄습니다. 눌러서 확인하시기 바랍니다' : bad ? '경고: 확인하시기 바랍니다. ' + broken.join(', ') : retry ? '다시 시도하고 있습니다: ' + now.filter(v => v.s === 'retry').map(v => v.label).join(', ') : '자동화 시스템이 정상 작동 중입니다', ...(stalled || bad ? [] : todo)]);
+  const broken = [...now, ...items(yest)].filter(v => v.s === 'fail').map(v => noDot(v.label) + ' 실패');
+  ticker(badge.className.slice(3), [stalled ? '경고: 자동화가 멈췄습니다. 눌러서 확인하시기 바랍니다' : bad ? '경고: 확인하시기 바랍니다. ' + broken.join(', ') : retry ? '다시 시도하고 있습니다: ' + now.filter(v => v.s === 'retry').map(v => noDot(v.label)).join(', ') : '자동화 시스템이 정상 작동 중입니다', ...(stalled || bad ? [] : todo)]);
 
 
   const body = $('monBody'), open = new Set([...body.querySelectorAll('details[open]')].map(e => e.dataset.d));
@@ -772,7 +772,9 @@ setInterval(() => { if (!document.hidden) loadMon(); }, 300000);
 // 1분마다 방송 상태 확인: 예정 → LIVE, 끝남, 새 예정이 생기면 목록만 새로 그림 (만들던 제목은 그대로 둠)
 let lastSig = '';
 // 자동화 기록에 적힌 "요" 말투를 화면에서는 "다"로 보여 줌
-const formal = t => String(t).replace(/확인해 주세요/g, '확인하시기 바랍니다').replace(/넣어 주세요/g, '넣으시기 바랍니다').replace(/없어요/g, '없습니다').replace(/못했어요/g, '못했습니다').replace(/실패했어요/g, '실패했습니다').replace(/두었어요/g, '두었습니다').replace(/오류예요/g, '오류입니다');
+const formal = t => noDot(t).replace(/확인해 주세요/g, '확인하시기 바랍니다').replace(/넣어 주세요/g, '넣으시기 바랍니다').replace(/없어요/g, '없습니다').replace(/못했어요/g, '못했습니다').replace(/실패했어요/g, '실패했습니다').replace(/두었어요/g, '두었습니다').replace(/오류예요/g, '오류입니다');
+// 가운데 점(·)은 화면에 쓰지 않음(기택 님 취향). 자동화 기록의 이름도 보여 줄 때만 바꿈
+const noDot = t => String(t).replace(/제목·썸네일/g, '제목과 썸네일').replace(/다시보기·조찬당회/g, '다시보기와 조찬당회').replace(/\s*·\s*/g, ', ');
 function liveSig(a, u) { return [a, u].map(x => (x.items || []).map(b => b.id + ':' + (b.status && b.status.lifeCycleStatus)).sort().join(',')).join('|'); }
 let lastCheck = 0;
 async function autoCheck(force) {
@@ -910,7 +912,7 @@ if (token && Date.now() < tokenExp - 60000 && (relay || localStorage.getItem('yt
 } else if (relay) {
   $('loginBtn').click();
 } else if (localStorage.getItem('yt_consented')) {
-  $('loginBtn').textContent = localStorage.getItem('yt_channel') ? '탭해서 이어서 로그인' : '탭해서 로그인 (계정·채널 선택)';
+  $('loginBtn').textContent = localStorage.getItem('yt_channel') ? '탭해서 이어서 로그인' : '탭해서 로그인 (계정과 채널 선택)';
 }
 // 다른 계정으로 = 로그인된 아이디 초기화. 잘못 누르는 걸 막으려고 3초 안에 한 번 더 눌러야 실행
 let acctArm = 0;
@@ -936,7 +938,7 @@ function setRelay(cfg) {
   renderRelay();
 }
 function renderRelay() {
-  $('relayState').textContent = relay ? '· 연결됨 ✓' : '';
+  $('relayState').textContent = relay ? '연결됨 ✓' : '';
   $('relayForm').hidden = !!relay; $('relayOffBtn').hidden = !relay;
   $('switchAcct').parentElement.style.display = relay ? 'none' : ''; // 실수로 눌러 연결이 끊기지 않게 숨김
   if (relay) $('setupCard').hidden = true;
@@ -1036,7 +1038,7 @@ function renderPreview0() {
   if (thumbPlan) lines.push('썸네일 → ' + thumbPlan);
   if (bPriv && current.status && bPriv !== current.status.privacyStatus) lines.push('공개 범위 → ' + PRIV[bPriv]);
   const pl = $('plSel'); if (pl && pl.value) lines.push('재생목록 → ' + pl.selectedOptions[0].textContent + '에 추가');
-  el.textContent = lines.length ? '적용하면 바뀌는 것\n' + lines.map(x => '· ' + x).join('\n') : '바뀌는 것 없음';
+  el.textContent = lines.length ? '적용하면 바뀌는 것\n' + lines.map(x => '- ' + x).join('\n') : '바뀌는 것 없음';
 }
 // autoQuiet: 자동으로 채운 제목은 '저장 안 한 제목'으로 기억하지 않음 (사람이 고치거나 고르면 해제)
 let autoQuiet = false;
@@ -1094,8 +1096,8 @@ $('saveBtn').onclick = async () => {
       }
       $('plSel').value = ''; plTouched = false; $('plInfo').textContent = '';
     }
-    if (!done.length) return status('바뀐 게 없습니다. 제목·썸네일·공개 범위·재생목록 중 하나를 바꾼 뒤 눌러 주시기 바랍니다.', 'ok');
-    const msg = '✅ 적용: ' + done.join(' · ') + '\n제목: ' + current.snippet.title + ' (시청자 화면엔 조금 늦게 보일 수 있습니다)';
+    if (!done.length) return status('바뀐 게 없습니다. 제목, 썸네일, 공개 범위, 재생목록 중 하나를 바꾼 뒤 눌러 주시기 바랍니다.', 'ok');
+    const msg = '✅ 적용: ' + done.join(', ') + '\n제목: ' + current.snippet.title + ' (시청자 화면엔 조금 늦게 보일 수 있습니다)';
     status(msg + '\n새로고침 중...', 'ok');
     await loadLive(current.id).catch(() => {});
     status(msg, 'ok');
@@ -1567,7 +1569,7 @@ function spClash(d, t) {
   const w = new Date(d + 'T12:00').getDay(), m = +t.slice(0, 2) * 60 + +t.slice(3);
   if (m < 450) return '07:30 전에는 새벽기도와 겹쳐서 자동으로 준비할 수 없습니다.';
   if (m >= 1350) return '22:30 뒤에는 다음 날 새벽기도 준비와 겹칩니다.';
-  if (w === 0 && m < 1050) return '주일 17:30 전에는 구역공과·1부·2부와 겹칩니다.';
+  if (w === 0 && m < 1050) return '주일 17:30 전에는 구역공과, 1부, 2부와 겹칩니다.';
   const svc = w === 3 && m >= 960 && m < 1320 ? '수요예배' : w === 5 && m >= 960 ? '금요기도회' : '';
   if (svc && !spSkip.includes(d + ' ' + svc)) return svc + ' 시간과 겹칩니다.';
   return '';
@@ -1579,7 +1581,7 @@ function spNote() {
   if (!$('spDate').value) need.push('날짜'); if (!$('spTime').value) need.push('시작 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
   let bad = need.length ? need.join(', ') + ' 칸을 채워 주시기 바랍니다.' : w <= new Date() ? '이미 지난 시각입니다.' : '';
   if (!bad && spPv === 'public') bad = spClash($('spDate').value, $('spTime').value);
-  if (spGuess) hint.push('오전·오후가 맞는지 확인해 주시기 바랍니다.');
+  if (spGuess) hint.push('오전과 오후가 맞는지 확인해 주시기 바랍니다.');
   if (spPv === 'public') hint.push('그날 앞 방송이 끝나면 자동으로 제목이 바뀝니다. 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
   if (spPv === 'unlisted' || spPv === 'private') hint.push('바로 만들어 링크를 보여 드립니다. 송출할 때 장비를 조찬당회 스트림 키로 바꿔 주시기 바랍니다.');
   if (spPv === 'private') hint.push('비공개 링크는 초대한 계정만 볼 수 있습니다.');
@@ -1687,7 +1689,7 @@ const dayWord = t => { const a = new Date(t), b = new Date(); a.setHours(0, 0, 0
 const hhmm = t => pad(t.getHours()) + ':' + pad(t.getMinutes());
 function setWhen(o) {  // 자동화가 제목·썸네일을 바꾸는 때
   const s = new Date(o.t); if (o.svc.includes('새벽')) { s.setDate(s.getDate() - 1); s.setHours(23, 0); } else if (o.svc === '구역공과') s.setHours(6, 30); else if (o.svc === '주일 2부') return ''; else s.setHours(17, 0);
-  return s > new Date() ? `${dayWord(s)} ${hhmm(s)}에 제목·썸네일 자동 설정` : '자동 설정 확인 중';
+  return s > new Date() ? `${dayWord(s)} ${hhmm(s)}에 제목과 썸네일 자동 설정` : '자동 설정 확인 중';
 }
 // 지금 변경: 자동화(automate.py의 set_next, service_thumb)와 같은 제목·썸네일을 바로 넣음. 구역공과·주일 2부는 장소와 그림이 매주 달라 "고치기"로
 const QUICK = ['새벽기도', '주일 새벽기도', '수요예배', '금요기도회'];
@@ -1726,7 +1728,7 @@ async function setNow(c) {
 function setDone(o) {
   const key = d => new Date(+d + 9 * 3600000).toISOString().slice(0, 10), day = key(o.t), prev = key(+o.t - 86400000), it = (d, n) => Object.values((monDays || {})[d] || {}).find(v => v.label === n + ' 제목·썸네일 설정');
   const v = it(day, o.svc) || it(prev, '다음 날 ' + o.svc.replace('주일 ', ''));
-  return v && v.s === 'done' ? '제목, 썸네일 셋팅 완료' : v && v.s === 'fail' ? '제목 셋팅 완료 · 썸네일은 확인이 필요합니다' : '제목 셋팅 완료';
+  return v && v.s === 'done' ? '제목, 썸네일 셋팅 완료' : v && v.s === 'fail' ? '제목 셋팅 완료, 썸네일은 확인이 필요합니다' : '제목 셋팅 완료';
 }
 function homeCards() {
   const { live = [], up = [], sp = [] } = home || {}, now = Date.now(), times = spTimes(Object.fromEntries(sp.map(b => [b.snippet.title.trim(), b.snippet.scheduledStartTime])));
@@ -1743,7 +1745,7 @@ function homeCards() {
       // 아직 앞 방송 제목인 예정 방송: 카드에는 이번 예배로 보이고 "지금 변경"을 낼 수 있음. 먼저 있을 임시 예배가 이 방송을 쓸 차례면 내지 않음
       const cd = b.contentDetails || {}, first = sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > now && s < +o.t; });
       const quick = !same && !first && QUICK.includes(o.svc) && !st && b.status.privacyStatus === 'public' && !!home.key && cd.boundStreamId === home.key && !!p.svc;
-      out.push({ b, o, quick, title: quick ? titleOf(o.svc, o.t, '') : '', at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? setDone(o) : (quick ? '유튜브는 아직 앞 방송 제목 · ' + setWhen(o).replace('제목·썸네일 자동 설정', '자동 변경') : setWhen(o)), ok: same, t: +o.t, reg: 1 });
+      out.push({ b, o, quick, title: quick ? titleOf(o.svc, o.t, '') : '', at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? setDone(o) : (quick ? '유튜브는 아직 앞 방송 제목, ' + setWhen(o).replace('제목과 썸네일 자동 설정', '자동 변경') : setWhen(o)), ok: same, t: +o.t, reg: 1 });
     }
     else out.push({ b, bd: '예정', at: st ? dayWord(st) + ' ' + hhmm(new Date(st)) : '시작 전', sub: '', t: st ? +new Date(st) : 8e15 });
   });
@@ -1861,9 +1863,11 @@ function renderHome() {
     const o = !p.special && (all.find(o => o.svc === p.svc && p.d && ymd(p.d) === ymd(o.t) && Math.abs(o.t - st) < 3 * 3600000) || all.find(o => Math.abs(o.t - st) < 3600000));
     if (o) onSvc.add(o); else liveRows.push({ t: st, at: hhmm(new Date(st)), n: shortTitle(b), c: 'liv', s: '방송 중' });
   });
+  // 끝난 방송 기록이 있으면 끝나자마자 "완료". 2시간이 지났는데 기록을 못 찾으면 "지남"
+  const over = o => ((home && home.done) || []).some(b => b.snippet.actualEndTime && Math.abs(new Date(b.snippet.actualStartTime || b.snippet.scheduledStartTime || b.snippet.actualEndTime) - o.t) < 3600000) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
   $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
-    const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : +o.t < Date.now() - 2 * 3600000 ? 'past' : '', s: o.off ? '없음' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '자동' }))
+    const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : '', s: o.off ? '없음' : over(o) || '자동' }))
       .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d)).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows).sort((a, b) => a.t - b.t);
     rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); if (r.c === 'liv') blinkSync(e.lastChild); w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
