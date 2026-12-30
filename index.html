@@ -483,11 +483,13 @@
   #iconCard .icoR button { display:flex; flex-direction:column; align-items:center; gap:10px; width:auto; height:auto; padding:16px 22px 12px; margin:0; } #iconCard .icoR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
   /* 위쪽(제목, 시계, 전광판, 메뉴)은 처음부터 맨 위에 붙어 스크롤해도 1픽셀도 안 움직임 */
   @media (max-width:999px) { body { padding-top:0; } body #topBar { padding-top:calc(16px + env(safe-area-inset-top)); } }
+  /* 제목 앞 교회 로고: 글씨 크기를 따라 커지고 작아짐 */
+  h1 b img { height:1.2em; width:1.2em; vertical-align:middle; margin:-.2em .22em 0 0; }
 </style>
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="autoLine" data-v="auto" hidden></div>
 
@@ -2233,8 +2235,8 @@ async function fontUse(f) {
 }
 function fitTitle() {  // 글꼴마다 폭이 달라서 ON AIR 앞까지(아이폰은 화면 폭)에 맞게 줄임
   const b = document.querySelector('h1 b'), a = $('air').getBoundingClientRect(); b.style.fontSize = '';
-  const g = document.createRange(); g.selectNodeContents(b); const w = g.getBoundingClientRect().width, top = $('topBar').getBoundingClientRect();
-  const room = a.left - top.left - (innerWidth >= 700 ? 20 : 12);
+  const g = document.createRange(); g.selectNodeContents(b); const q = g.getBoundingClientRect(), w = q.width;
+  const room = a.left - q.left - (innerWidth >= 700 ? 20 : 12);  // 제목이 시작하는 곳부터 ON AIR 앞까지
   if (w > room) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * room / w * 10) / 10 + 'px';
 }
 $('fontFile').onchange = async () => {
@@ -2244,7 +2246,7 @@ $('fontFile').onchange = async () => {
   $('fontFile').value = '';
 };
 $('fontReset').onclick = async () => { await fontStore(null).catch(() => {}); if (titleFace) document.fonts.delete(titleFace); titleFace = null; $('fontReset').hidden = true; $('fontMsg').textContent = '기본 글꼴로 되돌렸습니다.'; fitTitle(); };
-fontStore().then(f => f && fontUse(f)).catch(() => {}).finally(fitTitle);
+fontStore().then(f => f && fontUse(f)).catch(() => {}).finally(fitTitle); $('hdLogo').onload = fitTitle;
 addEventListener('resize', fitTitle); document.fonts.ready.then(fitTitle);
 renderHome(); setInterval(() => { if (!document.hidden && !$('cards').querySelector('button:disabled')) renderHome(); }, 300000);
 
