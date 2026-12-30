@@ -239,21 +239,23 @@ fi
 # 할 일 시각(monitor.json)에서 20분(다음 방송을 설정하는 시간대는 5분)이 지나도 그 뒤에 끝났거나 돌고 있는 실행이 없으면 경고. 실행이 돌면 지움. 돌았는데도 안 된 일은 alerts.txt가 알림
 LATE="⚠️ 자동화 늦어짐"
 check_late() {
-  local OKRUN NOWRUN DAY CUT AT DUE M=20
+  local OKRUN R DAY CUT AT DUE M=20
   case "$(TZ=Asia/Seoul date +%u%H)" in 317|517|706|?23) M=5;; esac
-  OKRUN=$(last_run "&status=success")
-  NOWRUN=$(last_run "&status=in_progress")   # 준비될 때까지 40분씩 도는 실행은 늦은 것이 아님
-  [ -n "$NOWRUN" ] && [ "$NOWRUN" -gt "${OKRUN:-0}" ] && OKRUN=$NOWRUN
+  # 성공했거나 돌고 있는(준비될 때까지 40분씩 돎) 실행 중 가장 새것. &status= 로 거른 목록은 옛 결과가 올 때가 있어(12/30 헛경고) 전체 목록에서 직접 고름
+  R=$(curl -fsSL "${RUNS%1}10" 2>/dev/null | awk -F'"' '$2 == "status" { s = $4 } $2 == "conclusion" { c = $4 }
+    $2 == "created_at" && !t && (s == "in_progress" || c == "success") { t = $4 } END { print t }')
+  OKRUN=; [ -n "$R" ] && OKRUN=$(date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$R" +%s)
   if [ -n "$OKRUN" ]; then
     DAY=$(TZ=Asia/Seoul date -v-${M}M +%Y-%m-%d); CUT=$(TZ=Asia/Seoul date -v-${M}M +%H:%M)   # 몇 분 전 기준이라 23:50 같은 시각도 자정을 넘겨 확인됨
     AT=$(curl -fsSL "$BASE/monitor.json?t=$(date +%s)" 2>/dev/null | awk -F'"' -v d="$DAY" -v c="$CUT" '
       /^  "[0-9]/ { on = ($2 == d) }
-      on && $2 == "at" && $4 <= c && $4 > m { m = $4 }
+      $2 == "at" { a = $4 }   # 이미 끝났거나 결과가 나온 일은 늦은 것이 아님. 아직 예정(wait)인 것만 봄
+      on && $2 == "s" && $4 == "wait" && a <= c && a > m { m = a }
       END { print m }')
     DUE=0; [ -n "$AT" ] && DUE=$(TZ=Asia/Seoul date -j -f "%Y-%m-%d %H:%M:%S" "$DAY $AT:00" +%s)
     if [ -f "$DIR/late" ] && [ "$OKRUN" -ge "$(cat "$DIR/late")" ]; then unremind "$LATE"; rm -f "$DIR/late"; echo "late cleared"; fi
     if [ "$OKRUN" -lt "$DUE" ] && [ ! -f "$DIR/late" ]; then
-      notify "$LATE" "$AT 할 일이 아직 안 돌았음" && echo "$DUE" > "$DIR/late" && echo "late $AT"
+      notify "$LATE" "$AT 할 일이 아직 안 돌았음" && echo "$DUE" > "$DIR/late" && echo "late $AT (지금 $(TZ=Asia/Seoul date +%H:%M:%S), 마지막 실행 $R)"
     fi
   fi
 }

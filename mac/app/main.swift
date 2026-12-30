@@ -39,18 +39,20 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == home.host else { return }
-        if m.name == "icon" { if let i = m.body as? String, icons.contains(i) { UserDefaults.standard.set(i, forKey: "icon"); showIcon() }; return }
+        if m.name == "icon" { if let i = m.body as? String, icons.contains(i) { UserDefaults.standard.set(i, forKey: "icon"); showIcon(changed: true) }; return }
         guard NSEvent.pressedMouseButtons & 1 == 1, !full, let e = web.down else { return }
         window.performDrag(with: e)
     }
 
-    // 설정의 "앱 아이콘"에서 고른 그림. 켜져 있을 때의 Dock과, 꺼져 있을 때의 Dock과 Finder에 모두 씀. 다시 설치하면 지워지므로 열 때마다 확인
+    // 설정의 "앱 아이콘"에서 고른 그림. ON AIR는 앱에 든 기본 아이콘이라 맥이 직접 그리고, 나머지는 build.sh가 맥에서 뽑아 둔 icns를 씀.
+    // setIcon은 꺼져 있을 때의 Dock과 Finder용. 다시 설치하면 지워지므로, 바꿨을 때와 지워졌을 때만 다시 넣음
     let icons = ["onair", "play"]
-    func showIcon() {
-        let d = UserDefaults.standard, i = d.string(forKey: "icon") ?? icons[0], path = Bundle.main.bundlePath
-        guard let f = Bundle.main.path(forResource: "icon-" + i, ofType: "png"), let g = NSImage(contentsOfFile: f) else { return }
-        NSApp.applicationIconImage = g
-        NSWorkspace.shared.setIcon(i == icons[0] ? nil : g, forFile: path, options: [])
+    func showIcon(changed: Bool = false) {
+        let i = UserDefaults.standard.string(forKey: "icon") ?? icons[0], path = Bundle.main.bundlePath
+        let has = FileManager.default.fileExists(atPath: path + "/Icon\r")
+        let g = i == icons[0] ? nil : Bundle.main.url(forResource: "icon-" + i, withExtension: "icns").flatMap { NSImage(contentsOf: $0) }
+        if changed || has != (g != nil) { NSWorkspace.shared.setIcon(g, forFile: path, options: []) }
+        if changed || g != nil { NSApp.applicationIconImage = g }
     }
 
     func applicationDidFinishLaunching(_ n: Notification) {
