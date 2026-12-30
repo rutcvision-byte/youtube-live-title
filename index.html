@@ -269,7 +269,7 @@
   #autoStat .run { display:flex; width:max-content; height:100%; align-items:center; text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); animation:run var(--sec,24s) linear infinite; } #autoStat .run.hold, .tkJs #autoStat .run { animation-play-state:paused; } @media (hover:hover) { #autoStat:hover .run { animation-play-state:paused; } }
   /* 위쪽 줄(시계, ON AIR, 제목)과 단추는 눌러도 글자 선택이나 복사 메뉴가 뜨지 않음. 문제 안내(#topMsg)와 입력 칸, 방송 제목은 선택됨 */
   #topBar, button, summary, .bd, .pvb { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } #topBar { -webkit-tap-highlight-color:transparent; } #topMsg, #copyFallback, input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
-  #cdN { font-size:24px; font-weight:700; line-height:1.1; white-space:nowrap; color:#ffb52e; } #cdN[hidden] { display:none; } #cd.none svg { display:none; } @media (max-width:699px) { #cdN { font-size:21px; } } @media (min-width:1500px) { #cdN { font-size:34px; } }
+  #cdN { font-size:24px; font-weight:700; line-height:1.1; white-space:nowrap; } #cdN[hidden] { display:none; } #topBar #cd.none { color:#e79bff; } #cd.none svg { display:none; } @media (max-width:699px) { #cdN { font-size:21px; } } @media (min-width:1500px) { #cdN { font-size:34px; } }
   #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; }
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
@@ -684,7 +684,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-26';
+const VERSION = '2026-12-31-27';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
