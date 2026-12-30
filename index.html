@@ -247,8 +247,9 @@
     .bc { position:relative; }
     .bc .hd { font-size:21px; } .bc .bd { font-size:18px; padding:3px 11px; } .bc h3 { font-size:22px; margin:8px 0 3px; } .bc .sub { font-size:17px; }
   }
-  #tabs #hdRef { display:none; } #hdRef svg { width:21px; height:21px; flex:none; }
-  @media (min-width:1000px) { #tabs #hdRef { display:flex; } #wkRef { display:none; } .wkH { min-height:34px; } }
+  #tabs #hdCut { display:none; }
+  @media (min-width:700px) and (hover:hover) and (pointer:fine) { #tabs #hdCut { display:flex; } }
+  @media (min-width:1000px) { .wkH { min-height:34px; } }
   /* 방송 전 시계 */
   #clocks { display:flex; align-items:stretch; gap:8px; } #cd { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; background:#0b0803; color:#ffb52e; border-radius:7px; padding:6px 10px; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; } #cd[hidden] { display:none; }
   #cd svg { display:block; width:auto; height:20px; min-width:0; fill:currentColor; stroke:none; overflow:hidden; } #cdOff { opacity:.1; } #cdL { white-space:nowrap; font-size:14px; font-weight:700; line-height:1.1; } #cd:is(.last, .on) { color:#ff4a36; }
@@ -374,9 +375,13 @@
   .kE { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 19zM14.500 6l3.500 3.500'/%3E%3C/svg%3E"); }
   .kL { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1'/%3E%3C/svg%3E"); }
   .kX { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
-  .wkH button { white-space:nowrap; } @media (max-width:699px) { #cutBtn { display:none !important; } }  /* 자르기 화면은 컴퓨터에서만 열려서 아이폰에서는 숨김 */
-  @media (min-width:1000px) { #moreBtn:not([hidden]) { margin-left:auto; } }
-  .kC { --k:#ff9ad5; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M8.500 8L20 19M8.500 16L20 5'/%3E%3C/svg%3E"); }
+  /* 스튜디오 편집: 아직 안 자른 영상이 있으면 아주 옅은 분홍빛만 돔. 자르기는 컴퓨터에서만 되므로 아이폰과 아이패드(터치 화면)에서는 숨김 */
+  #tabs #hdCut.hot:not([aria-current]) { background:radial-gradient(90% 70% at 50% 115%, #ff9ad52e, #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs #hdCut.hot svg { color:#f2b3d6 !important; }
+  #cutMenu { position:absolute; z-index:30; width:430px; max-width:calc(100vw - 24px); padding:12px; border-radius:10px; background:#15181b; border:1px solid #3b424a; box-shadow:0 14px 40px #000c; } #cutMenu[hidden] { display:none; }
+  #cutMenu p { margin:2px 6px 10px; font-size:15px; color:#aab1b8; }
+  #cutMenu button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; margin:0 0 6px; padding:8px 12px; border-radius:7px; background:#22262a; color:#f3f5f6; font-size:17px; font-weight:600; text-align:left; box-shadow:none; }
+  #cutMenu button span { min-width:76px; color:#aab1b8; font-variant-numeric:tabular-nums; } #cutMenu button i { margin-left:auto; font-style:normal; font-size:15px; color:#f2b3d6; } #cutMenu button.cut { opacity:.6; } #cutMenu button.cut i { color:#7af0a2; } #cutMenu button i.q { color:#8b949e; }
+  #cutMenu button.all { margin:8px 0 0; justify-content:center; background:none; color:#aab1b8; font-size:15px; } @media (hover:hover) { #cutMenu button:hover { background:#2d3338; } }
   .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
   .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
   /* 방송 뒤 할 일: ① 재생목록으로 이동 ② 다음 방송 설정. 버튼을 눌러도 한 줄 그대로라 카드 높이가 바뀌지 않음 */
@@ -403,7 +408,8 @@
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdRef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>새로고침</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="autoLine" data-v="auto" hidden></div>
 
 <div class="card" id="setupCard" data-v="home set">
@@ -423,7 +429,7 @@
 
 <section id="cards" data-v="home" aria-label="방송"></section>
 
-<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small ic kC" id="cutBtn" hidden></button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
+<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card" id="editCard" data-v="edit" hidden>
   <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목과 썸네일 수정</h2></div>
@@ -564,7 +570,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-22';
+const VERSION = '2026-12-30-23';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -974,13 +980,39 @@ $('relayOffBtn').onclick = () => {
   relayArm = 0; b.textContent = '연결 끊기'; setRelay(null); $('relayMsg').textContent = '연결을 끊었습니다. 다음부터 구글 로그인을 씁니다.';
 };
 $('moreBtn').onclick = () => { const c = $('cards'), end = c.scrollLeft + c.clientWidth >= c.scrollWidth - 4; c.scrollTo({ left: end ? 0 : c.scrollLeft + c.clientWidth * .5, behavior: 'smooth' }); };
-// 새벽기도 자르기: 가장 최근에 끝난 새벽기도의 유튜브 스튜디오 편집 화면을 엶. 저장은 되돌릴 수 없어서 자르기와 저장은 사람이 직접 함
-function cutShow() {
-  const b = ((home && home.done) || []).filter(x => x.snippet.actualEndTime && x.snippet.title.trim().endsWith('새벽기도')).sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime))[0], c = $('cutBtn');
-  c.hidden = !b; if (!b) return; const d = new Date(b.snippet.actualStartTime || b.snippet.actualEndTime);
-  c.textContent = `${d.getMonth() + 1}/${d.getDate()} 새벽기도 자르기`; c.onclick = () => window.open('https://studio.youtube.com/video/' + b.id + '/editor', '_blank', 'noopener');
+// 스튜디오 편집: 최근 7일의 새벽, 수요, 금요 영상 목록. 고르면 유튜브 스튜디오 편집 화면을 엶. 저장은 되돌릴 수 없어서 자르기와 저장은 사람이 직접 함
+// 영상 길이가 방송한 시간보다 2분 넘게 짧으면 자른 것으로 봄
+const cutLen = {}; let cutAt = 0;
+const openStudio = p => window.open('https://studio.youtube.com' + p, '_blank', 'noopener');
+const cutList = () => ((home && home.done) || []).filter(b => b.snippet.actualStartTime && b.snippet.actualEndTime && endSvc(b) && b.status.privacyStatus !== 'unlisted' && Date.now() - new Date(b.snippet.actualEndTime) < 7 * 86400000 && new Date(b.snippet.actualEndTime) - new Date(b.snippet.actualStartTime) >= 1800000)
+  .sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime));
+const cutDone = b => cutLen[b.id] ? (new Date(b.snippet.actualEndTime) - new Date(b.snippet.actualStartTime)) / 1000 - cutLen[b.id] > 120 : null;  // null: 아직 모름
+async function cutScan(force) {
+  if (!home || !token || Date.now() > tokenExp - 60000 || Date.now() - cutAt < (force ? 5000 : 600000)) return; cutAt = Date.now();
+  const ids = cutList().map(b => b.id); if (!ids.length) return;
+  ((await api('/videos?part=contentDetails&id=' + ids.join(','))).items || []).forEach(v => { const m = ((v.contentDetails || {}).duration || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); if (m) cutLen[v.id] = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); });
+  cutShow();
 }
-$('hdRef').onclick = () => $('wkRef').click();
+function cutShow() {
+  const l = cutList(), left = l.filter(b => cutDone(b) === false).length; $('hdCut').classList.toggle('hot', left > 0);
+  if ($('cutMenu').hidden) return;
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const close = () => cutOpen(false);
+  $('cutMenu').replaceChildren(mk('p', '', l.length ? '영상을 고르면 편집 화면이 열립니다' : '최근 7일 안에 끝난 영상이 없습니다'), ...l.map(b => {
+    const d = new Date(b.snippet.actualStartTime), v = cutDone(b), x = mk('button', v ? 'cut' : ''); x.type = 'button';
+    x.append(mk('span', '', `${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`), mk('b', '', endSvc(b)), mk('i', v === null ? 'q' : '', v === null ? '확인 중' : v ? '자름 ✓' : '자르기 전'));
+    x.onclick = () => { openStudio('/video/' + b.id + '/editor'); close(); }; return x;
+  }), (() => { const x = mk('button', 'all', '유튜브 스튜디오 첫 화면 열기'); x.type = 'button'; x.onclick = () => { openStudio('/'); close(); }; return x; })());
+}
+function cutOpen(on) {
+  const m = $('cutMenu'), n = $('hdCut'); m.hidden = !on; n.setAttribute('aria-expanded', on); if (!on) return;
+  const z = +getComputedStyle(document.body).zoom || 1, q = n.getBoundingClientRect(), o = m.offsetParent ? m.offsetParent.getBoundingClientRect() : { left: 0, top: 0 };
+  m.style.left = Math.max(12, Math.min(q.left, innerWidth - m.offsetWidth * z - 14) - o.left) / z + 'px'; m.style.top = (q.bottom - o.top) / z + 8 + 'px'; cutShow(); cutScan(true).catch(() => {});
+}
+$('hdCut').onclick = e => { e.stopPropagation(); cutOpen($('cutMenu').hidden); };
+document.addEventListener('click', e => { if (!$('cutMenu').hidden && !$('cutMenu').contains(e.target)) cutOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cutMenu').hidden) { cutOpen(false); $('hdCut').focus(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cutScan(true).catch(() => {}); });
 $('wkRef').onclick = () => { if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
@@ -1887,7 +1919,7 @@ setInterval(tvCheck, 3000);
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
 const shortTitle = b => b.snippet.title.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/, '').replace(/^임마누엘교회\s*/, '');
 function renderHome() {
-  cutShow();
+  cutShow(); cutScan().catch(() => {});
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const cards = homeCards(), turn = ++homeTurn;
   $('cards').className = (cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (cards.some(c => c.k === 'pgm') ? ' onair' : ''); $('cards').style.setProperty('--n', cards.filter(c => c.k !== 'pgm').length);
