@@ -466,6 +466,8 @@
   #moreDn path { animation:moreDn 1.8s ease-in-out infinite; } #moreDn path + path { animation-delay:.22s; } @keyframes moreDn { 0%, 70%, 100% { opacity:.35; } 30% { opacity:1; } }
   html.navB { --mb:calc(var(--navH) + 12px); } html.navB #moreDn:not(#_) { width:50px; height:50px; margin-left:-25px; }
   @media (prefers-reduced-motion:reduce) { #moreDn path { animation:none; } }
+  /* 특별 방송 수정: 등록 화면을 같이 쓰고, 필요 없는 칸은 숨김 */
+  #spCard.ed :is(label[for=spLine], #spLine, #spFill, #spPrivL, #spPriv), #spCard:not(.ed) #spQuit { display:none; } @media (min-width:1000px) { #spCard.ed #spPrev { width:340px !important; } #spCard.ed #spTitle { min-height:0; height:80px; } }  /* 맥에서는 저장 버튼까지 한 화면에 보이게 */ @media (max-width:1199px) { .bt:has(.cxl.arm) .spE { display:none; } }
   .icoR { display:flex; gap:14px; flex-wrap:wrap; } .icoR img { width:84px; height:84px; border-radius:19px; display:block; }
   #iconCard .icoR button { display:flex; flex-direction:column; align-items:center; gap:10px; width:auto; height:auto; padding:16px 22px 12px; margin:0; } #iconCard .icoR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
 </style>
@@ -546,7 +548,7 @@
 </div>
 
 <div class="card" id="spCard" data-v="add" hidden>
-  <div class="sec" style="margin:0;padding:0;border:0">특별 방송 등록</div>
+  <div class="sec" id="spHead" style="margin:0;padding:0;border:0">특별 방송 등록</div>
   <label for="spLine" style="margin-top:8px">한 줄로 쓰면 아래 칸이 채워집니다</label>
   <textarea id="spLine" rows="2" placeholder="이번 주 목요일 오후 7시에 임마누엘교회 원단기도회가 있어 (공개)"></textarea>
   <button class="ic kF primary" id="spFill">칸 채우기</button>
@@ -557,7 +559,7 @@
     </div>
     <label for="spTitle" style="margin-top:14px">제목 (직접 고쳐도 됩니다)</label>
     <textarea id="spTitle" rows="2" maxlength="100"></textarea>
-    <label style="margin-top:14px">공개 범위</label>
+    <label style="margin-top:14px" id="spPrivL">공개 범위</label>
     <div class="chips" id="spPriv"></div>
     <label for="spThumb" style="margin-top:14px">썸네일</label>
     <img id="spPrev" alt="" hidden style="width:100%;border-radius:8px;margin-bottom:6px">
@@ -566,6 +568,7 @@
     <select id="spPl" class="big"></select>
     <p id="spNote" class="muted" role="status" style="margin:12px 0 0"></p>
     <button class="ic kP save" id="spSave">등록하기</button>
+    <button type="button" class="ic kB small" id="spQuit">수정 그만두기</button>
   </div>
   <p id="spMsg" class="muted" role="status" style="margin:12px 0 0;white-space:pre-line"></p>
   <button class="small copy ic kL" id="spCopy" hidden>링크 복사</button>
@@ -646,7 +649,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-2';
+const VERSION = '2026-12-31-3';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -712,6 +715,7 @@ loadAuto();
 function setAir(on) { document.documentElement.classList.toggle('live', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
 // 화면 나누기: 방송(첫 화면), 예배 등록, 자동화, 설정, 고치기(방송 카드에서만 들어감)
 function go(tab) {
+  if (window.spEdit && !spBusy) spMode(null);  // 고치다 다른 화면으로 가면 등록 화면으로 되돌림
   document.body.dataset.tab = tab;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => { if (b.dataset.tab === (tab === 'edit' ? 'home' : tab)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   scrollTo(0, 0); if (window.moreUp) moreUp();
@@ -1768,7 +1772,8 @@ function spNote() {
   if (spPv === 'public') hint.push('그날 앞 방송이 끝나면 자동으로 제목이 바뀝니다. 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
   if (spPv === 'unlisted' || spPv === 'private') hint.push('바로 만들어 링크를 보여 드립니다. 송출할 때 장비를 조찬당회 스트림 키로 바꿔 주시기 바랍니다.');
   if (spPv === 'private') hint.push('비공개 링크는 초대한 계정만 볼 수 있습니다.');
-  if (spPv && !$('spThumb').files[0]) hint.push(spPv === 'public' ? '사진이 없으면 앞 예배 썸네일이 그대로 남습니다.' : '사진이 없으면 썸네일 없이 만듭니다.');
+  if (spEdit && spOldPic(spEdit)) { if (!$('spThumb').files[0]) hint.push('사진을 고르지 않으면 지금 썸네일을 그대로 씁니다.'); }
+  else if (spPv && !$('spThumb').files[0]) hint.push(spPv === 'public' ? '사진이 없으면 앞 예배 썸네일이 그대로 남습니다.' : '사진이 없으면 썸네일 없이 만듭니다.');
   $('spNote').textContent = [bad, ...hint].filter(Boolean).join(' '); $('spNote').style.color = bad ? '#ffb340' : '';
   $('spSave').disabled = !!bad || spBusy;
 }
@@ -1787,7 +1792,7 @@ $('spDate').onchange = () => {  // 제목 앞 날짜도 함께 바꿈
   spNote();
 };
 $('spTime').onchange = () => { spGuess = false; spNote(); }; $('spTitle').oninput = spNote;
-$('spThumb').onchange = () => { const f = $('spThumb').files[0]; $('spPrev').hidden = !f; if (f) $('spPrev').src = URL.createObjectURL(f); spNote(); };
+$('spThumb').onchange = () => { const f = $('spThumb').files[0]; const o = f ? URL.createObjectURL(f) : spEdit ? spOldPic(spEdit) : ''; $('spPrev').hidden = !o; if (o) $('spPrev').src = o; spNote(); };
 function spPlaylists(reset) {  // 공개 예배는 재생목록에 먼저 넣어야 메인에 보임. 일부 공개·비공개는 재생목록에 넣으면 드러날 수 있어 기본은 넣지 않음
   const sel = $('spPl'), old = sel.value; sel.innerHTML = ''; [...$('plSel').options].forEach(o => sel.append(o.cloneNode(true)));
   const def = [...sel.options].find(o => o.textContent === REG_PL);
@@ -1805,9 +1810,46 @@ async function spKey() {  // 조찬당회 전용 스트림 키
   }
   return null;
 }
+// 등록한 특별 방송 수정. 자동화는 비공개 예약에 담긴 제목, 시각, 재생목록, 썸네일을 그날 읽으므로 그 예약만 고치면 됨
+var spEdit = null; const spPics = {};  // spPics: 방금 올린 썸네일(유튜브 주소는 잠시 옛 그림을 줌)
+const spOpt = b => { try { return JSON.parse((b.snippet.description || '').split('\n')[0].slice(SP_BOX.length)) || {}; } catch { return {}; } };
+const spOldPic = b => { const x = b.snippet.thumbnails || {}, y = x.maxres || x.standard || x.high || x.medium; return spPics[b.id] || (spOpt(b).thumb && y ? y.url : ''); };
+function spMode(b) {  // b가 있으면 그 등록을 고치는 화면, 없으면 새로 등록하는 화면
+  spEdit = b; $('spCard').classList.toggle('ed', !!b); $('spHead').textContent = b ? '특별 방송 수정' : '특별 방송 등록'; $('spSave').textContent = b ? '수정 저장' : '등록하기'; $('spSave').classList.toggle('kP', !b); $('spSave').classList.toggle('kC', !!b);
+  $('spForm').hidden = !b; $('spThumb').value = ''; $('spPrev').hidden = true; $('spMsg').textContent = ''; $('spCopy').hidden = true; spGuess = false;
+}
+function spOpen(b) {
+  status(''); go('add'); spMode(b);
+  const t = new Date(+new Date(b.snippet.scheduledStartTime) + 9 * 3600000).toISOString(), old = spOldPic(b);
+  $('spDate').value = t.slice(0, 10); $('spTime').value = t.slice(11, 16); $('spTitle').value = b.snippet.title; spPv = 'public';
+  spPlaylists(true); $('spPl').value = spOpt(b).pl || ''; if ($('spPl').selectedIndex < 0) $('spPl').value = '';
+  if (old) { $('spPrev').src = old; $('spPrev').hidden = false; }
+  spNote();
+}
+$('spQuit').onclick = () => go('home');
+async function spUpdate() {
+  const b = spEdit, title = $('spTitle').value.trim().replace(/[<>]/g, ''), when = spWhen(), pl = $('spPl').value, file = $('spThumb').files[0];
+  const say = (t, err) => { $('spMsg').textContent = t; $('spMsg').style.color = err ? '#ffb340' : ''; };
+  spBusy = true; spNote(); say('저장하는 중...'); let warn = '', done = false;
+  try {
+    const jpg = file ? await toJpeg(file) : null;
+    const up = (await api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=upcoming&broadcastType=all&maxResults=50')).items || [], cur = up.find(x => x.id === b.id);
+    if (!cur || !spBox(cur) || up.some(x => x.id !== b.id && !spBox(x) && x.snippet.title.trim() === cur.snippet.title.trim())) throw new Error('그사이 자동화가 방송에 옮겼거나 취소된 등록입니다. 새로고침한 뒤 방송 카드의 "제목 수정"을 쓰시기 바랍니다.');
+    if (up.some(x => x.id !== b.id && spBox(x) && +new Date(x.snippet.scheduledStartTime) === +when)) throw new Error('같은 시각에 등록한 특별 방송이 이미 있습니다.');
+    let thumb = spOpt(cur).thumb ? 1 : 0;
+    if (jpg) try { await uploadThumb(jpg, b.id); thumb = 1; spPics[b.id] = URL.createObjectURL(jpg); } catch (e) { warn = e.message; }
+    await api('/liveBroadcasts?part=snippet', { method: 'PUT', body: JSON.stringify({ id: b.id, snippet: { title, description: SP_BOX + ' ' + JSON.stringify({ pl, thumb }), scheduledStartTime: when.toISOString() } }) });
+    done = true;
+  } catch (e) { say('수정하지 못했습니다: ' + e.message, true); }
+  spBusy = false; spNote();
+  if (!done) return;
+  go('home'); await loadLive(current ? current.id : undefined).catch(() => {});
+  status((warn ? '제목과 시각만 수정했습니다: ' + title + '\n⚠️ ' + warn : '✅ 수정했습니다: ' + title), warn ? 'err' : 'ok');
+}
 const regName = t => /새벽기도|수요예배|금요기도회/.test(t);
 $('spSave').onclick = async () => {
   if (spBusy) return;
+  if (spEdit) return spUpdate();
   const title = $('spTitle').value.trim().replace(/[<>]/g, ''), when = spWhen(), pub = spPv === 'public', pv = spPv, pl = $('spPl').value, file = $('spThumb').files[0];
   const say = (t, err) => { $('spMsg').textContent = t; $('spMsg').style.color = err ? '#ffb340' : ''; };
   spBusy = true; spNote(); $('spCopy').hidden = true; say('등록하는 중...');
@@ -2061,7 +2103,7 @@ function renderHome() {
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없습니다';
     const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
-    const mineTh = !b || c.quick || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
+    const mineTh = !b || c.quick || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (c.box && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     const bd = mk('span', 'bd', c.bd); if (c.k === 'pgm') blinkSync(bd); hd.append(bd, mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
@@ -2086,7 +2128,8 @@ function renderHome() {
         calm(); x.disabled = true; x.textContent = '취소하는 중...';
         try { await api('/liveBroadcasts?id=' + b.id, { method: 'DELETE' }); home.sp = home.sp.filter(y => y !== b); renderHome(); status('등록을 취소했습니다: ' + b.snippet.title, 'ok'); } catch (e) { x.disabled = false; calm(); status('취소 실패: ' + e.message, 'err'); }
       };
-      bt.append(x);
+      const e = mk('button', 'ic kE spE', '수정'); e.type = 'button'; e.onclick = () => spOpen(b);
+      bt.append(e, x);
     } else {
       const e = mk('button', 'ic kE', '제목 수정'), l = mk('button', 'ic kL', '링크 복사'); e.type = l.type = 'button';
       e.onclick = () => { status(''); go('edit'); if (current && current.id === b.id) { if (localStorage.getItem('yt_draft_' + b.id)) status('저장하지 않은 제목이 남아 있습니다. "유튜브에 적용"을 눌러야 반영됩니다.', 'ok'); return; } e.disabled = true; select(b.id).catch(x => { go('home'); status(x.message, 'err'); }).finally(() => { e.disabled = false; }); };
