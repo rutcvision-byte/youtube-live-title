@@ -324,7 +324,7 @@
   .bc .bd, .pvb, .mp, .we.liv i { padding-top:calc(2px + var(--dn)); padding-bottom:calc(2px - var(--dn)); line-height:1.3; }
   .bc .hd > span:not(.bd):not(.pvb), #cdL, #topBar #clock::before { position:relative; top:var(--dn); }
   .bc .bt > * { padding-top:calc(4px + 2 * var(--dn)) !important; padding-bottom:4px !important; } #autoStat .run { padding-top:calc(2 * var(--dn)); }
-  #tabs button { padding-top:calc(6px + var(--dn)); } @media (min-width:1000px) { .bc .bd { padding-top:calc(3px + var(--dn)); padding-bottom:calc(3px - var(--dn)); line-height:1.33; } }
+  #tabs button { padding-top:calc(6px + var(--dn)); } @media (min-width:1000px) { .bc .hd { --dn:.02em; } .bc .hd .pvb { --dn:.05em; } .bc .bd { padding-top:calc(3px + var(--dn)); padding-bottom:calc(3px - var(--dn)); line-height:1.33; } }
   /* 아이폰: 제목 옆에 ON AIR, 그 아래 같은 크기의 시계 두 개 */
   @media (max-width:699px) {
     #topBar { gap:9px 10px; } #topBar h1 { flex:1 1 0; min-width:0; white-space:nowrap; text-align:left; order:0; } #topBar #air { order:1; flex:none; width:118px; min-height:48px; padding:0; font-size:24px; }
@@ -510,7 +510,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-13';
+const VERSION = '2026-12-30-14';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1536,7 +1536,7 @@ function spNote() {
   let bad = need.length ? need.join(', ') + ' 칸을 채워 주시기 바랍니다.' : w <= new Date() ? '이미 지난 시각입니다.' : '';
   if (!bad && spPv === 'public') bad = spClash($('spDate').value, $('spTime').value);
   if (spGuess) hint.push('오전·오후가 맞는지 확인해 주시기 바랍니다.');
-  if (spPv === 'public') hint.push('그날 앞 예배가 끝나면 자동으로 제목이 바뀝니다. 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
+  if (spPv === 'public') hint.push('그날 앞 방송이 끝나면 자동으로 제목이 바뀝니다. 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
   if (spPv === 'unlisted' || spPv === 'private') hint.push('바로 만들어 링크를 보여 드립니다. 송출할 때 장비를 조찬당회 스트림 키로 바꿔 주시기 바랍니다.');
   if (spPv === 'private') hint.push('비공개 링크는 초대한 계정만 볼 수 있습니다.');
   if (spPv && !$('spThumb').files[0]) hint.push(spPv === 'public' ? '사진이 없으면 앞 예배 썸네일이 그대로 남습니다.' : '사진이 없으면 썸네일 없이 만듭니다.');
@@ -1706,7 +1706,7 @@ function homeCards() {
   const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length, lim = Math.max(2, 3 - spN);
   for (const o of occ) { const n = out.filter(x => x.reg).length; if (n >= lim) break; if (!used.has(o)) { used.add(o); out.push({ fill: n >= 2, o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
   const moved = new Set(up.map(b => b.snippet.title.trim()));
-  sp.filter(b => !moved.has(b.snippet.title.trim())).forEach(b => { const t = new Date(b.snippet.scheduledStartTime); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났습니다' : '예약됨 ✓ 그날 앞 예배가 끝나면 자동 준비', ok: +t >= now, t: +t }); });
+  sp.filter(b => !moved.has(b.snippet.title.trim())).forEach(b => { const t = new Date(b.snippet.scheduledStartTime); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났습니다' : '예약됨 ✓ 그날 앞 방송이 끝나면 자동 설정', ok: +t >= now, t: +t }); });
   out.sort((a, b) => a.t - b.t);
   const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) { n.k = 'nx'; n.bd = '예정 방송'; }
   out.forEach(x => { x.bd = x.bd || '정규 방송'; });
@@ -1742,7 +1742,7 @@ function renderHome() {
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1'; v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     hd.append(mk('span', 'bd', c.bd), mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
-    if (!b) bt.append(mk('span', '', '자동으로 준비됩니다'));
+    if (!b) bt.append(mk('span', '', '자동으로 설정됩니다'));
     else if (c.box) {
       const x = mk('button', '', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
       const calm = () => { clearInterval(tm); left = 0; x.classList.remove('arm'); x.textContent = '등록 취소'; };
