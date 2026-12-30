@@ -408,6 +408,24 @@
   @media (max-width:385px) { #cards .bc .bt:has(.now):has(.kE) > * { font-size:14px; } }
   @media (max-width:430px) { #cards .bc .bt:has(.now):has(.kE) .now b { display:none; } }
   @media (max-width:699px) { #cards .bc.end .bt :is(.now, .ic) { gap:.35em; } }
+  /* 모든 버튼을 "링크 복사"와 같은 어두운 유리 키로 통일. 색(--k)과 불빛 세기(--on)만 다름: 평소 15%, 고른 것과 꼭 누를 것은 더 밝게.
+     전광판, 스튜디오 편집 목록, 등록 취소 카운트다운은 그대로 둠 */
+  button { --on:15%; --tx:#f3f5f6; }
+  button:not(#autoStat, #cutMenu *, .arm):not(#_) {
+    color:var(--tx); border:0; background:radial-gradient(80% 60% at 50% 112%, color-mix(in srgb, var(--k) var(--on), transparent), #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c);
+    box-shadow:0 2px 5px #000a, 0 3px 12px color-mix(in srgb, var(--k) calc(var(--on) * .9), transparent); }
+  button:not(#autoStat, #cutMenu *, .arm):not(#_):active { transform:translateY(2px); filter:brightness(1.35); }
+  @media (hover:hover) { button:not(#autoStat, #cutMenu *, .arm):not(#_):hover { filter:brightness(1.22); } }
+  button.primary { --k:#35b4ff; --on:46%; --tx:#bfe6ff; } button.save { --k:#ff4a3a; --on:52%; --tx:#ffd2cc; }
+  button:is(.primary, .save) { font-size:19px; min-height:58px; padding:12px 14px; margin-bottom:3px; font-weight:700; }
+  #cards .bc .bt .now b { background:#5cc3ff; color:#06202f; }
+  #tabs button[aria-current], .chips button.on, .keys button.on { --k:#ffc02e; --on:62%; --tx:#ffd668; } #tabs button[aria-current] svg { color:#ffd668; }
+  .chips button.pv-private { --k:#ff5a4a; --tx:#ffa69e; } .chips button.pv-unlisted { --k:#ffc02e; --tx:#ffd668; } .chips button.pv-public { --k:#35b4ff; --tx:#a9dcff; }
+  ::file-selector-button { border:0 !important; border-radius:7px !important; padding:8px 14px !important; color:#f3f5f6 !important; background:linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c) !important; box-shadow:0 2px 5px #000a !important; }
+  .chips button, #moreCard button.ic, #loginCard .row button { font-size:19px; } @media (max-width:699px) { .chips button { font-size:17px; padding:14px 6px; } #moreCard button.ic { font-size:17px; } }
+  #cards .bc .bt .cxl:not(.arm)::after { content:''; }  /* 등록 취소만 글자 4분의 1만큼 왼쪽으로(기택 님이 눈으로 보고 정함) */
+  .kC { --k:#58d68d; --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); } .kF { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h10M4 18h7M18 14v7M14.500 17.500h7'/%3E%3C/svg%3E"); }
+  .kP { --in:.2em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); } .kD { --in:.16em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); } .kB { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h11a5 5 0 0 1 0 10H9M8 5L4 9l4 4'/%3E%3C/svg%3E"); }
   /* 방송 중, 송출 중: 1초 켜지고 1초 어두워짐. 두 표시가 함께 깜박임(--bl) */
   @keyframes onBlink { 0%, 46% { opacity:1; } 54%, 94% { opacity:.28; } 100% { opacity:1; } }
   .we.liv i, .bc.pgm .bd { animation:onBlink 2s linear infinite; animation-delay:var(--bl, 0s); }
@@ -429,14 +447,14 @@
 <div class="card" id="setupCard" data-v="home set">
   <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
   <input id="clientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocapitalize="off">
-  <button class="primary" id="saveClient">저장</button>
+  <button class="ic kC primary" id="saveClient">저장</button>
   <p class="muted">이 페이지 주소(<span id="origin"></span>)를 Google Cloud의 "승인된 JavaScript 원본"에 넣어야 로그인이 됩니다.</p>
 </div>
 
 <div class="card" id="loginCard">
   <div class="row">
-    <button class="primary" id="loginBtn">Google 로그인</button>
-    <button id="refreshBtn" disabled>새로고침</button>
+    <button class="ic kC primary" id="loginBtn">Google 로그인</button>
+    <button class="ic kR" id="refreshBtn" disabled>새로고침</button>
   </div>
   <div class="row"><a href="#" id="switchAcct" class="acct">다른 계정으로</a><div style="flex:1"></div></div>
 </div>
@@ -491,15 +509,15 @@
   <p class="muted" id="plInfo" style="margin:6px 0 0"></p>
   </div>
   <div class="g" id="gGo"><div id="preview"></div>
-  <button class="save" id="saveBtn">유튜브에 적용</button>
-  <button id="resetBtn" class="small">처음 상태로 되돌리기</button></div></div>
+  <button class="ic kC save" id="saveBtn">유튜브에 적용</button>
+  <button id="resetBtn" class="ic kB small">처음 상태로 되돌리기</button></div></div>
 </div>
 
 <div class="card" id="spCard" data-v="add" hidden>
   <div class="sec" style="margin:0;padding:0;border:0">특별 방송 등록</div>
   <label for="spLine" style="margin-top:8px">한 줄로 쓰면 아래 칸이 채워집니다</label>
   <textarea id="spLine" rows="2" placeholder="이번 주 목요일 오후 7시에 임마누엘교회 원단기도회가 있어 (공개)"></textarea>
-  <button class="primary" id="spFill">칸 채우기</button>
+  <button class="ic kF primary" id="spFill">칸 채우기</button>
   <div id="spForm" hidden>
     <div class="spTwo">
       <div><label for="spDate">날짜</label><input id="spDate" type="date"></div>
@@ -515,7 +533,7 @@
     <label for="spPl" style="margin-top:14px">재생목록</label>
     <select id="spPl" class="big"></select>
     <p id="spNote" class="muted" role="status" style="margin:12px 0 0"></p>
-    <button class="save" id="spSave">등록하기</button>
+    <button class="ic kP save" id="spSave">등록하기</button>
   </div>
   <p id="spMsg" class="muted" role="status" style="margin:12px 0 0;white-space:pre-line"></p>
   <button class="small copy ic kL" id="spCopy" hidden>링크 복사</button>
@@ -539,7 +557,7 @@
   <label for="fontFile">글꼴 파일 (ttf, otf, woff2)</label>
   <input id="fontFile" type="file" style="font-size:18px">
   <p id="fontMsg" class="muted" role="status" style="margin:10px 0 0"></p>
-  <button type="button" class="small" id="fontReset" hidden>기본 글꼴로 되돌리기</button>
+  <button type="button" class="ic kB small" id="fontReset" hidden>기본 글꼴로 되돌리기</button>
 </details>
 <details class="card" id="nextCard" hidden><summary>다음 방송 새로 만들기 (예정 방송이 없을 때만)</summary>
   <p class="muted" style="color:#ffb340">스튜디오 "스트리밍" 탭의 다음 방송이 위 목록에 "시작 전"으로 보이면 이 기능은 쓰지 마시기 바랍니다. 같은 스트림 키에 방송이 둘 걸리면 엉뚱한 쪽으로 송출될 수 있습니다.</p>
@@ -554,12 +572,12 @@
     <option value="public">공개</option><option value="unlisted">일부 공개 (테스트용)</option><option value="private">비공개</option>
   </select>
   <div class="muted" id="nextInfo" style="margin-top:8px"></div>
-  <button class="save" id="nextBtn">다음 방송 만들기</button>
+  <button class="ic kP save" id="nextBtn">다음 방송 만들기</button>
 </details>
 <details class="card" id="presetCard"><summary>프리셋 제목 (눌러서 펼치기)</summary>
   <div id="presets"></div>
   <p class="muted" id="noPreset">프리셋이 없습니다. 방송의 "제목 수정"에서 제목을 만들고 아래 버튼을 누르시기 바랍니다.</p>
-  <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
+  <button class="ic kP" id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 <details style="margin-top:6px" id="relayBox"><summary>로그인 유지 설정 <span id="relayState"></span></summary>
   <div id="relayForm">
@@ -567,24 +585,24 @@
     <input id="relayUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off">
     <label for="relayKey" style="margin-top:10px">앱 비밀번호</label>
     <input id="relayKey" type="password" autocomplete="off" autocapitalize="off">
-    <button class="primary" id="relaySave" style="margin-top:10px">연결</button>
+    <button class="ic kL primary" id="relaySave" style="margin-top:10px">연결</button>
   </div>
-  <button id="relayOffBtn" hidden>연결 끊기</button>
+  <button class="ic kX" id="relayOffBtn" hidden>연결 끊기</button>
   <p class="muted" id="relayMsg"></p>
 </details>
 <details style="margin-top:6px"><summary>설정 초기화</summary>
-  <button id="resetClient">클라이언트 ID 지우기</button>
+  <button class="ic kX" id="resetClient">클라이언트 ID 지우기</button>
 </details>
 <details style="margin-top:6px">
     <summary>영상 주소로 직접 불러와 수정</summary>
     <input id="manualId" placeholder="youtube.com/live/... 또는 영상 ID" autocapitalize="off" style="margin-top:8px">
-    <button id="manualBtn">불러오기</button>
+    <button class="ic kD" id="manualBtn">불러오기</button>
   </details>
 </details>
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-25';
+const VERSION = '2026-12-30-26';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -935,12 +953,12 @@ async function api(path, opts = {}) {
 }
 
 $('loginBtn').onclick = async () => {
-  try { await getToken(); $('loginBtn').textContent = '로그인됨 ✓'; $('refreshBtn').disabled = false; await loadLive(); }
+  try { await getToken(); $('loginBtn').textContent = '로그인됨'; $('refreshBtn').disabled = false; await loadLive(); }
   catch (e) { status(e.message, 'err'); }
 };
 // 저장된 로그인이 아직 유효하면 바로 방송 불러오기
 if (token && Date.now() < tokenExp - 60000 && (relay || localStorage.getItem('yt_client_id'))) {
-  $('loginBtn').textContent = '로그인됨 ✓'; $('refreshBtn').disabled = false;
+  $('loginBtn').textContent = '로그인됨'; $('refreshBtn').disabled = false;
   loadLive().catch(e => status(e.message, 'err'));
 } else if (relay) {
   $('loginBtn').click();
@@ -1959,7 +1977,7 @@ function renderHome() {
       bt.append(c.ok ? mk('span', 'fin', '이동 완료 ✓') : big('1', '수동으로 재생목록 이동', moving === b.id && '옮기는 중...', () => moveNow(b)), l);
     }
     else if (c.box) {
-      const x = mk('button', 'ic kX', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
+      const x = mk('button', 'ic kX cxl', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
       const calm = () => { clearInterval(tm); left = 0; x.classList.remove('arm'); x.textContent = '등록 취소'; };
       x.onclick = async () => {
         if (!left) {  // 첫 번째 누름: 빨갛게 바뀌고 5초를 셈
