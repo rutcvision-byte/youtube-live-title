@@ -9,6 +9,7 @@
    - 시작 전에 제목·공개 범위가 바뀌었거나 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림 (송출 시작은 유튜브가 알려 주므로 알리지 않음)
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
+   - skip.txt에 적은 쉬는 예배는 설정도 경고도 하지 않음
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
 4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림*)
 5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 스트림 키 연결 + 링크 알림(안 되면 20초마다 다시 하고 3분 넘으면 알림), 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림*)
@@ -389,6 +390,12 @@ def move_regular(done, live):
 
 
 # ---------- 2. 다음 방송 제목·썸네일 ----------
+def skipped():
+    """쉬는 예배 (skip.txt, 한 줄에 "2027-01-01 금요기도회"). 제목 설정, 송출 확인, 경고를 모두 건너뜀"""
+    p = os.path.join(ROOT, 'skip.txt')
+    return {' '.join(l.split()) for l in open(p, encoding='utf-8')} if os.path.exists(p) else set()
+
+
 def slots(today):
     """(설정 시각, 끝, 예배, 방송 날짜, 직접 만든 제목도 덮어쓸지)"""
     out = []
@@ -400,7 +407,8 @@ def slots(today):
         day = {2: ('수요예배', (19, 30)), 4: ('금요기도회', (20, 0)), 6: ('구역공과', (10, 0))}.get(d.weekday())
         if day:
             out.append((at(d, *SET_AT[day[0]]), at(d, *day[1]), day[0], d, False))
-    return sorted(out)
+    off = skipped()
+    return sorted(s for s in out if f'{s[3]} {s[2]}' not in off)
 
 
 def carried(b, done):
@@ -840,6 +848,8 @@ def plan(d):
     w, sat, sun = d.weekday(), d.weekday() == 5, d.weekday() == 6
     out = {}
     svc = {2: '수요예배', 4: '금요기도회'}.get(w)
+    if f'{d} {svc}' in skipped():
+        svc = None
     if not sat:
         out['move'] = ('06:30', '새벽기도 재생목록 이동')
     if svc or sun:
