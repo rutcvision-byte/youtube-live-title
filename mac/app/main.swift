@@ -1,0 +1,165 @@
+// 임마누엘교회 유튜브 앱을 담는 맥 전용 창. 크기 고정, 열 때마다 모니터 한가운데.
+import Cocoa
+import WebKit
+
+let home = URL(string: "https://rutcvision-byte.github.io/youtube-live-title/")!
+let frameSize = NSSize(width: 2097, height: 1191)  // 정해 둔 창 크기
+
+// 창 맨 위 12픽셀: 끌어서 옮기기. 보이는 단추(위 32픽셀, 왼쪽 80픽셀)를 벗어나면 다시 숨김
+final class Strip: NSView {
+    var show: ((Bool) -> Void)?
+    private var timer: Timer?
+    override var mouseDownCanMoveWindow: Bool { true }
+    override func mouseDown(with e: NSEvent) { window?.performDrag(with: e) }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas(); trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
+    }
+    override func mouseEntered(with e: NSEvent) {
+        show?(true); timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] t in
+            guard let self = self, let w = self.window else { t.invalidate(); return }
+            let m = NSEvent.mouseLocation, f = w.frame, top = f.maxY - m.y
+            let inside = m.x >= f.minX && m.x <= f.maxX && top >= 0 && (top <= 12 || (top <= 32 && m.x - f.minX <= 80))
+            if !inside { self.show?(false); t.invalidate() }
+        }
+    }
+}
+
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
+    var window: NSWindow!
+    var web: WKWebView!
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        makeMenu()
+        let c = WKWebViewConfiguration()
+        c.websiteDataStore = .default()  // 로그인 연결과 글꼴을 다음에 열 때도 기억
+        c.mediaTypesRequiringUserActionForPlayback = []  // 방송 화면 자동 재생
+        c.preferences.isElementFullscreenEnabled = true
+        web = WKWebView(frame: .zero, configuration: c)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        let bg = NSColor(srgbRed: 0x22 / 255, green: 0x25 / 255, blue: 0x29 / 255, alpha: 1)
+        web.underPageBackgroundColor = bg
+
+        // .resizable이 없으므로 끌어서 크기를 바꿀 수 없음
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+                          styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.title = "Immanuel YouTube Studio"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = bg
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.delegate = self
+        // 타이틀바 없이 화면을 맨 위까지 채움. 맨 위 얇은 띠를 끌면 창이 움직이고, 마우스를 올리면 닫기·최소화 단추가 보임
+        let root = NSView(), strip = Strip()
+        window.contentView = root
+        for v in [web!, strip] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v)
+            v.leadingAnchor.constraint(equalTo: root.leadingAnchor).isActive = true
+            v.trailingAnchor.constraint(equalTo: root.trailingAnchor).isActive = true
+            v.topAnchor.constraint(equalTo: root.topAnchor).isActive = true
+        }
+        web.bottomAnchor.constraint(equalTo: root.bottomAnchor).isActive = true
+        strip.heightAnchor.constraint(equalToConstant: 12).isActive = true
+        strip.show = { [weak self] on in self?.buttons(on) }
+        buttons(false)
+        place()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        load()
+    }
+
+    func buttons(_ on: Bool) {
+        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { window.standardWindowButton(b)?.isHidden = !on || b == .zoomButton }
+    }
+
+    // 주 모니터의 쓸 수 있는 영역(메뉴 막대와 Dock 제외) 한가운데. 모니터가 작으면 그 안에 맞게 줄임
+    func place() {
+        guard let v = (NSScreen.screens.first ?? NSScreen.main)?.visibleFrame else { return }
+        let w = min(frameSize.width, v.width), h = min(frameSize.height, v.height)
+        window.setFrame(NSRect(x: (v.midX - w / 2).rounded(), y: (v.midY - h / 2).rounded(), width: w, height: h), display: true)
+    }
+
+    func load() { web.load(URLRequest(url: home, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)) }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { true }
+    func applicationSupportsSecureRestorableState(_ a: NSApplication) -> Bool { true }
+
+    @objc func reload() { load() }
+    @objc func recenter() { place() }
+
+    // 유튜브 스튜디오는 교회 채널에 로그인된 크롬 프로필로, 나머지 링크는 평소 쓰는 브라우저로
+    func openOut(_ u: URL) {
+        guard u.host == "studio.youtube.com", let dir = churchProfile() else { NSWorkspace.shared.open(u); return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        p.arguments = ["-na", "Google Chrome", "--args", "--profile-directory=" + dir, u.absoluteString]
+        do { try p.run() } catch { NSWorkspace.shared.open(u) }
+    }
+    // 크롬 설정 파일에서 이름이 "임마누엘교회"인 프로필의 폴더 이름을 찾음 (이름 목록만 읽음)
+    func churchProfile() -> String? {
+        let f = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Google/Chrome/Local State")
+        guard let d = try? Data(contentsOf: f), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let all = (j["profile"] as? [String: Any])?["info_cache"] as? [String: [String: Any]] else { return nil }
+        let names = all.mapValues { (($0["name"] as? String) ?? "").precomposedStringWithCanonicalMapping.replacingOccurrences(of: " ", with: "") }
+        return names.first { $0.value == "임마누엘교회" }?.key ?? names.first { $0.value.contains("임마누엘") }?.key
+    }
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+        if let u = a.request.url, u.scheme == "https" { openOut(u) }
+        return nil
+    }
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler done: @escaping (WKNavigationActionPolicy) -> Void) {
+        if a.targetFrame?.isMainFrame == true, let u = a.request.url, u.host != home.host {
+            if u.scheme == "https" { openOut(u) }
+            return done(.cancel)
+        }
+        done(.allow)
+    }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { load() }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
+        if (e as NSError).code == NSURLErrorCancelled { return }
+        let a = NSAlert(); a.messageText = "화면을 불러오지 못했습니다"; a.informativeText = "인터넷 연결을 확인하시기 바랍니다."
+        a.addButton(withTitle: "다시 불러오기"); a.addButton(withTitle: "닫기")
+        a.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { self.load() } }
+    }
+
+    // 확인 창과 사진 고르기
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping () -> Void) {
+        let a = NSAlert(); a.messageText = m; a.addButton(withTitle: "확인")
+        a.beginSheetModal(for: window) { _ in done() }
+    }
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping (Bool) -> Void) {
+        let a = NSAlert(); a.messageText = m; a.addButton(withTitle: "확인"); a.addButton(withTitle: "취소")
+        a.beginSheetModal(for: window) { done($0 == .alertFirstButtonReturn) }
+    }
+    func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping ([URL]?) -> Void) {
+        let o = NSOpenPanel(); o.allowsMultipleSelection = p.allowsMultipleSelection; o.canChooseDirectories = p.allowsDirectories; o.canChooseFiles = true
+        o.beginSheetModal(for: window) { done($0 == .OK ? o.urls : nil) }
+    }
+
+    // 복사, 붙여넣기 단축키는 메뉴가 있어야 동작함
+    func makeMenu() {
+        let bar = NSMenu()
+        func add(_ title: String, _ items: [(String, Selector?, String)?]) {
+            let top = NSMenuItem(), m = NSMenu(title: title)
+            for i in items { if let i = i { m.addItem(withTitle: i.0, action: i.1, keyEquivalent: i.2) } else { m.addItem(.separator()) } }
+            top.submenu = m; bar.addItem(top)
+        }
+        add("Immanuel Studio", [("가리기", #selector(NSApplication.hide(_:)), "h"), nil, ("종료", #selector(NSApplication.terminate(_:)), "q")])
+        add("편집", [("실행 취소", Selector(("undo:")), "z"), ("다시 실행", Selector(("redo:")), "Z"), nil,
+                    ("오려두기", #selector(NSText.cut(_:)), "x"), ("복사", #selector(NSText.copy(_:)), "c"),
+                    ("붙여넣기", #selector(NSText.paste(_:)), "v"), ("전체 선택", #selector(NSText.selectAll(_:)), "a")])
+        add("윈도우", [("다시 불러오기", #selector(reload), "r"), ("가운데로", #selector(recenter), "0"), nil,
+                     ("최소화", #selector(NSWindow.performMiniaturize(_:)), "m"), ("닫기", #selector(NSWindow.performClose(_:)), "w")])
+        NSApp.mainMenu = bar
+    }
+}
+
+let app = NSApplication.shared
+let delegate = App()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

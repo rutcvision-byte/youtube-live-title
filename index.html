@@ -247,8 +247,8 @@
     .bc { position:relative; }
     .bc .hd { font-size:21px; } .bc .bd { font-size:18px; padding:3px 11px; } .bc h3 { font-size:22px; margin:8px 0 3px; } .bc .sub { font-size:17px; }
   }
-  #tabs #hdRef { display:none; } #hdRef svg { width:21px; height:21px; flex:none; }
-  @media (min-width:1000px) { #tabs #hdRef { display:flex; } #wkRef { display:none; } .wkH { min-height:34px; } }
+  #tabs #hdCut { display:none; }
+  @media (min-width:1000px) { #tabs #hdCut { display:flex; } #cutBtn { display:none !important; } .wkH { min-height:34px; } }
   /* 방송 전 시계 */
   #clocks { display:flex; align-items:stretch; gap:8px; } #cd { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; background:#0b0803; color:#ffb52e; border-radius:7px; padding:6px 10px; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; } #cd[hidden] { display:none; }
   #cd svg { display:block; width:auto; height:20px; min-width:0; fill:currentColor; stroke:none; overflow:hidden; } #cdOff { opacity:.1; } #cdL { white-space:nowrap; font-size:14px; font-weight:700; line-height:1.1; } #cd:is(.last, .on) { color:#ff4a36; }
@@ -377,6 +377,9 @@
   .wkH button { white-space:nowrap; } @media (max-width:699px) { #cutBtn { display:none !important; } }  /* 자르기 화면은 컴퓨터에서만 열려서 아이폰에서는 숨김 */
   @media (min-width:1000px) { #moreBtn:not([hidden]) { margin-left:auto; } }
   .kC { --k:#ff9ad5; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M8.500 8L20 19M8.500 16L20 5'/%3E%3C/svg%3E"); }
+  #tabs #hdCut:not([aria-current]) svg { color:#ff9ad5; }
+  /* 밤 9시부터 그날 새벽기도 자르기를 누를 때까지 불을 켜 둠 */
+  #tabs #hdCut.hot:not([aria-current]) { color:#3a0a26; background:linear-gradient(#ffffff66, #ffffff1f 48%, #0000 50%), linear-gradient(#ffa9da,#e2609f); box-shadow:0 2px 5px #000a, 0 0 18px #ff7cc488; } #tabs #hdCut.hot svg { color:#3a0a26 !important; }
   .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
   .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
   /* 방송 뒤 할 일: ① 재생목록으로 이동 ② 다음 방송 설정. 버튼을 눌러도 한 줄 그대로라 카드 높이가 바뀌지 않음 */
@@ -403,7 +406,7 @@
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdRef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>새로고침</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdCut"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>새벽 자르기</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="autoLine" data-v="auto" hidden></div>
 
 <div class="card" id="setupCard" data-v="home set">
@@ -564,7 +567,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-22';
+const VERSION = '2026-12-30-23';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -977,10 +980,11 @@ $('moreBtn').onclick = () => { const c = $('cards'), end = c.scrollLeft + c.clie
 // 새벽기도 자르기: 가장 최근에 끝난 새벽기도의 유튜브 스튜디오 편집 화면을 엶. 저장은 되돌릴 수 없어서 자르기와 저장은 사람이 직접 함
 function cutShow() {
   const b = ((home && home.done) || []).filter(x => x.snippet.actualEndTime && x.snippet.title.trim().endsWith('새벽기도')).sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime))[0], c = $('cutBtn');
-  c.hidden = !b; if (!b) return; const d = new Date(b.snippet.actualStartTime || b.snippet.actualEndTime);
-  c.textContent = `${d.getMonth() + 1}/${d.getDate()} 새벽기도 자르기`; c.onclick = () => window.open('https://studio.youtube.com/video/' + b.id + '/editor', '_blank', 'noopener');
+  const n = $('hdCut'), d = b && new Date(b.snippet.actualStartTime || b.snippet.actualEndTime), now = new Date(); c.hidden = !b;
+  if (b) c.textContent = n.title = `${d.getMonth() + 1}/${d.getDate()} 새벽기도 자르기`;
+  n.classList.toggle('hot', !!b && now.getHours() >= 21 && ymd(d) === ymd(now) && localStorage.getItem('yt_cut') !== b.id);
+  c.onclick = n.onclick = () => { window.open('https://studio.youtube.com' + (b ? '/video/' + b.id + '/editor' : ''), '_blank', 'noopener'); if (b) { localStorage.setItem('yt_cut', b.id); cutShow(); } };
 }
-$('hdRef').onclick = () => $('wkRef').click();
 $('wkRef').onclick = () => { if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
