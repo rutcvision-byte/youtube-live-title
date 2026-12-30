@@ -145,7 +145,7 @@
   .card { position:relative; background:linear-gradient(#3a3e44,#2d3035); border:0; border-radius:10px; padding:20px 18px; margin-bottom:18px; box-shadow:inset 0 1px 0 #ffffff26, 0 3px 8px #0008; }
   body > .card::before { content:''; position:absolute; inset:7px; pointer-events:none; --s:radial-gradient(circle at 35% 30%,#a0a5ab,#4a4e54 70%); background:var(--s) 0 0/8px 8px,var(--s) 100% 0/8px 8px,var(--s) 0 100%/8px 8px,var(--s) 100% 100%/8px 8px; background-repeat:no-repeat; border-radius:4px; }
   .card .card { background:#24272b; box-shadow:inset 0 1px 4px #0009; }
-  #topBar { background:var(--bg); border-bottom:0; flex-wrap:wrap; justify-content:space-between; align-items:stretch; gap:8px 14px; box-shadow:0 8px 14px -8px #000a; }
+  #topBar { background:var(--bg); border-bottom:0; flex-wrap:wrap; justify-content:space-between; align-items:stretch; gap:8px 14px; }
   h1 { flex:1; align-self:center; font-size:21px; } #topMsg { flex:1 1 100%; background:#3a0f0c; border-color:#8c2a22; color:#ffb4ac; }
   h1 { position:absolute; width:1px; height:1px; overflow:hidden; }
   #air { display:flex; align-items:center; justify-content:center; min-height:52px; padding:0 15px; border-radius:7px; font-size:19px; font-weight:700; background:#3a1c1a; color:#b98a86; box-shadow:inset 0 2px 5px #0009; }
@@ -299,7 +299,14 @@
     .wd h3 { padding-bottom:5px; } .we, .we.sp { display:flex; align-items:center; gap:9px; margin-top:6px; padding:5px 9px; font-size:17px; white-space:nowrap; } .we b { overflow:hidden; text-overflow:ellipsis; } .we i { margin-left:auto; }
   }
   /* 카본 배경과 네온 ON AIR */
-  :root { --z:1; --bgc:#131416; --pat:linear-gradient(115deg,#0000,#ffffff0b 35%,#0000 55%,#ffffff08 80%,#0000),url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27h%27%20x1=%270%27%20x2=%270%27%20y1=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%23303338%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231d1f22%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%27v%27%20x1=%270%27%20x2=%271%27%20y1=%270%27%20y2=%270%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%2317191b%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%230e0f10%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2712%27%20height=%2712%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%270%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-12%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%273%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-9%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%276%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-6%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%279%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-3%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3C/svg%3E) 0 0/12px 12px; }
+  :root { --z:1; --bgc:#131416; --dk:#0000; --wv:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27h%27%20x1=%270%27%20x2=%270%27%20y1=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%23303338%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231d1f22%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%27v%27%20x1=%270%27%20x2=%271%27%20y1=%270%27%20y2=%270%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%2317191b%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%230e0f10%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2712%27%20height=%2712%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%270%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-12%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%273%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-9%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%276%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-6%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%279%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-3%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3C/svg%3E) 0 0/12px 12px; --sheen:linear-gradient(115deg,#0000,#ffffff0b 35%,#0000 55%,#ffffff08 80%,#0000); --pat:linear-gradient(var(--dk),var(--dk)),var(--sheen),var(--wv); }
+  /* 설정의 "화면 꾸미기"에서 고른 무늬와 밝기 */
+  :is(html, .sw)[data-wv=big] { --wv:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2732%27%20height=%2732%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27h%27%20x1=%270%27%20y1=%270%27%20x2=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%232f3237%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231c1e21%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%27v%27%20x1=%270%27%20y1=%270%27%20x2=%271%27%20y2=%270%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%23121315%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231b1d20%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x=%270%27%20y=%270%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%278%27%20y=%270%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%2716%27%20y=%270%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%2724%27%20y=%270%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%270%27%20y=%278%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%278%27%20y=%278%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%2716%27%20y=%278%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%2724%27%20y=%278%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%270%27%20y=%2716%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%278%27%20y=%2716%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%2716%27%20y=%2716%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%2724%27%20y=%2716%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%270%27%20y=%2724%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%278%27%20y=%2724%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%2716%27%20y=%2724%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%2724%27%20y=%2724%27%20width=%278%27%20height=%278%27%20fill=%27url%28%23v%29%27/%3E%3C/svg%3E) 0 0/32px 32px; }
+  :is(html, .sw)[data-wv=check] { --wv:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2720%27%20height=%2720%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27h%27%20x1=%270%27%20y1=%270%27%20x2=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%232c2f34%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%23191b1e%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%27v%27%20x1=%270%27%20y1=%270%27%20x2=%271%27%20y2=%270%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%23101113%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231d1f22%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2720%27%20height=%2720%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20width=%2710%27%20height=%2710%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%2710%27%20y=%2710%27%20width=%2710%27%20height=%2710%27%20fill=%27url%28%23h%29%27/%3E%3C/svg%3E) 0 0/20px 20px; }
+  :is(html, .sw)[data-wv=hex] { --wv:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2724%27%20height=%2742%27%3E%3Crect%20width=%2724%27%20height=%2742%27%20fill=%27%2317191b%27/%3E%3Cpath%20d=%27M12%200L24%207V21L12%2028L0%2021V7ZM12%2028V42M0%2021V21%27%20fill=%27%231c1e21%27%20stroke=%27%230c0d0e%27%20stroke-width=%272%27/%3E%3Cpath%20d=%27M12%201.500L22.500%207.600%27%20stroke=%27%2333373c%27%20stroke-width=%271%27%20fill=%27none%27/%3E%3Cpath%20d=%27M1.500%207.600L12%201.500%27%20stroke=%27%232b2e32%27%20stroke-width=%271%27%20fill=%27none%27/%3E%3C/svg%3E) 0 0/24px 42px; }
+  :is(html, .sw)[data-wv=metal] { --wv:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27160%27%20height=%276%27%3E%3Crect%20width=%27160%27%20height=%276%27%20fill=%27%231b1d1f%27/%3E%3Cpath%20d=%27M0%20.5H160M0%203.500H90M120%203.500H160%27%20stroke=%27%2325282b%27/%3E%3Cpath%20d=%27M0%202H70M100%202H160M20%205H160%27%20stroke=%27%23131416%27/%3E%3C/svg%3E) 0 0/160px 6px; }
+  :is(html, .sw)[data-wv=none] { --wv:linear-gradient(#1a1c1f,#1a1c1f); }
+  :is(html, .sw)[data-dk="1"] { --dk:#0000005c; } :is(html, .sw)[data-dk="2"] { --dk:#000000a3; }
   html { background:var(--pat), var(--bgc); background-attachment:fixed; } body, #topBar { background:var(--pat), var(--bgc); background-attachment:fixed; }
   @media (max-width:699px), (max-height:499px) and (pointer:coarse) { :root { --pat:linear-gradient(#000,#000); --bgc:#000; } }  /* 아이폰은 무늬 없이 검정 */
   .card { background:linear-gradient(#212327,#17191c); box-shadow:inset 0 1px 0 #ffffff22, 0 0 0 1px #3a3e44, 0 4px 14px #000a; } h1 b { color:#c9ced4; }
@@ -427,7 +434,7 @@
   .chips button.pv-private { --k:#ff5a4a; --tx:#ffa69e; } .chips button.pv-unlisted { --k:#ffc02e; --tx:#ffd668; } .chips button.pv-public { --k:#35b4ff; --tx:#a9dcff; }
   /* 맥: 창 가장자리 빛. 평소 하늘빛, 방송 중 빨강 */
   @media (min-width:1200px) and (hover:hover) {
-    html { --gw:#8fd4ff; } html.live { --gw:#ff3b2e; }
+    html { --gw:var(--gwU, #8fd4ff); } html.live { --gw:#ff3b2e; } html.noGw::after { display:none; }
     html::after { content:''; position:fixed; inset:0; z-index:99; pointer-events:none; border-radius:12px; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--gw) 60%, transparent), inset 0 0 9px color-mix(in srgb, var(--gw) 55%, transparent), inset 0 0 30px color-mix(in srgb, var(--gw) 26%, transparent); }
   }
   /* 맥: 카본 바깥 여백 */
@@ -447,6 +454,10 @@
   #autoStat .run :is(.p0, .p1, .p2, b) { text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); }
   /* 위로 넘길 때 카드의 번지는 빛이 머리판 양옆으로 새지 않게 화면 끝까지 덮음 */
   @media (max-width:999px) { #topBar { margin-left:-16px; margin-right:-16px; padding-left:16px; padding-right:16px; } }
+  .lkR { display:flex; gap:10px; flex-wrap:wrap; } .lkR button { display:flex; flex-direction:column; align-items:center; width:auto; height:auto; margin:0; padding:10px 14px 9px; gap:8px; font-size:17px; } .lkR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
+  #lookCard h3 { margin:20px 0 10px; font-size:18px; } .lkC { display:flex; align-items:center; gap:12px; margin:14px 0 0; } .lkC input { width:64px; height:38px; padding:3px; }
+  .sw { display:block; flex:none; width:34px; height:34px; border-radius:7px; box-shadow:inset 0 0 0 1px #ffffff26; } .sw[data-dk=""] { --dk:#0000; } .sw[data-wv] { width:64px; background:linear-gradient(var(--dk),var(--dk)),var(--wv); } .sw[data-wv=""] { --wv:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27h%27%20x1=%270%27%20x2=%270%27%20y1=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%23303338%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231d1f22%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%27v%27%20x1=%270%27%20x2=%271%27%20y1=%270%27%20y2=%270%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%2317191b%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%230e0f10%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2712%27%20height=%2712%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%270%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-12%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%273%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-9%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%276%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-6%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%279%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-3%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3C/svg%3E) 0 0/12px 12px; }
+  @media (max-width:1199px), (hover:none) { .lkG { display:none; } } @media (max-width:699px), (max-height:499px) and (pointer:coarse) { #lookCard { display:none; } }
   .icoR { display:flex; gap:14px; flex-wrap:wrap; } .icoR img { width:84px; height:84px; border-radius:19px; display:block; }
   #iconCard .icoR button { display:flex; flex-direction:column; align-items:center; gap:10px; width:auto; height:auto; padding:16px 22px 12px; margin:0; } #iconCard .icoR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
 </style>
@@ -569,6 +580,13 @@
   <div class="icoR"><button type="button" data-i="onair"><img src="icon-onair.png" alt="">ON AIR</button><button type="button" data-i="play"><img src="icon-play.png" alt="">재생 버튼</button></div>
   <p id="icoMsg" class="muted" role="status" style="margin:12px 0 0"></p>
 </details>
+<details class="card" id="lookCard"><summary>화면 꾸미기</summary>
+  <div class="lkG"><h3>창 테두리 빛</h3><div class="lkR" id="lkGw"></div><label class="lkC">직접 고르기 <input type="color" id="gwPick" value="#8fd4ff"></label>
+  <p class="muted">방송 중에는 어떤 색을 골라도 빨강으로 바뀝니다. "없음"이면 방송 중에도 나오지 않습니다.</p></div>
+  <h3>배경 무늬</h3><div class="lkR" id="lkWv"></div>
+  <h3>배경 밝기</h3><div class="lkR" id="lkDk"></div>
+  <p class="muted">이 기기에만 저장됩니다.</p>
+</details>
 <details class="card" id="fontCard"><summary>제목 글꼴</summary>
   <p class="muted" style="margin:6px 0 10px">글꼴 파일을 고르면 이 기기의 맨 위 제목에만 씁니다. 파일은 이 기기에만 저장되고 인터넷에 올라가지 않습니다. 기기마다 한 번씩 골라 주시기 바랍니다.</p>
   <label for="fontFile">글꼴 파일 (ttf, otf, woff2)</label>
@@ -619,7 +637,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-28';
+const VERSION = '2026-12-30-29';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -727,6 +745,23 @@ function setIcon(i) {
   $('icoMsg').textContent = h ? '고르면 Dock 아이콘이 바로 바뀝니다.' : fixed ? '홈 화면에 이미 있는 아이콘은 여기서 바꿀 수 없습니다. 사파리에서 이 앱을 열어 아이콘을 고른 뒤 홈 화면에 추가하면 그 그림으로 들어갑니다.' : '고른 뒤 홈 화면이나 Dock에 추가하면 이 그림으로 들어갑니다. 이미 추가한 아이콘은 바뀌지 않습니다.';
   document.querySelectorAll('#iconCard button').forEach(b => { b.disabled = fixed; b.onclick = () => { setIcon(b.dataset.i); try { localStorage.setItem('app_icon', b.dataset.i); } catch {} if (h) h.postMessage(b.dataset.i); }; });
 }
+// 화면 꾸미기: 창 테두리 빛, 배경 무늬와 밝기(이 기기에만 저장)
+const LOOK = { gw: [['#8fd4ff', '하늘'], ['#ffffff', '흰색'], ['#ffc02e', '금색'], ['#58d68d', '초록'], ['#b98cff', '보라'], ['none', '없음']],
+  wv: [['', '카본'], ['big', '굵은 카본'], ['check', '바둑 카본'], ['hex', '벌집'], ['metal', '금속'], ['none', '무늬 없음']], dk: [['', '기본'], ['1', '어둡게'], ['2', '아주 어둡게']] };
+const look = { gw: '#8fd4ff', wv: '', dk: '' }; try { Object.assign(look, JSON.parse(localStorage.getItem('app_look') || '{}')); } catch {}
+function lookShow() {
+  const e = document.documentElement; e.dataset.wv = look.wv; e.dataset.dk = look.dk;
+  e.classList.toggle('noGw', look.gw === 'none'); if (/^#[0-9a-f]{6}$/i.test(look.gw)) { e.style.setProperty('--gwU', look.gw); $('gwPick').value = look.gw; }
+  document.querySelectorAll('.lkR button').forEach(b => b.setAttribute('aria-pressed', look[b.dataset.k] === b.dataset.v));
+}
+function lookSet(k, v) { look[k] = v; try { localStorage.setItem('app_look', JSON.stringify(look)); } catch {} lookShow(); }
+[['lkGw', 'gw'], ['lkWv', 'wv'], ['lkDk', 'dk']].forEach(([id, k]) => LOOK[k].forEach(([v, t]) => {
+  const b = document.createElement('button'), i = document.createElement('i'); b.type = 'button'; b.dataset.k = k; b.dataset.v = v;
+  i.className = 'sw'; if (k === 'gw') i.style.background = v === 'none' ? 'linear-gradient(135deg,#0000 46%,#ff5a4a 46% 54%,#0000 54%)' : v;
+  else { i.dataset.wv = k === 'wv' ? v : ''; i.dataset.dk = k === 'dk' ? v : ''; }
+  b.append(i, t); b.onclick = () => lookSet(k, v); $(id).append(b);
+}));
+$('gwPick').oninput = e => lookSet('gw', e.target.value); lookShow();
 // 맥 전체 화면처럼 창이 기준(2097×1159)보다 크면 화면 전체를 같은 비율로 키워 빈 곳 없이 채움
 const fitZ = () => document.documentElement.style.setProperty('--z', Math.max(1, Math.min(innerWidth / 2097, innerHeight / 1159)).toFixed(4));
 fitZ(); addEventListener('resize', fitZ);
