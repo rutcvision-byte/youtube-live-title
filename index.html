@@ -99,6 +99,11 @@
   :is(#monCard, #ntCard) > summary::after { content:'›'; color:var(--muted); font-size:24px; line-height:1; transform:rotate(90deg); }
   :is(#monCard, #ntCard)[open] > summary::after { transform:rotate(-90deg); }
   #monCard > summary .mp { margin-left:auto; }
+  /* 자동화 일정은 늘 펼쳐 둠. 배지는 문제(멈춤, 실패, 재시도)일 때만 */
+  #monCard > summary { pointer-events:none; cursor:default; } #monCard > summary::after { display:none; }
+  /* 다음에 할 일: 호박색 띠와 "다음" 표시가 천천히 깜박임 */
+  .monT tr.nxt td { background:#ffc02e14; } .monT tr.nxt td:first-of-type { box-shadow:inset 3px 0 0 #ffc02e; padding-left:6px; padding-right:0; color:#ffc02e; font-weight:600; }
+  .monT .mp.nxt { background:#ffc02e; color:#000; animation:nxt 1.6s ease-in-out infinite; } @keyframes nxt { 50% { opacity:.35; } }
   .mp { flex:none; font-size:15px; font-weight:700; padding:3px 10px; border-radius:6px; background:#3a3a3a; color:var(--text); }
   .mp.done { background:var(--green); color:#000; } .mp.fail { background:var(--red); color:#fff; } .mp.retry { background:#ffcc33; color:#000; } .mp.wait { background:#1c3f63; color:#cfe6ff; } .mp.fixed { background:#14857b; color:#fff; } .mp.none { background:none; box-shadow:inset 0 0 0 1px #7d8590; color:#c3c8ce; }
   .monH { font-size:18px; font-weight:700; margin:18px 0 2px; }
@@ -574,7 +579,7 @@
   <button class="small copy ic kL" id="spCopy" hidden>링크 복사</button>
 </div>
 
-<details class="card" id="monCard" data-v="auto" open hidden><summary><span>자동화 일정</span><span class="mp" id="monBadge"></span></summary>
+<details class="card" id="monCard" data-v="auto" open hidden><summary tabindex="-1"><span>자동화 일정</span><span class="mp" id="monBadge"></span></summary>
   <div id="monBody"></div>
 </details>
 
@@ -649,7 +654,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-4';
+const VERSION = '2026-12-31-5';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -869,6 +874,9 @@ function renderMon() {
     el.append(mk('span', 'at', withDay ? dName(d) : v.at), label(d, v), mark(v));
     return el;
   };
+  // 다음에 할 일: 아직 예정인 일 가운데 지금부터 가장 이른 시각(같은 시각이면 모두)
+  const nowK = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+  const nextK = Object.keys(mon).flatMap(d => items(d).filter(v => v.s === 'wait').map(v => d + ' ' + v.at)).filter(k => k >= nowK).sort()[0];
   const table = (title, days) => {  // 날짜, 시각, 할 일, 상태
     const t = mk('table', 'monT'), hr = t.createTHead().insertRow();
     t.setAttribute('aria-label', title);
@@ -881,7 +889,9 @@ function renderMon() {
           const [, md, w] = dName(d).match(/^(.*)\((.)\)$/), h = mk('th', 'dy', md);
           h.scope = 'rowgroup'; h.rowSpan = l.length; h.append(mk('span', '', w)); r.append(h);
         }
-        r.insertCell().textContent = v.at; r.insertCell().append(label(d, v)); r.insertCell().append(mark(v));
+        r.insertCell().textContent = v.at; r.insertCell().append(label(d, v));
+        const nx = v.s === 'wait' && d + ' ' + v.at === nextK; if (nx) r.className = 'nxt';
+        r.insertCell().append(nx ? mk('span', 'mp nxt', '다음') : mark(v));
       });
     });
     return t;
@@ -894,7 +904,7 @@ function renderMon() {
   const hm = new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 16);
   const left = now.filter(v => v.s === 'wait'), next = left.find(v => v.at > hm), retry = now.some(v => v.s === 'retry');
   badge.className = 'mp ' + (stalled || bad ? 'fail' : retry ? 'retry' : now.length ? 'done' : '');
-  badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : retry ? '재시도 중' : !now.length ? '오늘 기록 없음'
+  badge.hidden = !(stalled || bad || retry); badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : retry ? '재시도 중' : !now.length ? '오늘 기록 없음'
     : next ? `정상, 다음 ${next.at}` : left.length ? '정상, 곧 실행' : '정상, 오늘 일 끝';
 
   const plain = v => { const l = noDot(v.label).replace('다음 날', '내일').replace('임시 예배', '특별 방송'), eul = x => x + ((x.charCodeAt(x.length - 1) - 44032) % 28 > 0 ? '을' : '를');
