@@ -438,7 +438,7 @@
   .chips button.pv-private { --k:#ff5a4a; --tx:#ffa69e; } .chips button.pv-unlisted { --k:#ffc02e; --tx:#ffd668; } .chips button.pv-public { --k:#35b4ff; --tx:#a9dcff; }
   /* 맥: 창 가장자리 빛. 평소 하늘빛, 방송 중 빨강 */
   @media (min-width:1200px) and (hover:hover) {
-    html { --gw:var(--gwU, #8fd4ff); } html.live { --gw:#ff3b2e; } html.noGw::after { display:none; }
+    html { --gw:var(--gwU, #8fd4ff); } html.onLive { --gw:#ff3b2e; } html.noGw::after { display:none; }
     html::after { content:''; position:fixed; inset:0; z-index:99; pointer-events:none; border-radius:12px; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--gw) 60%, transparent), inset 0 0 9px color-mix(in srgb, var(--gw) 55%, transparent), inset 0 0 30px color-mix(in srgb, var(--gw) 26%, transparent); }
   }
   /* 맥: 카본 바깥 여백 */
@@ -666,7 +666,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-9';
+const VERSION = '2026-12-31-11';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -729,7 +729,7 @@ loadAuto();
     $('cdOn').ownerSVGElement.setAttribute('viewBox', sm ? `${X[1] + ox} 0 ${310 - X[1]} 70` : `0 0 ${310 + ox} 70`);  // 한 자리 시간이면 빈 앞자리를 빼서 가운데에 오게 함
   };
 }
-function setAir(on) { document.documentElement.classList.toggle('live', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
+function setAir(on) { document.documentElement.classList.toggle('onLive', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
 // 화면 나누기: 방송(첫 화면), 예배 등록, 자동화, 설정, 고치기(방송 카드에서만 들어감)
 function go(tab) {
   if (window.spEdit && !spBusy) spMode(null);  // 고치다 다른 화면으로 가면 등록 화면으로 되돌림
