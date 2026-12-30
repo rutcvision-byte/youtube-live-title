@@ -38,18 +38,30 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     var full: Bool { window.styleMask.contains(.fullScreen) }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
-        guard m.name == "drag", m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == home.host,
-              NSEvent.pressedMouseButtons & 1 == 1, !full, let e = web.down else { return }
+        guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == home.host else { return }
+        if m.name == "icon" { if let i = m.body as? String, icons.contains(i) { UserDefaults.standard.set(i, forKey: "icon"); showIcon() }; return }
+        guard NSEvent.pressedMouseButtons & 1 == 1, !full, let e = web.down else { return }
         window.performDrag(with: e)
+    }
+
+    // 설정의 "앱 아이콘"에서 고른 그림. 켜져 있을 때의 Dock과, 꺼져 있을 때의 Dock과 Finder에 모두 씀. 다시 설치하면 지워지므로 열 때마다 확인
+    let icons = ["onair", "play"]
+    func showIcon() {
+        let d = UserDefaults.standard, i = d.string(forKey: "icon") ?? icons[0], path = Bundle.main.bundlePath
+        guard let f = Bundle.main.path(forResource: "icon-" + i, ofType: "png"), let g = NSImage(contentsOfFile: f) else { return }
+        NSApp.applicationIconImage = g
+        NSWorkspace.shared.setIcon(i == icons[0] ? nil : g, forFile: path, options: [])
     }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         makeMenu()
+        showIcon()
         let c = WKWebViewConfiguration()
         c.websiteDataStore = .default()  // 로그인 연결과 글꼴을 다음에 열 때도 기억
         c.mediaTypesRequiringUserActionForPlayback = []  // 방송 화면 자동 재생
         c.preferences.isElementFullscreenEnabled = true
         c.userContentController.add(self, name: "drag")
+        c.userContentController.add(self, name: "icon")
         web = Web(frame: .zero, configuration: c)
         web.navigationDelegate = self
         web.uiDelegate = self
