@@ -376,7 +376,7 @@
   .kL { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1'/%3E%3C/svg%3E"); }
   .kX { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
   /* 스튜디오 편집: 아직 안 자른 영상이 있으면 아주 옅은 분홍빛만 돔. 자르기는 컴퓨터에서만 되므로 아이폰과 아이패드(터치 화면)에서는 숨김 */
-  #tabs #hdCut.hot:not([aria-current]) { background:radial-gradient(90% 70% at 50% 115%, #ff9ad52e, #0000), linear-gradient(#ffffff17, #ffffff08 48%, #0000 52%), linear-gradient(#2c3136,#17191c); } #tabs #hdCut.hot svg { color:#f2b3d6 !important; }
+  #tabs #hdCut.hot { --k:#ff9ad5; } #tabs #hdCut.hot svg { color:#f2b3d6 !important; }
   #cutMenu { position:absolute; z-index:30; width:430px; max-width:calc(100vw - 24px); padding:12px; border-radius:10px; background:#15181b; border:1px solid #3b424a; box-shadow:0 14px 40px #000c; } #cutMenu[hidden] { display:none; }
   #cutMenu p { margin:2px 6px 10px; font-size:15px; color:#aab1b8; }
   #cutMenu button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; margin:0 0 6px; padding:8px 12px; border-radius:7px; background:#22262a; color:#f3f5f6; font-size:17px; font-weight:600; text-align:left; box-shadow:none; }
@@ -613,7 +613,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-27';
+const VERSION = '2026-12-30-28';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기

@@ -5,7 +5,7 @@ import WebKit
 let home = URL(string: "https://rutcvision-byte.github.io/youtube-live-title/")!
 let frameSize = NSSize(width: 2097, height: 1191)  // 정해 둔 창 크기
 
-// 창 맨 위 12픽셀: 끌어서 옮기기. 보이는 단추(위 32픽셀, 왼쪽 80픽셀)를 벗어나면 다시 숨김
+// 창 맨 위 12픽셀: 끌어서 옮기기(전체 화면에서는 움직이지 않음). 보이는 단추(위 32픽셀, 왼쪽 80픽셀)를 벗어나면 다시 숨김
 final class Strip: NSView {
     var show: ((Bool) -> Void)?
     private var timer: Timer?
@@ -35,10 +35,11 @@ final class Web: WKWebView {
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var web: Web!
+    var full: Bool { window.styleMask.contains(.fullScreen) }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.name == "drag", m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == home.host,
-              NSEvent.pressedMouseButtons & 1 == 1, let e = web.down else { return }
+              NSEvent.pressedMouseButtons & 1 == 1, !full, let e = web.down else { return }
         window.performDrag(with: e)
     }
 
@@ -66,6 +67,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         window.delegate = self
+        window.collectionBehavior.insert(.fullScreenPrimary)
         // 타이틀바 없이 화면을 맨 위까지 채움. 맨 위 얇은 띠를 끌면 창이 움직이고, 마우스를 올리면 닫기·최소화 단추가 보임
         let root = NSView(), strip = Strip()
         window.contentView = root
@@ -86,11 +88,22 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     }
 
     func buttons(_ on: Bool) {
-        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { window.standardWindowButton(b)?.isHidden = !on || b == .zoomButton }
+        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { window.standardWindowButton(b)?.isHidden = !(on || full) }
+        if let z = window.standardWindowButton(.zoomButton) { z.isEnabled = true; z.target = self; z.action = #selector(toggleFull) }
     }
+
+    // 전체 화면. 평소에는 크기를 고정해 두므로, 들어갈 때만 크기 바꾸기를 허용하고 나오면 원래 크기와 자리로 되돌림
+    @objc func toggleFull() {
+        if !full { window.styleMask.insert(.resizable) }
+        window.toggleFullScreen(nil)
+    }
+    func windowDidEnterFullScreen(_ n: Notification) { buttons(true) }
+    func windowDidExitFullScreen(_ n: Notification) { window.styleMask.remove(.resizable); place(); buttons(false) }
+    func windowDidFailToEnterFullScreen(_ w: NSWindow) { window.styleMask.remove(.resizable); place(); buttons(false) }
 
     // 주 모니터의 쓸 수 있는 영역(메뉴 막대와 Dock 제외) 한가운데. 모니터가 작으면 그 안에 맞게 줄임
     func place() {
+        if full { return }
         guard let v = (NSScreen.screens.first ?? NSScreen.main)?.visibleFrame else { return }
         let w = min(frameSize.width, v.width), h = min(frameSize.height, v.height)
         window.setFrame(NSRect(x: (v.midX - w / 2).rounded(), y: (v.midY - h / 2).rounded(), width: w, height: h), display: true)
@@ -199,8 +212,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         add("편집", [("실행 취소", Selector(("undo:")), "z"), ("다시 실행", Selector(("redo:")), "Z"), nil,
                     ("오려두기", #selector(NSText.cut(_:)), "x"), ("복사", #selector(NSText.copy(_:)), "c"),
                     ("붙여넣기", #selector(NSText.paste(_:)), "v"), ("전체 선택", #selector(NSText.selectAll(_:)), "a")])
-        add("윈도우", [("다시 불러오기", #selector(reload), "r"), ("가운데로", #selector(recenter), "0"), nil,
+        add("윈도우", [("다시 불러오기", #selector(reload), "r"), ("가운데로", #selector(recenter), "0"), ("전체 화면", #selector(toggleFull), "f"), nil,
                      ("최소화", #selector(NSWindow.performMiniaturize(_:)), "m"), ("닫기", #selector(NSWindow.performClose(_:)), "w")])
+        for i in bar.items { for x in i.submenu?.items ?? [] where x.action == #selector(toggleFull) { x.keyEquivalentModifierMask = [.control, .command] } }
         NSApp.mainMenu = bar
     }
 }
