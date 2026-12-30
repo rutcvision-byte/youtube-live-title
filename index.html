@@ -226,44 +226,60 @@
   .bc .pic iframe { width:100%; height:100%; border:0; display:block; }
   @media (max-width:999px) { h1 { position:static; width:auto; height:auto; overflow:visible; display:block; order:-1; flex:1 1 100%; font-size:clamp(24px,7.6vw,36px); } #air { font-size:24px; padding:0 22px; } }
   @media (min-width:1000px) {
-    #topBar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:14px 26px; align-items:center; margin-bottom:14px; padding:14px 0 12px; }
+    #topBar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:10px 26px; align-items:center; margin-bottom:14px; padding:14px 0 12px; }
     h1 { position:static; width:auto; height:auto; overflow:visible; display:block; font-size:clamp(34px,2.9vw,60px); line-height:1.15; }
-    #air { min-height:92px; padding:0 30px; font-size:44px; letter-spacing:.05em; border-radius:6px; border:1px solid #6b3430; box-shadow:none; background:#2a1514; }
+    #air { min-height:0; height:76px; padding:0 28px; font-size:40px; letter-spacing:.05em; border-radius:6px; border:1px solid #6b3430; box-shadow:none; background:#2a1514; }
     #air.on { border-color:#ff9d92; background:linear-gradient(#ea2114,#cf1007); box-shadow:0 0 26px #ff2d1f80; }
-    #air, h1, #clock { grid-row:1; } #air { justify-self:start; } #clock { grid-column:3; justify-self:end; padding:15px 20px; border-radius:9px; } #clock svg { height:62px; }
-    #tabs { grid-column:1 / 3; grid-row:2; } #tabs button { flex:0 1 150px; }
-    #autoStat { grid-column:3; grid-row:2; justify-self:end; font-size:19px; }
+    #air, h1, #clock { grid-row:1; } #air { justify-self:start; } #clock { grid-column:3; justify-self:end; height:76px; padding:0 20px; border-radius:9px; } #clock svg { height:52px; }
+    #tabs { grid-column:1 / 3; grid-row:2; align-self:end; } #tabs button { flex:0 1 150px; }
+    #autoStat { grid-column:3; grid-row:2; justify-self:end; width:248px; height:76px; font-size:25px; border-radius:9px; }
     :is(#topMsg, #status, #copyFallback) { grid-column:1 / -1; }
     .bc { position:relative; }
     .bc .hd { font-size:21px; } .bc .bd { font-size:18px; padding:3px 11px; } .bc h3 { font-size:22px; margin:8px 0 3px; } .bc .sub { font-size:17px; }
   }
-  @media (min-width:1000px) and (max-width:1399px) { #air { min-height:70px; font-size:32px; padding:0 22px; } #clock { padding:11px 14px; } #clock svg { height:44px; } h1 { font-size:clamp(34px,3.4vw,44px); } #topBar { column-gap:18px; } }
-  @media (min-width:1200px) and (min-height:780px) {
-    body[data-tab=home] { height:100vh; height:100dvh; display:flex; flex-direction:column; padding-bottom:12px; padding-top:0; overflow:hidden; }
-    body[data-tab=home] > * { flex:none; }
-    body[data-tab=home] > #cards { flex:1 1 0; min-height:0; margin-bottom:16px; gap:22px; grid-auto-rows:minmax(0,1fr); }
-    #cards .bc { min-height:0; } #cards .bc .pic { flex:1 1 0; min-height:0; aspect-ratio:auto; background:#000; } #cards .bc .pic { position:relative; } #cards .bc .pic :is(img, iframe) { position:absolute; inset:0; object-fit:contain; } #cards .bc .in { flex:none; padding-top:10px; }
-    #cards .bc .bt { flex-wrap:nowrap; padding-top:10px; } #cards .bc .bt .now { flex:1.5 1 0; }
-    /* 방송 중: 왼쪽 큰 모니터, 오른쪽에 다음 방송들을 같은 높이로 */
-    #cards.onair { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); grid-template-rows:repeat(var(--n),minmax(0,1fr)); }
-    #cards.onair .pgm { grid-row:1 / -1; }
+  #hdRef { display:none; } #hdRef svg { width:21px; height:21px; flex:none; }
+  @media (min-width:1000px) { #hdRef { grid-column:2 / 3; grid-row:2; align-self:end; justify-self:end; display:flex; align-items:center; justify-content:center; gap:7px; width:140px; min-height:52px; margin:0 0 3px; padding:6px; font-size:17px; font-weight:700; } #topBar #tabs { grid-column:1 / 3; margin-right:160px; } #wkRef { display:none; } .wkH { min-height:34px; } }
+  /* 전광판 */
+  @media (max-width:999px) { #autoStat { height:46px; font-size:19px; } }
+  #autoStat { display:block; position:relative; padding:0; overflow:hidden; border-radius:7px; background:#050a06; color:#58f08c; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; font-weight:600; text-align:left; white-space:pre; }
+  #autoStat::after { content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px), repeating-linear-gradient(90deg,#0000 0 2px,#00000026 2px 3px), linear-gradient(90deg,#050a06,#0000 9% 91%,#050a06); }
+  #autoStat .run { display:flex; width:max-content; height:100%; align-items:center; text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); animation:run var(--sec,24s) linear infinite; } #autoStat:hover .run { animation-play-state:paused; }
+  #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
+  @media (prefers-reduced-motion:reduce) { #autoStat { height:auto; min-height:46px; white-space:normal; } #autoStat .run { animation:none; width:auto; padding:8px 12px; } #autoStat .run > :last-child { display:none; } }
+  @media (min-width:700px) and (max-width:999px) { #tabs button { font-size:15px; padding-left:4px; padding-right:4px; gap:5px; } }
+  @media (max-width:1199px) { .bc.fill, #moreBtn { display:none; } }
+  @media (min-width:1000px) and (max-width:1399px) { #air { height:62px; font-size:31px; padding:0 20px; } #clock { height:62px; padding:0 14px; } #clock svg { height:42px; } #autoStat { width:196px; height:62px; font-size:21px; } h1 { font-size:clamp(34px,3.4vw,44px); } #topBar { column-gap:18px; } }
+  /* 맥: 카드는 늘 세 칸 크기, 썸네일은 정확히 16:9. 창을 아래로 늘리거나 편성이 늘면 편성표만 늘어남. 메뉴를 바꿔도 위쪽은 그대로 */
+  @media (min-width:1000px) { html { scrollbar-gutter:stable; } }
+  @media (min-width:1200px) {
+    body { --w:calc(min(100vw, 2120px) - 40px); --pic:calc((var(--w) - 44px) / 3 * .5625 - 10px); max-width:2120px; margin:0 auto; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; padding:0 16px 12px; }
+    body > * { flex:none; } body > :is(#spCard, #loginCard, #setupCard, #moreCard) { width:100%; }
+    #cards, #cards.c3 { grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin-bottom:16px; }
+    #cards .bc .pic { position:relative; background:#000; } #cards .bc .pic :is(img, iframe) { position:absolute; inset:0; object-fit:contain; } #cards .bc .in { padding-top:10px; }
+    #cards .bc :is(h3, .sub) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:1.35em; }
+    #cards .bc .bt { flex-wrap:nowrap; padding-top:10px; } #cards .bc .bt .now { flex:1.5 1 0; } #cards .bc .bt button { white-space:nowrap; }
+    /* 방송 중: 왼쪽 큰 모니터, 오른쪽에 다음 방송들. 전체 높이는 평소와 같음 */
+    #cards.onair { height:calc(var(--pic) + 198px); grid-template-columns:calc((var(--pic) + 94px) * 1.7778 + 18px) minmax(0,1fr); grid-template-rows:repeat(var(--n),minmax(0,1fr)); }
+    #cards.onair .bc { min-height:0; } #cards.onair .pgm { grid-row:1 / -1; } #cards.onair .pgm .pic { flex:1 1 0; min-height:0; aspect-ratio:auto; } #cards.onair .pgm .in { flex:none; }
     #cards.onair .pgm .in { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 14px; align-items:center; } #cards.onair .pgm .sub { display:none; } #cards.onair .pgm .hd .pvb { margin-left:0; } #cards.onair .pgm .bt { grid-area:1 / 2 / 3 / 3; padding:0; margin:0; } #cards.onair .pgm .bt button { min-width:104px; margin:0; }
     #cards.onair .bc:not(.pgm) { grid-column:2; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:16px; }
-    #cards.onair .bc:not(.pgm) .in { padding:6px 6px 0 0; display:flex; } #cards.onair .bc:not(.pgm) .pic { height:100%; width:auto; aspect-ratio:16/9; } #cards.onair .bc:not(.pgm) :is(h3, .sub) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #cards.onair .bc:not(.pgm) .bt button { padding:4px; white-space:nowrap; }
-    #cards.onair .bc:not(.pgm) .hd { flex-wrap:wrap; } #cards.onair .bc:not(.pgm) .hd .pvb { margin-left:0; } #cards.onair .bc:not(.pgm) .bt { margin-top:auto; }
-    #cards.onair .bc:not(.pgm) .bt button { font-size:17px; }
-    #week { padding:14px 18px 14px; margin-bottom:0; } .wkH { margin-bottom:6px; } .wkH button { padding:6px 14px; }
+    #cards.onair .bc:not(.pgm) .in { padding:6px 6px 0 0; min-width:0; } #cards.onair .bc:not(.pgm) .pic { height:100%; width:auto; aspect-ratio:16/9; }
+    #cards.onair .bc:not(.pgm) .hd .pvb { margin-left:0; } #cards.onair .bc:not(.pgm) .bt { margin-top:auto; } #cards.onair .bc:not(.pgm) .bt > * { font-size:17px; padding:4px; min-height:46px; }
+    /* 편성표: 하루 9줄 자리(지금 가장 많은 3줄 + 6줄)를 늘 비워 둠 */
+    /* 카드가 자리보다 많으면 높이는 그대로 두고 옆으로 넘김 */
+    #cards.more { overflow-x:auto; overflow-y:hidden; scrollbar-width:none; } #cards.more::-webkit-scrollbar { display:none; }
+    #cards.more:not(.onair) { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc((100% - 44px) / 3); }
+    #cards.more.onair { grid-template-columns:calc((var(--pic) + 94px) * 1.7778 + 18px); grid-template-rows:repeat(2,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc(100% - (var(--pic) + 94px) * 1.7778 - 40px); }
+    #cards.more.onair .bc:not(.pgm) { grid-column:auto; } #cards.more.onair .pgm { grid-column:1; position:sticky; left:0; z-index:2; }
+    #moreBtn:not([hidden]) { display:block; width:auto; margin:0 auto 0 16px; min-height:34px; padding:4px 14px; font-size:16px; }
+    #week { flex:1 0 auto; min-height:442px; padding:14px 18px; margin-bottom:0; } .wkH { margin-bottom:6px; } .wkH button { padding:6px 14px; }
     .wd h3 { padding-bottom:5px; } .we, .we.sp { display:flex; align-items:center; gap:9px; margin-top:6px; padding:5px 9px; font-size:17px; white-space:nowrap; } .we b { overflow:hidden; text-overflow:ellipsis; } .we i { margin-left:auto; }
-  }
-  @media (min-width:1200px) and (min-height:780px) and (max-height:899px) {
-    #topBar { gap:8px 22px; padding:8px 0 6px; margin-bottom:8px; } #air { min-height:66px; font-size:34px; } #clock { padding:10px 15px; } #clock svg { height:46px; } #tabs button { min-height:44px; }
-    #week { padding:9px 16px 9px; } .wkH { margin-bottom:0; } .we, .we.sp { padding:3px 8px; margin-top:4px; font-size:16px; gap:7px; } #cards .bc .bt > * { min-height:44px; } .bc h3 { margin:5px 0 2px; font-size:20px; }
   }
 </style>
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel Church YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>예배 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clock"><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div><div id="topMsg" hidden></div><div id="status" role="status"></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel Church YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="hdRef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>새로고침</button><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clock"><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div><div id="topMsg" hidden></div><div id="status" role="status"></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="autoLine" data-v="auto" hidden></div>
 
 <div class="card" id="setupCard" data-v="home set">
@@ -283,7 +299,7 @@
 
 <section id="cards" data-v="home" aria-label="방송"></section>
 
-<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" class="small" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
+<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card" id="editCard" data-v="edit" hidden>
   <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목·썸네일 고치기</h2></div>
@@ -336,7 +352,7 @@
 </div>
 
 <div class="card" id="spCard" data-v="add" hidden>
-  <div class="sec" style="margin:0;padding:0;border:0">임시 예배 등록</div>
+  <div class="sec" style="margin:0;padding:0;border:0">특별 방송 등록</div>
   <label for="spLine" style="margin-top:8px">한 줄로 쓰면 아래 칸이 채워져요</label>
   <textarea id="spLine" rows="2" placeholder="이번 주 목요일 오후 7시에 임마누엘교회 원단기도회가 있어 (공개)"></textarea>
   <button class="primary" id="spFill">칸 채우기</button>
@@ -424,7 +440,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-5';
+const VERSION = '2026-12-30-6';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -501,6 +517,14 @@ async function loadMon() {
   }
   if (monDays) renderMon();
 }
+let tickText = '';
+function ticker(cls, parts) {  // 같은 문구면 그대로 둬서 흐르던 자리에서 끊기지 않음
+  const as = $('autoStat'), t = parts.join('   ◆   '); as.hidden = false; as.className = cls; if (t === tickText) return; tickText = t;
+  as.setAttribute('aria-label', '자동화 상태: ' + parts.join('. ')); as.replaceChildren();
+  const run = document.createElement('span'); run.className = 'run'; run.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 2; i++) { const x = document.createElement('span'); x.textContent = t + '   ◆   '; run.append(x); }
+  as.append(run); const go = () => run.style.setProperty('--sec', Math.max(12, run.firstChild.getBoundingClientRect().width / 55) + 's'); go(); document.fonts.ready.then(go);
+}
 function renderMon() {
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const kst = ms => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);  // 한국 날짜
@@ -552,7 +576,13 @@ function renderMon() {
   badge.textContent = stalled ? '자동화 멈춤' : bad ? `실패 ${bad}건` : retry ? '재시도 중' : !now.length ? '오늘 기록 없음'
     : next ? `정상 · 다음 ${next.at}` : left.length ? '정상 · 곧 실행' : '정상 · 오늘 일 끝';
 
-  const as = $('autoStat'); as.hidden = false; as.className = badge.className.slice(3); as.lastChild.textContent = '자동화 ' + badge.textContent.replace('자동화 ', '');
+  const plain = v => { const l = v.label.replace('다음 날', '내일').replace('임시 예배', '특별 방송'), eul = x => x + ((x.charCodeAt(x.length - 1) - 44032) % 28 > 0 ? '을' : '를');
+    const m = l.match(/^(.*) 재생목록 이동$/); return m ? eul(m[1]) + ' 재생목록에 넣어요' : l.endsWith(' 설정') ? l.replace(/ 설정$/, '을 바꿔요') : l.endsWith(' 정리') ? eul(l.replace(/ 정리$/, '')) + ' 정리해요' : l.endsWith('썸네일') ? l + '을 바꿔요' : l; };
+  const tmr = new Date(Date.now() + 33 * 3600000).toISOString().slice(0, 10), todo = left.filter(v => v.at > hm).map(v => `오늘 ${v.at} ${plain(v)}`);
+  if (todo.length < 2) items(tmr).filter(v => v.s === 'wait').slice(0, 2 - todo.length).forEach(v => todo.push(`내일 ${v.at} ${plain(v).replace(/^내일/, '모레')}`));
+  const broken = [...now, ...items(yest)].filter(v => v.s === 'fail').map(v => v.label + ' 실패');
+  ticker(badge.className.slice(3), [stalled ? '자동화가 멈췄어요. 눌러서 확인해 주세요' : bad ? '⚠ 확인해 주세요: ' + broken.join(', ') : retry ? '다시 시도하고 있어요: ' + now.filter(v => v.s === 'retry').map(v => v.label).join(', ') : '자동화가 잘 돌고 있어요', ...todo]);
+
 
   const body = $('monBody'), open = new Set([...body.querySelectorAll('details[open]')].map(e => e.dataset.d));
   body.innerHTML = '';
@@ -587,18 +617,23 @@ setInterval(() => { if (!document.hidden) loadMon(); }, 300000);
 // 1분마다 방송 상태 확인: 예정 → LIVE, 끝남, 새 예정이 생기면 목록만 새로 그림 (만들던 제목은 그대로 둠)
 let lastSig = '';
 function liveSig(a, u) { return [a, u].map(x => (x.items || []).map(b => b.id + ':' + (b.status && b.status.lifeCycleStatus)).sort().join(',')).join('|'); }
-async function autoCheck() {
-  if (document.hidden || !current || !token || Date.now() > tokenExp - 60000 || $('saveBtn').disabled) return;
+let lastCheck = 0;
+async function autoCheck(force) {
+  if (document.hidden || !home || !token || Date.now() > tokenExp - 60000 || $('saveBtn').disabled) return;
+  // 예배 시작 앞뒤(10분 전~20분 뒤)와 방송 중에는 20초마다, 그 밖에는 1분마다 (유튜브 하루 사용량을 아낌)
+  const now = Date.now(), near = home.live.length || regDays(1)[0].l.map(o => +o.t).concat((home.sp || []).map(b => +new Date(b.snippet.scheduledStartTime))).some(t => now > t - 600000 && now < t + 1200000);
+  if (now - lastCheck < (near || force ? 0 : 55000)) return; lastCheck = now;
   const q = st => api('/liveBroadcasts?part=status&broadcastStatus=' + st + '&broadcastType=all&maxResults=10');
   const [a, u] = await Promise.all([q('active'), q('upcoming')]);
   loadAuto();
   if (liveSig(a, u) === lastSig) return;
-  const keep = current.id, t = $('title').value, pv = bPriv;
+  const keep = current ? current.id : undefined, t = $('title').value, pv = bPriv;
   await loadLive(keep);
-  if (current && current.id === keep) { $('title').value = t; bPriv = pv; renderPriv(); updateCount(); }
+  if (keep && current && current.id === keep) { $('title').value = t; bPriv = pv; renderPriv(); updateCount(); }
   status('방송 상태가 바뀌어서 목록을 새로 불러왔어요.', 'ok');
 }
-setInterval(() => autoCheck().catch(() => {}), 60000);
+setInterval(() => autoCheck().catch(() => {}), 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(true).catch(() => {}); });
 fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim();
   if (v && v !== VERSION && sessionStorage.getItem('yt_reloaded') !== v) { sessionStorage.setItem('yt_reloaded', v); location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
@@ -768,6 +803,8 @@ $('relayOffBtn').onclick = () => {
   if (Date.now() > relayArm) { relayArm = Date.now() + 3000; b.textContent = '한 번 더 누르면 끊어요'; setTimeout(() => { b.textContent = '연결 끊기'; }, 3000); return; }
   relayArm = 0; b.textContent = '연결 끊기'; setRelay(null); $('relayMsg').textContent = '연결을 끊었어요. 다음부터 구글 로그인을 써요.';
 };
+$('moreBtn').onclick = () => { const c = $('cards'), end = c.scrollLeft + c.clientWidth >= c.scrollWidth - 4; c.scrollTo({ left: end ? 0 : c.scrollLeft + c.clientWidth * .5, behavior: 'smooth' }); };
+$('hdRef').onclick = () => $('wkRef').click();
 $('wkRef').onclick = () => { if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
@@ -1549,7 +1586,8 @@ function homeCards() {
     }
     else out.push({ b, bd: '예정', at: st ? dayWord(st) + ' ' + hhmm(new Date(st)) : '시작 전', sub: '', t: st ? +new Date(st) : 8e15 });
   });
-  for (const o of occ) { if (out.filter(x => x.reg).length >= 2) break; if (!used.has(o)) { used.add(o); out.push({ o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
+  const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length, lim = Math.max(2, 3 - spN);
+  for (const o of occ) { const n = out.filter(x => x.reg).length; if (n >= lim) break; if (!used.has(o)) { used.add(o); out.push({ fill: n >= 2, o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
   const moved = new Set(up.map(b => b.snippet.title.trim()));
   sp.filter(b => !moved.has(b.snippet.title.trim())).forEach(b => { const t = new Date(b.snippet.scheduledStartTime); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났어요' : '예약됨 ✓ 그날 앞 예배가 끝나면 자동 준비', ok: +t >= now, t: +t }); });
   out.sort((a, b) => a.t - b.t);
@@ -1562,10 +1600,12 @@ let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부�
 function renderHome() {
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const cards = homeCards(), turn = ++homeTurn;
-  $('cards').className = (cards.length > 2 ? 'c3' : '') + (cards.some(c => c.k === 'pgm') ? ' onair' : ''); $('cards').style.setProperty('--n', cards.filter(c => c.k !== 'pgm').length);
+  $('cards').className = (cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (cards.some(c => c.k === 'pgm') ? ' onair' : ''); $('cards').style.setProperty('--n', cards.filter(c => c.k !== 'pgm').length);
+  const side = cards.filter(c => c.k !== 'pgm').length, room = side < cards.length ? 2 : 3, keepX = $('cards').scrollLeft; $('cards').classList.toggle('more', side > room);
+  $('moreBtn').hidden = side <= room; $('moreBtn').textContent = `위 카드 ${side - room}장 더 보기 ▸`;
   const els = cards.map(c => {
     const tvId = c.k === 'pgm' && [c.b.id, c.b.snippet.title, c.b.status.privacyStatus].join('|'); if (tvId && tvKeep && tvKeep.id === tvId && tvKeep.el.isConnected) return tvKeep.el;
-    const el = mk('article', 'bc ' + (c.k || (c.b ? '' : 'later'))), pic = mk('div', 'pic'), box = mk('div', 'in'), hd = mk('div', 'hd'), bt = mk('div', 'bt'), b = c.b;
+    const el = mk('article', 'bc ' + (c.k || (c.b ? '' : 'later')) + (c.fill ? ' fill' : '')), pic = mk('div', 'pic'), box = mk('div', 'in'), hd = mk('div', 'hd'), bt = mk('div', 'bt'), b = c.b;
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없어요';
     const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
@@ -1601,6 +1641,7 @@ function renderHome() {
   });
   const kept = els.find(e => e.isConnected); [...$('cards').children].forEach(e => { if (e !== kept) e.remove(); });
   let past = !kept; els.forEach(e => { if (e === kept) past = true; else if (past) $('cards').append(e); else $('cards').insertBefore(e, kept); });
+  $('cards').scrollLeft = keepX;
   const extra = cards.filter(c => c.b && c.k !== 'pgm' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
   $('weekBody').replaceChildren(...regDays(7).map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
