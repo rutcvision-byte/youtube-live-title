@@ -400,7 +400,7 @@
   /* 방송 뒤 할 일: ① 재생목록으로 이동 ② 다음 방송 설정. 버튼을 눌러도 한 줄 그대로라 카드 높이가 바뀌지 않음 */
   .bc .sub.due { color:#ffc857; }  /* 자동화가 할 예정인 일. 끝난 일은 초록 */
   .bc.end { --c:#8b949e; } .bc.end .bd { background:#59626c; }
-  .bc.end .pic img { filter:brightness(.5); } .bc.end :is(.hd, h3, .sub, .fin) { opacity:.68; }  /* 끝난 방송은 썸네일을 절반으로, 글씨는 조금 어둡게. 누를 버튼은 그대로 */
+  .bc.end .pic img { filter:saturate(.12) brightness(.5); } .bc.end :is(.hd, h3, .sub, .fin) { opacity:.68; } .bc.end :is(.pvb, .sub, .fin) { filter:saturate(.3); }  /* 끝난 방송은 색을 거의 빼고 썸네일을 절반으로, 글씨는 조금 어둡게. 누를 버튼은 그대로 */
   @media (max-width:699px) { .bc.end .pic { display:none; } .bc.end .in { padding-top:4px; } }  /* 휴대폰은 끝난 방송의 썸네일을 아예 숨김. 옆으로 나란한 맥과 아이패드는 자리가 비므로 어둡게만 */
   @media (max-width:699px) { #cards .bc.end .sub { font-size:clamp(13px,3.7vw,15px); letter-spacing:-.045em; } }
   #cards .bc .bt .now { flex:1.7 1 0; display:flex; align-items:center; justify-content:center; gap:.5em; }
@@ -456,7 +456,11 @@
   /* 방송 중, 송출 중: 1초 켜지고 1초 어두워짐. 두 표시가 함께 깜박임(--bl) */
   @keyframes onBlink { 0%, 46% { opacity:1; } 54%, 94% { opacity:.28; } 100% { opacity:1; } }
   .we.liv i, .bc.pgm .bd { animation:onBlink 2s linear infinite; animation-delay:var(--bl, 0s); }
-  @media (prefers-reduced-motion:reduce) { .we.liv i, .bc.pgm .bd { animation:none; } }
+  /* 지금 작업 중이거나 기다리는 상태도 같은 박자로 깜박임 */
+  .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2s linear infinite; animation-delay:var(--bl, 0s); }
+  /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
+  .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
+  @media (prefers-reduced-motion:reduce) { .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
   .we.liv i { padding-left:9px; padding-right:7px; } @media (min-width:1000px) { .we.liv i { --dn:.045em; } }
   /* 전광판: 지금, 오늘, 내일을 은은한 색으로 구분하고 시각은 같은 색을 조금 밝게(평소 문구만. 경고와 알림은 한 색) */
   #autoStat .run b { font-weight:inherit; } #autoStat:is(.done, .retry):not(.note) .day { color:#8fdde6; } #autoStat:is(.done, .retry):not(.note) .tmr { color:#b7bdf2; } #autoStat:is(.done, .retry):not(.note) .run b { color:color-mix(in srgb, currentColor 55%, #fff); }  /* 지금은 초록(기다릴 때 호박색), 오늘은 하늘색, 내일은 연보라 */
@@ -671,7 +675,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-15';
+const VERSION = '2026-12-31-16';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -757,7 +761,7 @@ $('autoStat').onclick = () => { if (!tkDrag.moved) go('auto'); }; $('backBtn').o
 const MON_RUNS = 'https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1';
 const MON_S = { wait: '예정', retry: '재시도 중', fail: '실패', done: '완료', none: '기록 없음', fixed: '해결됨' };
 const monS = v => v.s === 'done' && v.failed ? 'fixed' : v.s;  // 실패했다가 나중에 끝난 일은 "해결됨"
-let monSig = '', monDays = null, monRun = null, monRunAt = 0;
+let monWork = false, monSig = '', monDays = null, monRun = null, monRunAt = 0;
 async function loadMon() {
   try {
     const r = await fetch('monitor.json?t=' + Date.now(), { cache: 'no-store' });
@@ -812,7 +816,7 @@ const fitZ = () => document.documentElement.style.setProperty('--z', Math.max(1,
 fitZ(); addEventListener('resize', fitZ);
 // 전광판: 평소에는 자동화 문구(tkBase), 알림(tkNote)은 잠깐 보여 주고 원래대로, 경고는 해결될 때까지 번쩍임
 const GAP = '\u2003\u2003\u2003'; let tkBase = null, tkNote = null, tkTimer = 0, tkText = '', tkOk = 0;
-function ticker(cls, parts) { tkBase = { cls, parts }; tkShow(); }
+function ticker(cls, parts, work) { tkBase = { cls, parts, work }; tkShow(); }  // work: 지금 작업 중인 것만 보여 줄 때
 // 예약 시각에서 3분이 지나도 송출이 없으면 경고(1시간까지). HELO가 저절로 시작하는 예배만 봄. 방송이 잡히거나 이미 끝났으면 경고하지 않음
 function tkMissed() {
   if (!home || home.live.length || Date.now() - tkOk > 150000) return null;
@@ -826,12 +830,12 @@ function tkShow() {
   if (t === tkText) return; tkText = t;  // 같은 문구면 그대로 둬서 흐르던 자리에서 끊기지 않음
   as.setAttribute('aria-label', '전광판: ' + v.parts.join('. ')); as.replaceChildren();
   // 첫 문단은 지금 상태(now), 나머지는 오늘 할 일(day)과 내일 할 일(tmr)
-  const paint = (x, end) => { x.replaceChildren(); v.parts.forEach((q, i) => { const g = document.createElement('span'); g.className = !i ? 'now' : /^내일/.test(q) ? 'tmr' : 'day'; q.split(/(\d{1,2}:\d{2})/).forEach((y, j) => { if (j % 2) { const h = document.createElement('b'); h.textContent = y; g.append(h); } else g.append(y); }); x.append(...(i ? [GAP] : []), g); }); x.append(end); };
-  const run = document.createElement('span'); run.className = 'run'; run.setAttribute('aria-hidden', 'true');
+  const paint = (x, end) => { x.replaceChildren(); v.parts.forEach((q, i) => { const g = document.createElement('span'); g.className = !i || v.work ? 'now' : /^내일/.test(q) ? 'tmr' : 'day'; q.split(/(\d{1,2}:\d{2})/).forEach((y, j) => { if (j % 2) { const h = document.createElement('b'); h.textContent = y; g.append(h); } else g.append(y); }); x.append(...(i ? [GAP] : []), g); }); x.append(end); };
+  const run = document.createElement('span'); run.className = 'run'; run.setAttribute('aria-hidden', 'true'); run.style.setProperty('--bl', -(Date.now() % 2000) + 'ms');
   for (let i = 0; i < 2; i++) { const x = document.createElement('span'); paint(x, GAP); run.append(x); }
   as.append(run);
   const fit = () => {  // 다 들어가는 짧은 문구는 가운데에 멈춰 두고, 긴 문구만 흐르게 함
-    const w = run.firstChild.offsetWidth, still = v !== tkBase && w < as.clientWidth + 40, sec = Math.max(v === tkBase ? 12 : 6, w / (v === tkBase ? 55 : 85));
+    const w = run.firstChild.offsetWidth, still = (v !== tkBase || !!v.work) && w < as.clientWidth + 40, sec = Math.max(v === tkBase ? 12 : 6, w / (v === tkBase ? 55 : 85));
     run.classList.toggle('still', still); paint(run.firstChild, still ? '' : GAP); run.style.setProperty('--sec', sec + 's'); return still ? 0 : sec;
   };
   const sec = fit(); document.fonts.ready.then(() => { if (run.isConnected) fit(); }); return sec;
@@ -844,7 +848,7 @@ function tkSay(msg, cls) {  // cls: ok 알림, err 문제, 없으면 진행 중(
   const ms = Math.max(cls === 'err' ? 12000 : cls ? 8000 : 60000, (tkShow() || 0) * 1000); tkNote.end = Date.now() + ms; tkTimer = setTimeout(tkEnd, ms);
 }
 function tkEnd() { tkNote = null; tkShow(); }
-// 전광판을 손가락이나 마우스로 밀어서 보기(트랙패드는 두 손가락). 놓으면 미끄러지다 멈추고, 2.5초 뒤 그 자리부터 다시 흐름. 밀지 않고 누르면 자동화 일정으로 감
+// 전광판을 손가락으로 밀거나 마우스로 누른 채 끌어서 보기. 스크롤(휠, 두 손가락)에는 반응하지 않음. 놓으면 미끄러지다 멈추고, 2.5초 뒤 그 자리부터 다시 흐름. 밀지 않고 누르면 자동화 일정으로 감
 var tkDrag = { moved: false };
 {
   const as = $('autoStat'), D = tkDrag; let tm = 0, turn = 0;
@@ -857,7 +861,7 @@ var tkDrag = { moved: false };
   const rest = () => { clearTimeout(tm); tm = setTimeout(() => { const r = run(); if (r) r.classList.remove('hold'); }, 2500); };
   as.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; D.moved = false; if (!run()) return; hold(); Object.assign(D, { id: e.pointerId, x: e.clientX, x0: e.clientX, v: 0, t: performance.now() }); });
   as.addEventListener('pointermove', e => {
-    if (D.id !== e.pointerId) return;
+    if (D.id !== e.pointerId) return; if (e.pointerType === 'mouse' && !(e.buttons & 1)) return up(e);  // 단추를 밖에서 놓은 뒤 지나가기만 할 때는 따라가지 않음
     if (!D.moved) { if (Math.abs(e.clientX - D.x0) < 6) return; D.moved = true; try { as.setPointerCapture(e.pointerId); } catch {} }
     const now = performance.now(), dx = e.clientX - D.x, dt = Math.max(1, now - D.t); hold(); move(dx); D.v = D.v * .4 + dx / dt * .6; D.x = e.clientX; D.t = now;
   });
@@ -868,7 +872,6 @@ var tkDrag = { moved: false };
     const slide = () => { const n = performance.now(), dt = Math.min(40, n - t); t = n; v *= Math.pow(.995, dt); if (my !== turn || Math.abs(v) < .03 || !move(v * dt)) return; rest(); requestAnimationFrame(slide); }; requestAnimationFrame(slide);
   };
   as.addEventListener('pointerup', up); as.addEventListener('pointercancel', up);
-  as.addEventListener('wheel', e => { const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0); if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY) || !run()) return; e.preventDefault(); hold(); move(-dx); rest(); }, { passive: false });
 }
 setInterval(() => { if (!tkNote) tkShow(); }, 5000);
 // 자동화 기록 + 앱에 등록한 특별 방송. 기록은 자동화가 30분마다 돌 때만 바뀌므로, 등록, 수정, 취소는 여기서 바로 반영함. 기록은 누구나 볼 수 있어 방송 이름은 이 화면에서만 붙임
@@ -968,7 +971,12 @@ function renderMon() {
   const tmr = new Date(Date.now() + 33 * 3600000).toISOString().slice(0, 10), todo = left.filter(v => v.at > hm).map(v => say(v, today, '오늘'));
   if (todo.length < 2) items(tmr).filter(v => v.s === 'wait').slice(0, 2 - todo.length).forEach(v => todo.push(`내일 ${v.at} ${plain(v).replace(/^내일/, '모레')}`));
   const broken = [...now, ...items(yest)].filter(v => v.s === 'fail').map(v => noDot(v.label) + ' 실패');
-  ticker(badge.className.slice(3), [stalled ? '경고: 자동화 멈춤. 눌러서 확인' : bad ? '경고: ' + broken.join(', ') + '. 눌러서 확인' : retry ? (now.every(v => v.s !== 'retry' || /기다림/.test(v.why || '')) ? '유튜브 준비 기다리는 중: ' : '다시 시도 중: ') + now.filter(v => v.s === 'retry').map(plain).join(', ') : '자동화 시스템 정상 작동 중', ...(stalled || bad ? [] : todo)]);
+  // 지금 하고 있는 일이 있으면 전광판에는 그것만 실시간으로 보이고, 끝나면 예정된 일이 다시 흐름. 정한 시각이 되면 기록이 바뀌기 전에도(30분까지) 작업 중으로 봄
+  const ago = v => { const m = x => x.slice(0, 2) * 60 + +x.slice(3); return m(hm) - m(v.at); };
+  const work = stalled || bad ? [] : now.filter(v => (v.s === 'retry' || (v.s === 'wait' && ago(v) >= 0 && ago(v) < 30)) && !did(v, today));
+  const doing = v => (v.s === 'wait' ? '지금 작업 중: ' : !/기다림/.test(v.why || '') ? '다시 시도 중: ' : /유튜브/.test(v.why) ? '유튜브 준비 기다리는 중: ' : '방송 끝나기 기다리는 중: ') + plain(v); monWork = work.length > 0;
+  if (work.length) ticker('retry', work.map(doing), true);
+  else ticker(stalled || bad ? 'fail' : 'done', stalled ? ['경고: 자동화 멈춤. 눌러서 확인'] : bad ? ['경고: ' + broken.join(', ') + '. 눌러서 확인'] : ['자동화 시스템 정상 작동 중', ...todo]);
 
 
   const body = $('monBody'), open = new Set([...body.querySelectorAll('details[open]')].map(e => e.dataset.d));
@@ -1002,6 +1010,8 @@ function renderMon() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMon(); });
 setInterval(() => { if (!document.hidden) loadMon(); }, 300000);
+// 작업 중일 때는 20초마다 기록을 다시 읽고, 예정 시각이 되면 바로 작업 중으로 바꿈
+let monMin = ''; setInterval(() => { if (document.hidden || !monDays) return; const m = hhmm(new Date()); if (monWork) loadMon(); else if (m !== monMin) renderMon(); monMin = m; }, 20000);
 // 1분마다 방송 상태 확인: 예정 → LIVE, 끝남, 새 예정이 생기면 목록만 새로 그림 (만들던 제목은 그대로 둠)
 let lastSig = '';
 // 자동화 기록에 적힌 "요" 말투를 화면에서는 "다"로 보여 줌
@@ -2190,6 +2200,7 @@ function tvCheck() {
   if (w.tries === 1) status('방송 화면이 멈춰서 다시 연결했습니다.', 'ok');
 }
 setInterval(tvCheck, 3000);
+const ingText = (e, t) => { e.replaceChildren(...t.split(/(자동 설정 확인 중|자동으로 옮기는 중입니다)/).map((x, i) => { if (i % 2 === 0) return x; const g = document.createElement('span'); g.className = 'ing'; g.textContent = x; blinkSync(g); return g; })); return e; };  // 작업 중인 말만 깜박이게 나눔
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
 const shortTitle = b => b.snippet.title.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/, '').replace(/^임마누엘교회\s*/, '');
 function renderHome() {
@@ -2208,9 +2219,9 @@ function renderHome() {
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     const bd = mk('span', 'bd', c.bd); if (c.k === 'pgm') blinkSync(bd); hd.append(bd, mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
-    const big = (no, text, busy, fn) => { const x = mk('button', 'primary now'); x.type = 'button'; x.disabled = !!busy; if (busy) x.textContent = busy; else x.append(...(no ? [mk('b', '', no)] : []), text); x.onclick = fn; return x; };
+    const big = (no, text, busy, fn) => { const x = mk('button', 'primary now'); x.type = 'button'; x.disabled = !!busy; if (busy) { x.textContent = busy; x.classList.add('ing'); blinkSync(x); } else x.append(...(no ? [mk('b', '', no)] : []), text); x.onclick = fn; return x; };
     const setBtn = fn => big(c.step && '2', '수동으로 다음 방송 설정', setting && setting === resKey(c.o) && '설정하는 중...', fn);
-    if (!b && c.res === 'on') { const x = mk('button', 'ic kX', '예약 취소'); x.type = 'button'; x.onclick = () => { resSet(null); renderHome(); status('설정 예약을 취소했습니다. 원래 시각에 자동으로 설정합니다.', 'ok'); }; bt.append(mk('span', 'res', '설정 예약됨, 기다리는 중'), x); }
+    if (!b && c.res === 'on') { const x = mk('button', 'ic kX', '예약 취소'); x.type = 'button'; x.onclick = () => { resSet(null); renderHome(); status('설정 예약을 취소했습니다. 원래 시각에 자동으로 설정합니다.', 'ok'); }; const g = mk('span', 'res ing', '설정 예약됨, 기다리는 중'); blinkSync(g); bt.append(g, x); }
     else if (!b && c.res) bt.append(setBtn(async () => { resSet(c.o); renderHome(); status('설정을 예약했습니다. 앱을 열어 두면 다음 방송이 생길 때 바로 설정합니다.', 'ok'); }));
     else if (!b) bt.append(mk('span', '', '자동으로 설정됩니다'));
     else if (c.k === 'end') {
@@ -2238,7 +2249,7 @@ function renderHome() {
       if (c.quick) bt.append(setBtn(() => setStep(c))); else if (c.step && c.ok) bt.append(mk('span', 'fin', '설정 완료 ✓'));
       bt.append(e, l);
     }
-    box.append(hd, mk('h3', '', c.title || b.snippet.title), mk('div', 'sub' + (c.ok ? ' ok' : /자동|바로 설정/.test(c.sub) ? ' due' : ''), c.sub), bt); el.append(pic, box); if (tvId) tvKeep = { id: tvId, el }; return el;
+    box.append(hd, mk('h3', '', c.title || b.snippet.title), ingText(mk('div', 'sub' + (c.ok ? ' ok' : /자동|바로 설정/.test(c.sub) ? ' due' : '')), c.sub || ''), bt); el.append(pic, box); if (tvId) tvKeep = { id: tvId, el }; return el;
   });
   const kept = els.find(e => e.isConnected); [...$('cards').children].forEach(e => { if (e !== kept) e.remove(); });
   let past = !kept; els.forEach(e => { if (e === kept) past = true; else if (past) $('cards').append(e); else $('cards').insertBefore(e, kept); });
