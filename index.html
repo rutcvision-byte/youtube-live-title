@@ -38,6 +38,9 @@
     body:has(#editCard:not([hidden])) > #editCard { grid-column:2; grid-row:3 / span 20; }
     body:has(#editCard:not([hidden])) > * { min-width:0; }
   }
+  .spTwo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:14px; } @media (max-width: 560px) { .spTwo { grid-template-columns:minmax(0,1fr); } } .spTwo input { min-width:0; width:100%; box-sizing:border-box; -webkit-appearance:none; appearance:none; min-height:58px; }
+  .spI { border-top:1px solid var(--line); margin-top:14px; padding-top:12px; } .spI b { display:block; font-size:19px; }
+  #moreCard > .card { margin:14px 0 0; } #moreCard > details:not(.card) { margin-top:14px !important; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
   label { display:block; font-size:18px; font-weight:600; color:var(--muted); margin-bottom:6px; }
   input, textarea, button, select { font-family:inherit; }
@@ -147,13 +150,6 @@
   <div id="monBody"></div>
 </details>
 
-<details class="card" id="ntCard"><summary>알림 설정</summary>
-  <label class="ntR"><span>제목·썸네일 설정 완료</span><input type="checkbox" role="switch" data-k="setup" disabled></label>
-  <label class="ntR"><span>예배 재생목록 이동 완료</span><input type="checkbox" role="switch" data-k="move" disabled></label>
-  <label class="ntR"><span>주일 다시보기·조찬당회 이동 완료</span><input type="checkbox" role="switch" data-k="replay" disabled></label>
-  <p id="ntMsg" class="muted" role="status" style="margin:12px 0 0"></p>
-  <p class="muted" style="margin:6px 0 0">이 소식은 캘린더로 와요. 조찬당회 링크와 ⚠️ 문제 알림은 미리 알림으로 항상 와요.</p>
-</details>
 
 <div class="card" id="setupCard">
   <label for="clientId">Google OAuth 클라이언트 ID (처음 한 번만)</label>
@@ -169,6 +165,33 @@
   </div>
   <div class="row"><a href="#" id="switchAcct" class="acct">다른 계정으로</a><div style="flex:1"></div></div>
   <div id="status"></div>
+</div>
+
+<div class="card" id="spCard" hidden>
+  <div class="sec" style="margin:0;padding:0;border:0">임시 예배 등록</div>
+  <label for="spLine" style="margin-top:8px">한 줄로 쓰면 아래 칸이 채워져요</label>
+  <textarea id="spLine" rows="2" placeholder="이번 주 목요일 오후 7시에 임마누엘교회 원단기도회가 있어 (공개)"></textarea>
+  <button class="primary" id="spFill">칸 채우기</button>
+  <div id="spForm" hidden>
+    <div class="spTwo">
+      <div><label for="spDate">날짜</label><input id="spDate" type="date"></div>
+      <div><label for="spTime">시작 시각</label><input id="spTime" type="time"></div>
+    </div>
+    <label for="spTitle" style="margin-top:14px">제목 (직접 고쳐도 돼요)</label>
+    <textarea id="spTitle" rows="2" maxlength="100"></textarea>
+    <label style="margin-top:14px">공개 범위</label>
+    <div class="chips" id="spPriv"></div>
+    <label for="spThumb" style="margin-top:14px">썸네일</label>
+    <img id="spPrev" alt="" hidden style="width:100%;border-radius:8px;margin-bottom:6px">
+    <input id="spThumb" type="file" accept="image/*" style="font-size:18px">
+    <label for="spPl" style="margin-top:14px">재생목록</label>
+    <select id="spPl" class="big"></select>
+    <p id="spNote" class="muted" role="status" style="margin:12px 0 0"></p>
+    <button class="save" id="spSave">등록하기</button>
+  </div>
+  <p id="spMsg" class="muted" role="status" style="margin:12px 0 0;white-space:pre-line"></p>
+  <button class="small copy" id="spCopy" hidden>링크 복사</button>
+  <div id="spList"></div>
 </div>
 
 <div class="card" id="listCard" hidden>
@@ -228,6 +251,16 @@
   <button id="resetBtn" class="small">처음 상태로 되돌리기</button>
 </div>
 
+
+
+<details class="card" id="moreCard"><summary>더 보기 (알림 설정, 새로 만들기, 프리셋, 로그인 유지)</summary>
+<details class="card" id="ntCard"><summary>알림 설정</summary>
+  <label class="ntR"><span>제목·썸네일 설정 완료</span><input type="checkbox" role="switch" data-k="setup" disabled></label>
+  <label class="ntR"><span>예배 재생목록 이동 완료</span><input type="checkbox" role="switch" data-k="move" disabled></label>
+  <label class="ntR"><span>주일 다시보기·조찬당회 이동 완료</span><input type="checkbox" role="switch" data-k="replay" disabled></label>
+  <p id="ntMsg" class="muted" role="status" style="margin:12px 0 0"></p>
+  <p class="muted" style="margin:6px 0 0">이 소식은 캘린더로 와요. 조찬당회 링크와 ⚠️ 문제 알림은 미리 알림으로 항상 와요.</p>
+</details>
 <details class="card" id="nextCard" hidden><summary>다음 방송 새로 만들기 (예정 방송이 없을 때만)</summary>
   <p class="muted" style="color:#ffb340">스튜디오 "스트리밍" 탭의 다음 방송이 위 목록에 "시작 전"으로 보이면 이 기능은 쓰지 마세요. 같은 스트림 키에 방송이 둘 걸리면 엉뚱한 쪽으로 송출될 수 있어요.</p>
   <label>다음 방송 미리 만들기 (장비로 바로 방송하는 경우)</label>
@@ -243,14 +276,11 @@
   <div class="muted" id="nextInfo" style="margin-top:8px"></div>
   <button class="save" id="nextBtn">다음 방송 만들기</button>
 </details>
-
 <details class="card" id="presetCard"><summary>프리셋 제목 (눌러서 펼치기)</summary>
   <div id="presets"></div>
   <p class="muted" id="noPreset">프리셋이 없습니다. 오른쪽에서 제목을 만들고 아래 버튼을 누르세요.</p>
   <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
-
-<p class="muted" style="text-align:center">버전 <span id="ver"></span></p>
 <details style="margin-top:6px" id="relayBox"><summary>로그인 유지 설정 <span id="relayState"></span></summary>
   <div id="relayForm">
     <label for="relayUrl">웹 앱 URL</label>
@@ -265,9 +295,11 @@
 <details style="margin-top:6px"><summary>설정 초기화</summary>
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
+</details>
 
+<p class="muted" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-28-1';
+const VERSION = '2026-12-30-1';
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
 // 자동 설정 상태 한 줄: next.txt 첫 줄 = 자동으로 마지막에 설정한 다음 방송 제목, state.txt = ok / waiting / error + 이유
@@ -588,23 +620,24 @@ async function loadLive(keepId) {
   status('방송을 찾는 중...');
   const q = s => api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=' + (s === 'completed' ? 20 : 10));
   const [a, u, c] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({}))]);
+  lastSig = liveSig(a, u); spShow((u.items || []).filter(spBox));
   // 평소 쓰는 스트림 키 = 가장 최근에 끝난 방송에 연결된 키
   const lastDone = (c.items || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId)
     .sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || ''))[0];
   const mainKey = lastDone && lastDone.contentDetails.boundStreamId;
+  u.items = (u.items || []).filter(b => !spBox(b));  // 등록해 둔 임시 예배는 위 카드에 따로 보임
   const live = (a.items || []).map(b => ({ b, live: true }));
   const rank = b => (mainKey && b.contentDetails && b.contentDetails.boundStreamId === mainKey ? 0 : 2) + (b.status.lifeCycleStatus === 'ready' ? 0 : 1);
   const upcoming = (u.items || []).map(b => ({ b, live: false, main: !!mainKey && b.contentDetails && b.contentDetails.boundStreamId === mainKey }))
     .sort((x, y) => rank(x.b) - rank(y.b) || (x.b.snippet.scheduledStartTime || '9').localeCompare(y.b.snippet.scheduledStartTime || '9'));
   const items = live.concat(upcoming);
-  lastSig = liveSig(a, u);
   $('listCard').hidden = false;
   const list = $('list'); list.innerHTML = '';
   $('listLabel').textContent = live.length ? '방송 중 / 예정' : '예정';
   list.classList.toggle('one', items.length === 1);
   if (!items.length) {
     status('진행 중이거나 예정된 방송이 없습니다. 급하면 아래 "다음 방송 새로 만들기"를 쓰세요.', 'err');
-    $('editCard').hidden = true; $('nextCard').open = true; return;
+    $('editCard').hidden = true; $('moreCard').open = $('nextCard').open = true; return;
   }
   items.forEach(({ b, live, main }, i) => {
     const el = document.createElement('div'); el.className = 'bc';
@@ -1034,7 +1067,7 @@ async function loadPlaylists() {
   const recent = plRecent(), rk = id => { const i = recent.indexOf(id); return i < 0 ? 1e9 : i; };
   items.sort((a, b) => rk(a.id) - rk(b.id) || (b.snippet.publishedAt || '').localeCompare(a.snippet.publishedAt || ''));
   items.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.snippet.title; sel.appendChild(o); });
-  plLoaded = true; plDefault();
+  plLoaded = true; plDefault(); spPlaylists();
 }
 function plDefault() {
   if (plTouched) return;
@@ -1130,9 +1163,9 @@ async function thumbPut(k, blob) {
 }
 function thumbKey() { return bSvc ? (MAIN_SVC.includes(bSvc) ? bSvc + '|' + bLoc : bSvc) : ''; }
 function thumbName() { return MAIN_SVC.includes(bSvc) ? bSvc + ' (' + bLoc + ')' : bSvc; }
-async function uploadThumb(blob) {
+async function uploadThumb(blob, id = current.id) {
   const t = await getToken();
-  const r = await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + encodeURIComponent(current.id),
+  const r = await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + encodeURIComponent(id),
     { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg' }, body: blob });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('썸네일: ' + ((d.error && d.error.message) || ('HTTP ' + r.status)));
@@ -1160,6 +1193,153 @@ async function renderDefThumb() {
     : def ? thumbName() + ' 기본 썸네일이 올라가요.'
     : bSvc ? '썸네일은 그대로 둬요. (' + thumbName() + ' 기본 썸네일이 아직 없어요. 사진을 고르고 기본으로 저장해 두면 다음부터 자동으로 들어가요.)'
     : '썸네일은 그대로 둬요.';
+}
+
+// ---------- 임시 예배 등록 ----------
+// 공개: 메인에 예약 시각이 보이지 않게 비공개 예약(스트림 키 없음)에 내용만 담아 두고, 그날 자동화가 시각 없는 예정 방송으로 옮김 (automate.py의 load_special)
+// 일부 공개·비공개: 조찬당회 키로 바로 만들어 링크를 보여 줌. 자동 시작은 그날 자동화가 켬 (arm_special)
+const SP_BOX = '[임시 예배 등록]', SP_TAG = '임시예배등록';
+function spBox(b) { return b.status && b.status.privacyStatus === 'private' && (b.snippet.description || '').startsWith(SP_BOX); }
+function spParse(line, now = new Date()) {
+  let s = ' ' + line.replace(/\s+/g, ' ').trim() + ' ', m, date = null, time = '', priv = '', guess = false;
+  const take = re => { m = s.match(re); if (m) s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); return m; };
+  if (take(/[(（]?\s*(일부\s*공개|비\s*공개|전체\s*공개|공개)(?:로|으로)?\s*[)）]?(?=[\s,.]|$)/)) { const p = m[1].replace(/\s/g, ''); priv = p === '일부공개' ? 'unlisted' : p === '비공개' ? 'private' : 'public'; }
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const ok = (y, mo, d) => { const x = new Date(y, mo - 1, d); return x.getMonth() === mo - 1 && x.getDate() === d ? x : null; };
+  if (take(/(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*[.일]?(?:에)?/)) date = ok(+m[1], +m[2], +m[3]);
+  else if (take(/(\d{1,2})\s*(?:월|\/|\.)\s*(\d{1,2})\s*(?:일|\.)?(?:에)?(?=[\s(（])/)) { date = ok(today.getFullYear(), +m[1], +m[2]); if (date && date < today) date = ok(today.getFullYear() + 1, +m[1], +m[2]); }
+  else if (take(/\s(오늘|내일|모레)(?:은|에)?(?=\s)/)) { date = new Date(today); date.setDate(date.getDate() + { 오늘: 0, 내일: 1, 모레: 2 }[m[1]]); }
+  else if (take(/(이번\s*주|다음\s*주|다다음\s*주)?\s*(?:([월화수목금토일])요일|(주일))(?:에|은)?(?=[\s,])/)) {
+    const w = '월화수목금토일'.indexOf(m[2] || '일'), t = (today.getDay() + 6) % 7, wk = (m[1] || '').replace(/\s/g, '');
+    date = new Date(today); date.setDate(date.getDate() + w - t + (wk === '다음주' ? 7 : wk === '다다음주' ? 14 : !wk && w < t ? 7 : 0));
+  }
+  if (date) take(/[(（]\s*[월화수목금토일](?:요일)?\s*[)）]|\s[월화수목금토일]요일(?:에)?(?=\s)/);
+  const half = '(오전|오후|아침|새벽|낮|저녁|밤)?\\s*';
+  if (take(new RegExp(half + '(\\d{1,2})\\s*:\\s*(\\d{2})(?:에|부터)?(?=[\\s,)])')) || take(new RegExp(half + '(\\d{1,2})\\s*시(?:\\s*(\\d{1,2})\\s*분|\\s*(반))?(?:에|부터)?(?=[\\s,)])'))) {
+    let h = +m[2]; const mi = m[4] ? 30 : +(m[3] || 0), a = m[1] || '';
+    if (/오후|저녁|밤|낮/.test(a) && h < 12 && !(a === '낮' && h > 6)) h += 12;
+    else if (/오전|새벽|아침/.test(a) && h === 12) h = 0;
+    else if (!a && h >= 1 && h <= 11 && !m[0].includes(':')) { guess = true; if (h <= 6) h += 12; }
+    if (h < 24 && mi < 60) time = pad(h) + ':' + pad(mi);
+  } else if (take(/\s정오(?:에)?(?=\s)/)) time = '12:00';
+  let name = s.replace(/\s+/g, ' ').trim();
+  name = name.replace(/\s*(?:이걸|이거|이것을|이것)?\s*(?:셋팅|세팅|설정|등록|예약|준비)\s*(?:해\s*줘|해\s*주세요|해|부탁해)?\s*[.!]*$/, '')
+    .replace(/(?:이|가)?\s*(?:있어요?|있습니다|있음|있다|있을\s*예정이야|있을\s*예정)\s*[.!]*$/, '').replace(/^[\s,.\-에는은]+(?=\s)|[\s,.\-]+$/g, '').replace(/^내가\s+/, '').trim();
+  return { date, time, priv, name, guess };
+}
+let spPv = '', spBusy = false, spLink = '';
+const spDay = d => `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+function spWhen() { const d = $('spDate').value, t = $('spTime').value; return d && t ? new Date(d + 'T' + t + ':00+09:00') : null; }
+// 공개 예배가 정규 예배와 겹치는지. 같은 스트림 키라 앞 예배가 끝나야 준비할 수 있음
+function spClash(d, t) {
+  const w = new Date(d + 'T12:00').getDay(), m = +t.slice(0, 2) * 60 + +t.slice(3);
+  if (m < 450) return '07:30 전에는 새벽기도와 겹쳐서 자동으로 준비할 수 없어요.';
+  if (m >= 1350) return '22:30 뒤에는 다음 날 새벽기도 준비와 겹쳐요.';
+  if (w === 0 && m < 1050) return '주일 17:30 전에는 구역공과·1부·2부와 겹쳐요.';
+  const svc = w === 3 && m >= 960 && m < 1320 ? '수요예배' : w === 5 && m >= 960 ? '금요기도회' : '';
+  if (svc && !spSkip.includes(d + ' ' + svc)) return svc + ' 시간과 겹쳐요.';
+  return '';
+}
+function spNote() {
+  const box = $('spPriv'); box.innerHTML = '';
+  ['public', 'unlisted', 'private'].forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = PRIV[k]; b.className = 'pv-' + k + (k === spPv ? ' on' : ''); b.setAttribute('aria-pressed', k === spPv); b.onclick = () => { spPv = k; spPlaylists(true); spNote(); }; box.append(b); });
+  const need = [], w = spWhen(), hint = [];
+  if (!$('spDate').value) need.push('날짜'); if (!$('spTime').value) need.push('시작 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
+  let bad = need.length ? need.join(', ') + ' 칸을 채워 주세요.' : w <= new Date() ? '이미 지난 시각이에요.' : '';
+  if (!bad && spPv === 'public') bad = spClash($('spDate').value, $('spTime').value);
+  if (spGuess) hint.push('오전·오후가 맞는지 확인해 주세요.');
+  if (spPv === 'public') hint.push('그날 앞 예배가 끝나면 자동으로 제목이 바뀌어요. 링크도 그때 나와요. 장비의 스트림 키는 평소 것을 쓰세요.');
+  if (spPv === 'unlisted' || spPv === 'private') hint.push('바로 만들어 링크를 보여 드려요. 송출할 때 장비를 조찬당회 스트림 키로 바꿔 주세요.');
+  if (spPv === 'private') hint.push('비공개 링크는 초대한 계정만 볼 수 있어요.');
+  if (spPv && !$('spThumb').files[0]) hint.push(spPv === 'public' ? '사진이 없으면 앞 예배 썸네일이 그대로 남아요.' : '사진이 없으면 썸네일 없이 만들어요.');
+  $('spNote').textContent = [bad, ...hint].filter(Boolean).join(' '); $('spNote').style.color = bad ? '#ffb340' : '';
+  $('spSave').disabled = !!bad || spBusy;
+}
+let spGuess = false, spSkip = '';
+fetch('skip.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { spSkip = t; }).catch(() => {});  // 쉬는 예배
+$('spFill').onclick = () => {
+  const p = spParse($('spLine').value);
+  $('spForm').hidden = false; $('spMsg').textContent = ''; $('spCopy').hidden = true;
+  $('spDate').value = p.date ? ymd(p.date) : ''; $('spTime').value = p.time; spPv = p.priv; spGuess = p.guess;
+  $('spTitle').value = (p.date ? spDay(p.date) + ' ' : '') + p.name;
+  if (!p.name) $('spTitle').value = '';
+  spPlaylists(true); spNote();
+};
+$('spDate').onchange = () => {  // 제목 앞 날짜도 함께 바꿈
+  const v = $('spDate').value; if (v) $('spTitle').value = spDay(parseYmd(v)) + ' ' + $('spTitle').value.replace(/^\s*\d{4}\.\s*\d+\.\s*\d+\.\s*/, '');
+  spNote();
+};
+$('spTime').onchange = () => { spGuess = false; spNote(); }; $('spTitle').oninput = spNote;
+$('spThumb').onchange = () => { const f = $('spThumb').files[0]; $('spPrev').hidden = !f; if (f) $('spPrev').src = URL.createObjectURL(f); spNote(); };
+function spPlaylists(reset) {  // 공개 예배는 재생목록에 먼저 넣어야 메인에 보임. 일부 공개·비공개는 재생목록에 넣으면 드러날 수 있어 기본은 넣지 않음
+  const sel = $('spPl'), old = sel.value; sel.innerHTML = ''; [...$('plSel').options].forEach(o => sel.append(o.cloneNode(true)));
+  const def = [...sel.options].find(o => o.textContent === REG_PL);
+  sel.value = !reset && old ? old : spPv === 'public' && def ? def.value : '';
+}
+async function spKey() {  // 조찬당회 전용 스트림 키
+  let tok = '';
+  for (let i = 0; i < 4; i++) {
+    const d = await api('/liveBroadcasts?part=snippet,contentDetails&broadcastStatus=completed&broadcastType=all&maxResults=50' + (tok ? '&pageToken=' + tok : ''));
+    const l = (d.items || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId), reg = l.find(b => regName(b.snippet.title));
+    if (reg && !spKey.reg) spKey.reg = reg.contentDetails.boundStreamId;
+    const j = l.find(b => b.snippet.title.includes('조찬') && b.contentDetails.boundStreamId !== spKey.reg);
+    if (j) return j;
+    if (!(tok = d.nextPageToken)) break;
+  }
+  return null;
+}
+const regName = t => /새벽기도|수요예배|금요기도회/.test(t);
+$('spSave').onclick = async () => {
+  if (spBusy) return;
+  const title = $('spTitle').value.trim().replace(/[<>]/g, ''), when = spWhen(), pub = spPv === 'public', pv = spPv, pl = $('spPl').value, file = $('spThumb').files[0];
+  const say = (t, err) => { $('spMsg').textContent = t; $('spMsg').style.color = err ? '#ffb340' : ''; };
+  spBusy = true; spNote(); $('spCopy').hidden = true; say('등록하는 중...');
+  let id = '', warn = [];
+  const soft = async (name, fn) => { try { await fn(); } catch (e) { warn.push(name + ': ' + e.message); } };
+  try {
+    const jpg = file ? await toJpeg(file) : null;
+    const up = (await api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=upcoming&broadcastType=all&maxResults=50')).items || [];
+    if (up.some(b => b.snippet.title === title && (b.snippet.scheduledStartTime || '') && +new Date(b.snippet.scheduledStartTime) === +when)) throw new Error('같은 제목과 시각의 예약이 이미 있어요.');
+    const key = pub ? null : await spKey();
+    if (!pub && !key) throw new Error('조찬당회 스트림 키를 찾지 못했어요.');
+    const make = desc => api('/liveBroadcasts?part=snippet,status,contentDetails', { method: 'POST', body: JSON.stringify({
+      snippet: { title, description: desc, scheduledStartTime: when.toISOString() },
+      status: { privacyStatus: pub ? 'private' : pv, selfDeclaredMadeForKids: false },
+      contentDetails: { enableAutoStart: false, enableAutoStop: true, enableDvr: true, monitorStream: { enableMonitorStream: false } } }) });
+    id = (await make(pub ? SP_BOX + ' ' + JSON.stringify({ pl, thumb: 0 }) : '')).id;
+    if (jpg) await soft('썸네일', () => uploadThumb(jpg, id));
+    if (pub) {
+      if (jpg && !warn.length) await api('/liveBroadcasts?part=snippet', { method: 'PUT', body: JSON.stringify({ id, snippet: { title, description: SP_BOX + ' ' + JSON.stringify({ pl, thumb: 1 }), scheduledStartTime: when.toISOString() } }) });
+      say('✅ 등록했어요: ' + title + '\n그날 앞 예배가 끝나면 자동으로 준비돼요.' + (warn.length ? '\n⚠️ ' + warn.join('\n') : ''));
+    } else {
+      await soft('스트림 키 연결', () => api('/liveBroadcasts/bind?id=' + id + '&part=id,contentDetails&streamId=' + key.contentDetails.boundStreamId, { method: 'POST' }));
+      await soft('자동 시작 표시', () => api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id, snippet: { title, description: '', categoryId: '29', defaultAudioLanguage: 'ko', tags: [SP_TAG] } }) }));
+      if (pl) await soft('재생목록', () => api('/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: pl, resourceId: { kind: 'youtube#video', videoId: id } } }) }));
+      spLink = id; $('spCopy').hidden = false;
+      say('✅ 만들었어요: ' + title + (pv === 'unlisted' ? ' (일부공개)' : '') + '\n링크 : https://youtu.be/' + id + (warn.length ? '\n⚠️ ' + warn.join('\n') : ''));
+    }
+    $('spForm').hidden = true; $('spLine').value = ''; $('spThumb').value = ''; $('spPrev').hidden = true;
+  } catch (e) {
+    if (id) await api('/liveBroadcasts?id=' + id, { method: 'DELETE' }).catch(() => {});  // 만들다 만 예약을 남기지 않음
+    say('등록하지 못했어요: ' + e.message, true);
+  }
+  spBusy = false; spNote(); loadLive(current ? current.id : undefined).catch(() => {});
+};
+$('spCopy').onclick = () => copyLink(spLink, $('spCopy'));
+function spShow(items) {
+  const box = $('spList'); $('spCard').hidden = false; box.innerHTML = '';
+  items.sort((a, b) => a.snippet.scheduledStartTime.localeCompare(b.snippet.scheduledStartTime)).forEach(b => {
+    const el = document.createElement('div'), t = document.createElement('b'), m = document.createElement('span'), x = document.createElement('button'), w = new Date(b.snippet.scheduledStartTime);
+    el.className = 'spI'; t.textContent = b.snippet.title; m.className = 'muted';
+    m.textContent = `등록됨 · ${w.getMonth() + 1}/${w.getDate()}(${WD[w.getDay()]}) ${pad(w.getHours())}:${pad(w.getMinutes())} · 공개` + (+w < Date.now() ? ' · 시각이 지났어요' : '');
+    x.className = 'small'; x.textContent = '등록 취소'; let arm = 0;
+    x.onclick = async () => {
+      if (Date.now() > arm) { arm = Date.now() + 4000; x.textContent = '한 번 더 누르면 취소돼요'; setTimeout(() => { x.textContent = '등록 취소'; }, 4000); return; }
+      x.disabled = true;
+      try { await api('/liveBroadcasts?id=' + b.id, { method: 'DELETE' }); el.remove(); } catch (e) { x.disabled = false; status('취소 실패: ' + e.message, 'err'); }
+    };
+    el.append(t, m, x); box.append(el);
+  });
 }
 
 // 프리셋
