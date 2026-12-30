@@ -579,7 +579,7 @@ loadAuto();
     const mv = (d, dx) => d.replace(/M([\d.]+)/g, (m, x) => 'M' + (+x + dx)), sm = h < 10, ox = sm ? -8 : 40, dg = u => [...u].map((c, i) => sm && !i ? '' : [...ON[+c]].map(k => shift(SEG[k], X[i])).join('')).join('');
     const dots = COL.map(x => `M${x - 4} 19h8v8h-8zM${x - 4} 43h8v8h-8z`).join('');
     $('cdOn').setAttribute('d', (minus ? HX(0, 35, 28) : '') + mv(dg(t), ox)); $('cdDot').setAttribute('d', mv(dots, ox)); $('cdOff').setAttribute('d', mv(sm ? dg('088888') : dg('888888'), ox));
-    $('cdOn').ownerSVGElement.setAttribute('viewBox', `0 0 ${310 + ox} 70`);
+    $('cdOn').ownerSVGElement.setAttribute('viewBox', !minus && sm ? `${X[1] + ox} 0 ${310 - X[1]} 70` : `0 0 ${310 + ox} 70`);  // 한 자리 시간이면 빈 앞자리를 빼서 가운데에 오게 함
   };
 }
 function setAir(on) { $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
