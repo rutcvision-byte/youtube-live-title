@@ -460,8 +460,8 @@
   .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   #autoStat { --lo:.65; }  /* 전광판 글씨는 어두워져도 읽히게 */
   /* 편성표에서 기다리는 방송은 연한 하늘빛, 지난 것과 없음은 회색 */
-  .we.up b { color:#d3eafa; } .we.up :is(span, i) { color:#93bdd6; } .we:is(.off, .past) :is(span, b, i) { color:#959ba3; }
-  @media (min-width:1000px) { .we.we.up { background:#7cc4ff1f; box-shadow:inset 0 0 0 1px #7cc4ff36; } .we.we:is(.off, .past) { background:#24272b; } }
+  .we.up b { color:#c4e5ff; } .we.up :is(span, i) { color:#7fc0ea; } .we:is(.off, .past) :is(span, b, i) { color:#959ba3; }
+  @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:#24272b; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
   @media (prefers-reduced-motion:reduce) { .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
@@ -679,7 +679,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-19';
+const VERSION = '2026-12-31-20';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
