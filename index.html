@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Immanuel YouTube Studio</title>
-<meta name="apple-mobile-web-app-title" content="YouTube Studio">
+<title>Immanuel Studio</title>
+<meta name="apple-mobile-web-app-title" content="Immanuel Studio">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
 <meta name="theme-color" content="#000000">
@@ -248,7 +248,7 @@
     .bc .hd { font-size:21px; } .bc .bd { font-size:18px; padding:3px 11px; } .bc h3 { font-size:22px; margin:8px 0 3px; } .bc .sub { font-size:17px; }
   }
   #tabs #hdCut { display:none; }
-  @media (min-width:700px) and (hover:hover) and (pointer:fine) { #tabs #hdCut { display:flex; } }
+  @media (min-width:700px) and (hover:hover) and (pointer:fine) { #tabs #hdCut { display:grid; } }
   @media (min-width:1000px) { .wkH { min-height:34px; } }
   /* 방송 전 시계 */
   #clocks { display:flex; align-items:stretch; gap:8px; } #cd { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; background:#0b0803; color:#ffb52e; border-radius:7px; padding:6px 10px; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; } #cd[hidden] { display:none; }
@@ -391,9 +391,26 @@
   .bc .bt .now b { display:grid; place-items:center; width:1.5em; height:1.5em; border-radius:50%; background:#03213a; color:#8fd6ff; font-size:.85em; line-height:1; }
   #cards .bc .bt .fin { flex:1.7 1 0; background:#0f2c1a; color:#7af0a2; font-weight:700; } #cards .bc .bt .res { flex:1.7 1 0; background:#33270a; color:#ffd257; font-weight:700; }
   @media (max-width:1199px) { #cards .bc .bt:has(.now, .fin, .res) { flex-wrap:nowrap; gap:8px; } #cards .bc .bt:has(.now, .fin, .res) > * { font-size:16px; white-space:nowrap; } #cards .bc.nx .bt .fin { display:none; } }
-  @media (max-width:699px) { #cards .bc.end .bt > * { font-size:15px; padding-left:3px; padding-right:3px; letter-spacing:-.03em; } #cards .bc.end .bt :is(.now, .fin) { flex:2.1 1 0; gap:.35em; } #cards .bc.end .bt .ic { gap:.3em; } }
+  @media (max-width:699px) { #cards .bc.end .bt > * { font-size:15px; padding-left:3px; padding-right:3px; letter-spacing:-.03em; } }
   @media (max-width:395px) { .bc:is(.end, .nx) .sub { font-size:15px; letter-spacing:-.02em; } }
   @media (min-width:1700px) { #cards.onair .pgm .bt button.ic { min-width:132px; } }
+  /* 버튼은 앞의 그림이나 번호를 빼고 글자만 가운데에 둠. 양옆 칸을 같은 폭으로 나누고, 자리가 모자라면 오른쪽 빈칸부터 줄어듦 */
+  .ic:not([hidden]):not(.arm), #cards .bc .bt .now { display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr); gap:0; --gp:.45em; }
+  .ic:not(.arm)::before, .bc .bt .now b { justify-self:end; margin-right:var(--gp); }
+  #cards .bc .bt .now:not(:has(b)) { display:flex; }
+  .bc .bt button.arm { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr); gap:0; } .bc .bt button.arm::before { content:''; } .bc .bt button.arm b { justify-self:start; margin-left:12px; }
+  @media (min-width:700px) { #topBar #tabs button { display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr); gap:0; } #topBar #tabs button:is(#hdCut) { display:none; } #tabs button svg { justify-self:end; margin-right:6px; } }
+  @media (min-width:700px) and (hover:hover) and (pointer:fine) { #topBar #tabs button:is(#hdCut) { display:grid; } }
+  @media (min-width:1000px) { #topBar #tabs button { flex-basis:152px; } } @media (min-width:1400px) { #topBar #tabs button { flex-basis:160px; padding-left:3px; padding-right:3px; } #topBar #tabs button svg { width:19px; height:19px; margin-right:5px; } }
+  /* 글자를 가운데에 둘 자리가 나오게 버튼 폭을 나눔. 버튼이 셋이라 좁으면 그림을 뺌 */
+  @media (max-width:1699px) {
+    #cards .bc .bt:has(.now, .fin) > * { padding-left:3px; padding-right:3px; } #cards .bc:not(.end) .bt .fin { flex:.95 1 0; } #cards .bc.end .bt :is(.now, .fin) { flex:1.9 1 0; } #cards .bc .bt:has(.now, .fin) > * { --gp:.3em; }
+    #cards .bc .bt:has(.now):has(.kE) .ic { display:flex; } #cards .bc .bt:has(.now):has(.kE) .ic::before { display:none; } #cards .bc .bt:has(.now):has(.kE) > * { font-size:15px; letter-spacing:-.03em; } #cards .bc .bt:has(.now):has(.kE) .now { flex:2.6 1 0; }
+  }
+  @media (min-width:1000px) and (max-width:1199px) { #cards .bc.end .bt > * { font-size:15px; letter-spacing:-.03em; } }
+  @media (max-width:999px) { #cards .bc .bt:has(.now):has(.kE) .now { display:flex; } #cards .bc .bt:has(.now):has(.kE) .now b { display:none; } }
+  @media (max-width:699px) { #cards .bc.end .bt :is(.now, .fin) { flex:1.84 1 0; } }
+  @media (max-width:395px) { #cards .bc.end .bt > * { font-size:14px; } } @media (max-width:385px) { #cards .bc.end .bt .ic { display:flex; } #cards .bc.end .bt .ic::before { display:none; } #cards .bc.end .bt :is(.now, .fin) { flex:2.2 1 0; } }
   /* 방송 중, 송출 중: 1초 켜지고 1초 어두워짐. 두 표시가 함께 깜박임(--bl) */
   @keyframes onBlink { 0%, 46% { opacity:1; } 54%, 94% { opacity:.28; } 100% { opacity:1; } }
   .we.liv i, .bc.pgm .bd { animation:onBlink 2s linear infinite; animation-delay:var(--bl, 0s); }
@@ -408,7 +425,7 @@
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="autoLine" data-v="auto" hidden></div>
 
@@ -570,7 +587,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-23';
+const VERSION = '2026-12-30-24';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
