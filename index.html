@@ -322,14 +322,14 @@
   /* 한글 글꼴(Apple SD Gothic Neo)은 글자가 칸 가운데보다 조금 위에 앉음. 실제 맥 화면에서 잰 만큼(글자 크기의 7%) 내려서 위아래 간격을 맞춤 */
   :root { --dn:.07em; }
   .bc .bd, .pvb, .mp, .we.liv i { padding-top:calc(2px + var(--dn)); padding-bottom:calc(2px - var(--dn)); line-height:1.3; }
-  .bc .hd > span:not(.bd):not(.pvb), #cdL, #topBar #clock::before { position:relative; top:var(--dn); }
+  .bc .hd > span:not(.bd):not(.pvb), #cdL, #ckL { position:relative; top:var(--dn); }
   .bc .bt > * { padding-top:calc(4px + 2 * var(--dn)) !important; padding-bottom:4px !important; } #autoStat .run { padding-top:calc(2 * var(--dn)); }
   #tabs button { padding-top:calc(6px + var(--dn)); } @media (min-width:1000px) { .bc .hd { --dn:.02em; } .bc .hd .pvb { --dn:.05em; } .bc .bd { padding-top:calc(3px + var(--dn)); padding-bottom:calc(3px - var(--dn)); line-height:1.33; } }
   /* 아이폰: 제목 옆에 ON AIR, 그 아래 같은 크기의 시계 두 개 */
   @media (max-width:699px) {
     #topBar { gap:9px 10px; } #topBar h1 { flex:1 1 0; min-width:0; white-space:nowrap; text-align:left; order:0; } #topBar #air { order:1; flex:none; width:118px; min-height:48px; padding:0; font-size:24px; }
     #topBar #clocks { order:2; flex:1 1 100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; } #topBar #clock { flex-direction:column; justify-content:center; gap:6px; padding:8px 6px; } #topBar #cd { padding:8px 6px; gap:6px; }
-    #topBar :is(#clock, #cd) svg { height:auto; max-height:33px; max-width:100%; } #topBar #cdL, #topBar #clock::before { font-size:14px; font-weight:700; line-height:1.1; } #topBar #clock::before { content:'현재 시각'; color:#19b8ff; }
+    #topBar :is(#clock, #cd) svg { height:auto; max-height:33px; max-width:100%; } #topBar :is(#cdL, #ckL) { font-size:14px; }
   }
   /* 아이패드 세로: 왼쪽에 제목과 시계, 오른쪽에 같은 폭의 ON AIR와 전광판 */
   @media (min-width:700px) and (max-width:999px) {
@@ -345,11 +345,21 @@
   @media (min-width:1000px) and (max-width:1099px) { #topBar h1 { font-size:33px; } #topBar #tabs button svg { display:none; } #topBar #air { width:170px; font-size:37px; } }
   /* 검정 배경에서는 시계와 전광판에 얇은 회색 테두리와 옅은 빛 */
   @media (max-width:699px), (max-height:499px) and (pointer:coarse) { #topBar :is(#cd, #clock, #autoStat) { box-shadow:inset 0 0 0 1px #59626c, 0 0 9px #9cc4e02e; } #topBar :is(#cd, #clock) { background:#0a0c0f; } #topBar #autoStat { outline:1px solid #59626c; outline-offset:-1px; } }
+  /* 두 시계 모두 이름을 붙임. 자리가 좁으면 이름을 숫자 위에, 넓은 맥에서는 숫자 왼쪽에 */
+  #ckL { color:#19b8ff; white-space:nowrap; font-weight:700; line-height:1.1; }
+  @media (min-width:700px) {
+    #topBar :is(#cd, #clock) { flex:1 1 auto; width:auto; height:76px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:0 14px; } #topBar :is(#cdL, #ckL) { font-size:15px; } #topBar :is(#cd, #clock) svg { height:44px; }
+  }
+  @media (min-width:700px) and (max-width:999px) { #topBar :is(#cd, #clock, #autoStat) { height:72px; } #topBar #clocks { width:470px; } #topBar :is(#cd, #clock) svg { height:42px; } }
+  @media (min-width:1000px) and (max-width:1199px) { #topBar :is(#cd, #clock) { padding:0 10px; } #topBar :is(#cd, #clock) svg { height:41px; } }
+  @media (min-width:2000px) {
+    #topBar { --g:800px; } #topBar :is(#cd, #clock) { flex-direction:row; justify-content:space-between; gap:14px; padding:0 20px; } #topBar :is(#cdL, #ckL) { font-size:24px; } #topBar :is(#cd, #clock) svg { height:50px; }
+  }
 </style>
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdRef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>새로고침</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b>Immanuel YouTube Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 상태</button><button type="button" id="hdRef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>새로고침</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="autoLine" data-v="auto" hidden></div>
 
 <div class="card" id="setupCard" data-v="home set">
@@ -510,7 +520,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-14';
+const VERSION = '2026-12-30-15';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
