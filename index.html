@@ -680,7 +680,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-22';
+const VERSION = '2026-12-31-23';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1267,6 +1267,9 @@ async function loadLive(keepId) {
   status('방송을 찾는 중...');
   const q = s => api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=' + (s === 'completed' ? 20 : 10));
   const [a, u, c] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({}))]);
+  // 끝난 방송 목록만 못 받으면 마지막으로 받은 것을 씀. 비워 두면 끝난 방송 카드가 사라졌다가 새로고침 때 다시 나옴
+  if (c.items) { try { localStorage.setItem('yt_done', JSON.stringify([...c.items].sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || '')).slice(0, 5))); } catch {} }
+  else { c.items = home && home.done; if (!c.items || !c.items.length) try { c.items = JSON.parse(localStorage.getItem('yt_done') || '[]'); } catch { c.items = []; } }
   lastSig = liveSig(a, u); const boxes = (u.items || []).filter(spBox);
   // 평소 쓰는 스트림 키 = 가장 최근에 끝난 방송에 연결된 키
   const lastDone = (c.items || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId)
@@ -2181,7 +2184,9 @@ function homeCards() {
     }
     else out.push({ b, bd: '예정', at: st ? dayWord(st) + ' ' + hhmm(new Date(st)) : '시작 전', sub: '', t: st ? +new Date(st) : 8e15 });
   });
-  const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length, end = endedCard(), lim = end ? Math.max(1, 2 - spN) : Math.max(2, 3 - spN);
+  const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length;
+  let end = endedCard(); if (end && spN > 1 && plMoved[end.b.id] !== false) end = null;  // 특별 방송이 둘 이상이면 자리가 모자라 맨 뒤 카드가 밀려남. 할 일이 없는 끝난 방송은 뺌
+  const lim = end ? Math.max(1, 2 - spN) : Math.max(2, 3 - spN);
   if (end) out.push(end);
   for (const o of occ) { const n = out.filter(x => x.reg).length; if (n >= lim) break; if (!used.has(o)) { used.add(o); out.push({ fill: n >= (end ? 1 : 2), o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
   const moved = new Set(up.map(b => b.snippet.title.trim()));
