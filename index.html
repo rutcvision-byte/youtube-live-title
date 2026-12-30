@@ -267,6 +267,9 @@
   #autoStat { display:block; position:relative; padding:0; overflow:hidden; border-radius:7px; background:#050a06; color:#58f08c; box-shadow:inset 0 2px 6px #000, 0 1px 0 #ffffff22; font-weight:600; text-align:left; white-space:pre; }
   #autoStat::after { content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px), repeating-linear-gradient(90deg,#0000 0 2px,#00000026 2px 3px), linear-gradient(90deg,#050a06,#0000 9% 91%,#050a06); }
   #autoStat .run { display:flex; width:max-content; height:100%; align-items:center; text-shadow:0 0 7px color-mix(in srgb, currentColor 60%, transparent); animation:run var(--sec,24s) linear infinite; } #autoStat .run.hold, .tkJs #autoStat .run { animation-play-state:paused; } @media (hover:hover) { #autoStat:hover .run { animation-play-state:paused; } }
+  /* 위쪽 줄(시계, ON AIR, 제목)과 단추는 눌러도 글자 선택이나 복사 메뉴가 뜨지 않음. 문제 안내(#topMsg)와 입력 칸, 방송 제목은 선택됨 */
+  #topBar, button, summary, .bd, .pvb { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } #topBar { -webkit-tap-highlight-color:transparent; } #topMsg, #copyFallback, input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+  #cdN { font-size:24px; font-weight:700; line-height:1.1; white-space:nowrap; color:#ffb52e; } #cdN[hidden] { display:none; } #cd.none svg { display:none; } @media (max-width:699px) { #cdN { font-size:21px; } } @media (min-width:1500px) { #cdN { font-size:34px; } }
   #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; }
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
@@ -393,8 +396,8 @@
   #tabs #hdCut.hot { --k:#ff9ad5; } #tabs #hdCut.hot svg { color:#f2b3d6 !important; }
   #cutMenu { position:absolute; z-index:30; width:430px; max-width:calc(100vw - 24px); padding:12px; border-radius:10px; background:#15181b; border:1px solid #3b424a; box-shadow:0 14px 40px #000c; } #cutMenu[hidden] { display:none; }
   #cutMenu p { margin:2px 6px 10px; font-size:15px; color:#aab1b8; }
-  #cutMenu button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; margin:0 0 6px; padding:8px 12px; border-radius:7px; background:#22262a; color:#f3f5f6; font-size:17px; font-weight:600; text-align:left; box-shadow:none; }
-  #cutMenu button span { min-width:76px; color:#aab1b8; font-variant-numeric:tabular-nums; } #cutMenu button i { margin-left:auto; font-style:normal; font-size:15px; color:#f2b3d6; } #cutMenu button:is(.cut, .conv) { opacity:.6; } #cutMenu button.cut i { color:#7af0a2; } #cutMenu button i.q { color:#8b949e; }
+  #cutMenu button { display:flex; align-items:center; gap:16px; width:100%; min-height:46px; margin:0 0 6px; padding:8px 12px; border-radius:7px; background:#22262a; color:#f3f5f6; font-size:17px; font-weight:600; text-align:left; box-shadow:none; }
+  #cutMenu button span { flex:none; width:102px; white-space:nowrap; color:#aab1b8; font-variant-numeric:tabular-nums; } #cutMenu button i { margin-left:auto; font-style:normal; font-size:15px; color:#f2b3d6; } #cutMenu button:is(.cut, .conv) { opacity:.6; } #cutMenu button.cut i { color:#7af0a2; } #cutMenu button i.q { color:#8b949e; }
   #cutMenu button.all { margin:8px 0 0; justify-content:center; background:none; color:#aab1b8; font-size:15px; } @media (hover:hover) { #cutMenu button:hover { background:#2d3338; } }
   .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
   .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
@@ -504,7 +507,7 @@
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>예배 시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><div id="topMsg" hidden></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="autoLine" data-v="auto" hidden></div>
 
@@ -681,7 +684,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-25';
+const VERSION = '2026-12-31-26';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1254,7 +1257,7 @@ function cutShow() {
   $('cutMenu').replaceChildren(mk('p', '', l.length ? '영상을 고르면 편집 화면이 열립니다' : '최근 7일 안에 끝난 영상이 없습니다'), ...l.map(b => {
     const d = new Date(b.snippet.actualStartTime), w = cutConv(b), v = w ? null : cutDone(b), x = mk('button', v ? 'cut' : w ? 'conv' : ''), hd = cutHd[b.id]; x.type = 'button';
     if (hd) x.title = `유튜브가 알려 준 값: 화질 ${(hd.def || '모름').toUpperCase()}, 처리 ${{ processing: '중', succeeded: '끝남', failed: '실패', terminated: '중단' }[hd.st] || '모름'}`;
-    x.append(mk('span', '', `${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`), mk('b', '', endSvc(b)), mk('i', v === null ? 'q' : '', w ? 'HD 변환 중' : v === null ? '확인 중' : v ? '자름 ✓' : '자르기 전'));
+    x.append(mk('span', '', `${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`), mk('b', '', endSvc(b)), mk('i', v === null ? 'q' : '', w ? 'HD 변환 중' : v === null ? '확인 중' : v ? '편집 완료 ✓' : '편집 대기'));
     x.onclick = () => { openStudio('/video/' + b.id + '/editor'); close(); }; return x;
   }), (() => { const x = mk('button', 'all', '유튜브 스튜디오 첫 화면 열기'); x.type = 'button'; x.onclick = () => { openStudio('/'); close(); }; return x; })());
 }
@@ -1897,7 +1900,10 @@ function spParse(line, now = new Date()) {
 }
 let spPv = '', spBusy = false, spLink = '';
 const spDay = d => `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
-function spWhen() { const d = $('spDate').value, t = $('spTime').value; return d && t ? new Date(d + 'T' + t + ':00+09:00') : null; }
+// 수정할 때 날짜나 시작 시각을 비우면 등록된 값을 그대로 씀. 유튜브 예약과 자동 설정에는 시각이 꼭 있어야 함
+const spWas = () => spEdit && spBox(spEdit) ? new Date(+new Date(spEdit.snippet.scheduledStartTime) + 9 * 3600000).toISOString() : '';
+const spD = () => $('spDate').value || spWas().slice(0, 10), spT = () => $('spTime').value || spWas().slice(11, 16);
+function spWhen() { const d = spD(), t = spT(); return d && t ? new Date(d + 'T' + t + ':00+09:00') : null; }
 // 공개 예배가 정규 예배와 겹치는지. 같은 스트림 키라 앞 예배가 끝나야 준비할 수 있음
 function spClash(d, t) {
   const w = new Date(d + 'T12:00').getDay(), m = +t.slice(0, 2) * 60 + +t.slice(3);
@@ -1917,9 +1923,10 @@ function spNote() {
     $('spNote').textContent = no ? '제목 칸을 채워 주시기 바랍니다.' : '이미 방송에 설정되어 날짜와 시각은 바꿀 수 없습니다. 저장하면 유튜브에 바로 반영됩니다.' + ($('spThumb').files[0] ? '' : ' 사진을 고르지 않으면 지금 썸네일을 그대로 씁니다.') + (gone ? ' 이미 들어 있는 재생목록에서는 빼지 않습니다.' : '');
     $('spNote').style.color = no ? '#ffb340' : ''; $('spSave').disabled = no || spBusy; return;
   }
-  if (!$('spDate').value) need.push('날짜'); if (!$('spTime').value) need.push('시작 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
+  if (!spD()) need.push('날짜'); if (!spT()) need.push('시작 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
   let bad = need.length ? need.join(', ') + ' 칸을 채워 주시기 바랍니다.' : w <= new Date() ? '이미 지난 시각입니다.' : '';
-  if (!bad && spPv === 'public') bad = spClash($('spDate').value, $('spTime').value);
+  if (!bad && spPv === 'public') bad = spClash(spD(), spT());
+  if (spEdit && !($('spDate').value && $('spTime').value)) hint.push(`비워 둔 칸은 등록된 값을 그대로 씁니다. 시작 시각은 ${dayWord(w)} ${hhmm(w)}입니다.`);
   if (spGuess) hint.push('오전과 오후가 맞는지 확인해 주시기 바랍니다.');
   if (spPv === 'public') hint.push((w && !isNaN(w) ? (x => `${dayWord(x)} ${hhmm(x)}에 제목과 썸네일을 자동으로 설정합니다.`)(spDue(w, ((home && home.sp) || []).filter(b => b !== spEdit).map(b => new Date(b.snippet.scheduledStartTime)))) : '방송 당일에 제목과 썸네일을 자동으로 설정합니다.') + ' 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
   if (spPv === 'unlisted' || spPv === 'private') hint.push('바로 만들어 링크를 보여 드립니다. 송출할 때 장비를 조찬당회 스트림 키로 바꿔 주시기 바랍니다.');
@@ -2089,6 +2096,13 @@ function spTimes(set) {
   if (set) { Object.keys(o).forEach(k => { if (+new Date(o[k]) < Date.now() - 2 * 86400000) delete o[k]; }); Object.assign(o, set); try { localStorage.setItem('yt_sp_times', JSON.stringify(o)); } catch {} }
   return o;
 }
+// 설정된 특별 방송의 시각. 이 기기에 적어 둔 것이 없으면 자동화 기록(monitor.json)의 그날 특별 방송 시각을 씀. 어느 것인지 모르면 빈칸
+function spTimeOf(b, times = spTimes()) {
+  const s = b.snippet, d = readTitle(s.title).d, at = s.scheduledStartTime || times[s.title.trim()]; if (at || !d) return at || '';
+  const day = ymd(d), known = Object.values(times).map(t => new Date(t)).filter(t => ymd(t) === day).map(hhmm);
+  const l = Object.keys((monDays && monDays[day]) || {}).map(k => (k.match(/^special-(\d\d)(\d\d)$/) || []).slice(1).join(':')).filter(t => t && !known.includes(t));
+  return l.length === 1 ? new Date(day + 'T' + l[0] + ':00+09:00').toISOString() : '';
+}
 const dayWord = t => { const a = new Date(t), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); const n = Math.round((a - b) / 86400000); return n === 0 ? '오늘' : n === 1 ? '내일' : `${a.getMonth() + 1}/${a.getDate()}(${WD[a.getDay()]})`; };
 const hhmm = t => pad(t.getHours()) + ':' + pad(t.getMinutes());
 function setWhen(o) {  // 자동화가 제목·썸네일을 바꾸는 때
@@ -2197,7 +2211,7 @@ function homeCards() {
   live.forEach(b => { const t = b.snippet.actualStartTime; out.push({ b, k: 'pgm', bd: '송출 중', at: t ? hhmm(new Date(t)) + ' 시작' : '', sub: '지금 방송하고 있습니다', t: 0, reg: !readTitle(b.snippet.title).special }); });
   up.forEach(b => {
     const p = readTitle(b.snippet.title), st = b.snippet.scheduledStartTime, title = b.snippet.title.trim();
-    if (p.special) { const t = times[title] || st; out.push({ b, k: 'tmp', bd: '특별 방송', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '준비됐습니다 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
+    if (p.special) { const t = times[title] || spTimeOf(b, times); out.push({ b, k: 'tmp', bd: '특별 방송', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '준비됐습니다 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
     let o = p.d && occ.find(x => x.svc === p.svc && ymd(x.t) === ymd(p.d)); const same = !!o;
     if (!o && !guess && p.svc !== '조찬') o = occ.find(x => !used.has(x));  // 아직 제목이 안 바뀐 다음 방송
     if (o && !used.has(o)) {
@@ -2228,8 +2242,12 @@ function homeCards() {
 // 방송 전에는 다음 방송까지 남은 시간, 방송 중에는 시작한 뒤 지난 시간
 window.cdTick = ms => {
   const spAt = spTimes(), now = Math.floor(ms / 1000) * 1000, on = home && home.live[0], st = on && on.snippet.actualStartTime, box = $('cd');
-  const ts = regDays(8).flatMap(x => x.l).filter(o => !o.off).map(o => +o.t).concat([...((home && home.sp) || []), ...((home && home.up) || [])].map(b => +new Date(b.snippet.scheduledStartTime || spAt[b.snippet.title.trim()] || 0)));
+  const ts = regDays(8).flatMap(x => x.l).filter(o => !o.off).map(o => +o.t).concat([...((home && home.sp) || []), ...((home && home.up) || [])].map(b => +new Date(spTimeOf(b, spAt) || 0)));
   const next = Math.min(...ts.filter(t => t > now - 180000));  // 시작 시각이 되면 송출이 잡힐 때까지 3분은 0으로 둠
+  // 시각을 모르는 특별 방송이 먼저면 그다음 예배까지 세지 않고 글로 알림. 끝난 방송의 제목이 복사된 예정 방송은 뺌
+  const over = ((home && home.done) || []).map(b => b.snippet.title.trim());
+  const none = !st && ((home && home.up) || []).some(b => { const p = readTitle(b.snippet.title); return p.special && !spTimeOf(b, spAt) && +p.d < next && !over.includes(b.snippet.title.trim()); });
+  $('cdN').hidden = !none; if (none) { box.hidden = false; box.className = 'none'; $('cdL').textContent = '방송까지'; box.setAttribute('aria-label', '방송까지 예배 시각 미정'); return; }
   const sec = st ? Math.max(0, Math.round(now / 1000 - Math.floor(new Date(st) / 1000))) : Math.max(0, Math.ceil((next - now) / 1000));
   if (!st && !isFinite(next)) { box.hidden = true; return; }
   box.hidden = false; box.className = st ? 'on' : sec < 60 ? 'last' : ''; $('cdL').textContent = st ? '방송 중' : '방송까지'; cdDraw(sec);
