@@ -681,7 +681,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-25';
+const VERSION = '2026-12-31-26';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1897,7 +1897,10 @@ function spParse(line, now = new Date()) {
 }
 let spPv = '', spBusy = false, spLink = '';
 const spDay = d => `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
-function spWhen() { const d = $('spDate').value, t = $('spTime').value; return d && t ? new Date(d + 'T' + t + ':00+09:00') : null; }
+// 수정할 때 날짜나 시작 시각을 비우면 등록된 값을 그대로 씀. 유튜브 예약과 자동 설정에는 시각이 꼭 있어야 함
+const spWas = () => spEdit && spBox(spEdit) ? new Date(+new Date(spEdit.snippet.scheduledStartTime) + 9 * 3600000).toISOString() : '';
+const spD = () => $('spDate').value || spWas().slice(0, 10), spT = () => $('spTime').value || spWas().slice(11, 16);
+function spWhen() { const d = spD(), t = spT(); return d && t ? new Date(d + 'T' + t + ':00+09:00') : null; }
 // 공개 예배가 정규 예배와 겹치는지. 같은 스트림 키라 앞 예배가 끝나야 준비할 수 있음
 function spClash(d, t) {
   const w = new Date(d + 'T12:00').getDay(), m = +t.slice(0, 2) * 60 + +t.slice(3);
@@ -1917,9 +1920,10 @@ function spNote() {
     $('spNote').textContent = no ? '제목 칸을 채워 주시기 바랍니다.' : '이미 방송에 설정되어 날짜와 시각은 바꿀 수 없습니다. 저장하면 유튜브에 바로 반영됩니다.' + ($('spThumb').files[0] ? '' : ' 사진을 고르지 않으면 지금 썸네일을 그대로 씁니다.') + (gone ? ' 이미 들어 있는 재생목록에서는 빼지 않습니다.' : '');
     $('spNote').style.color = no ? '#ffb340' : ''; $('spSave').disabled = no || spBusy; return;
   }
-  if (!$('spDate').value) need.push('날짜'); if (!$('spTime').value) need.push('시작 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
+  if (!spD()) need.push('날짜'); if (!spT()) need.push('시작 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
   let bad = need.length ? need.join(', ') + ' 칸을 채워 주시기 바랍니다.' : w <= new Date() ? '이미 지난 시각입니다.' : '';
-  if (!bad && spPv === 'public') bad = spClash($('spDate').value, $('spTime').value);
+  if (!bad && spPv === 'public') bad = spClash(spD(), spT());
+  if (spEdit && !($('spDate').value && $('spTime').value)) hint.push(`비워 둔 칸은 등록된 값을 그대로 씁니다. 시작 시각은 ${dayWord(w)} ${hhmm(w)}입니다.`);
   if (spGuess) hint.push('오전과 오후가 맞는지 확인해 주시기 바랍니다.');
   if (spPv === 'public') hint.push((w && !isNaN(w) ? (x => `${dayWord(x)} ${hhmm(x)}에 제목과 썸네일을 자동으로 설정합니다.`)(spDue(w, ((home && home.sp) || []).filter(b => b !== spEdit).map(b => new Date(b.snippet.scheduledStartTime)))) : '방송 당일에 제목과 썸네일을 자동으로 설정합니다.') + ' 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
   if (spPv === 'unlisted' || spPv === 'private') hint.push('바로 만들어 링크를 보여 드립니다. 송출할 때 장비를 조찬당회 스트림 키로 바꿔 주시기 바랍니다.');
