@@ -453,11 +453,14 @@
   #cards .bc .bt .cxl:not(.arm)::after { content:''; width:.25em; }  /* 등록 취소만 글자 8분의 3만큼 왼쪽으로(기택 님이 눈으로 보고 정함) */
   .kC { --k:#58d68d; --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); } .kF { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h10M4 18h7M18 14v7M14.500 17.500h7'/%3E%3C/svg%3E"); }
   .kP { --in:.2em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); } .kD { --in:.16em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); } .kB { --in:.13em; --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h11a5 5 0 0 1 0 10H9M8 5L4 9l4 4'/%3E%3C/svg%3E"); }
-  /* 방송 중, 송출 중: 1초 켜지고 1초 어두워짐. 두 표시가 함께 깜박임(--bl) */
-  @keyframes onBlink { 0%, 46% { opacity:1; } 54%, 94% { opacity:.28; } 100% { opacity:1; } }
-  .we.liv i, .bc.pgm .bd { animation:onBlink 2s linear infinite; animation-delay:var(--bl, 0s); }
+  /* 방송 중, 송출 중: 2.4초에 한 번 서서히 어두워졌다 밝아짐. 두 표시가 함께 깜박임(--bl) */
+  @keyframes onBlink { 0%, 100% { opacity:1; } 50% { opacity:.32; } }
+  .we.liv i, .bc.pgm .bd { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   /* 지금 작업 중이거나 기다리는 상태도 같은 박자로 깜박임 */
-  .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2s linear infinite; animation-delay:var(--bl, 0s); }
+  .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
+  /* 편성표에서 기다리는 방송은 연한 하늘빛, 지난 것과 없음은 회색 */
+  .we.up b { color:#d3eafa; } .we.up :is(span, i) { color:#93bdd6; } .we:is(.off, .past) :is(span, b, i) { color:#959ba3; }
+  @media (min-width:1000px) { .we.we.up { background:#7cc4ff1f; box-shadow:inset 0 0 0 1px #7cc4ff36; } .we.we:is(.off, .past) { background:#24272b; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
   @media (prefers-reduced-motion:reduce) { .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
@@ -675,7 +678,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-16';
+const VERSION = '2026-12-31-17';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -831,7 +834,7 @@ function tkShow() {
   as.setAttribute('aria-label', '전광판: ' + v.parts.join('. ')); as.replaceChildren();
   // 첫 문단은 지금 상태(now), 나머지는 오늘 할 일(day)과 내일 할 일(tmr)
   const paint = (x, end) => { x.replaceChildren(); v.parts.forEach((q, i) => { const g = document.createElement('span'); g.className = !i || v.work ? 'now' : /^내일/.test(q) ? 'tmr' : 'day'; q.split(/(\d{1,2}:\d{2})/).forEach((y, j) => { if (j % 2) { const h = document.createElement('b'); h.textContent = y; g.append(h); } else g.append(y); }); x.append(...(i ? [GAP] : []), g); }); x.append(end); };
-  const run = document.createElement('span'); run.className = 'run'; run.setAttribute('aria-hidden', 'true'); run.style.setProperty('--bl', -(Date.now() % 2000) + 'ms');
+  const run = document.createElement('span'); run.className = 'run'; run.setAttribute('aria-hidden', 'true'); run.style.setProperty('--bl', -(Date.now() % 2400) + 'ms');
   for (let i = 0; i < 2; i++) { const x = document.createElement('span'); paint(x, GAP); run.append(x); }
   as.append(run);
   const fit = () => {  // 다 들어가는 짧은 문구는 가운데에 멈춰 두고, 긴 문구만 흐르게 함
@@ -2167,7 +2170,7 @@ window.cdTick = ms => {
 };
 cdTick(Date.now());
 let homeTurn = 0;
-const blinkSync = e => e.style.setProperty('--bl', -(Date.now() % 2000) + 'ms');  // 따로 만들어져도 같은 박자로 깜박이게 함
+const blinkSync = e => e.style.setProperty('--bl', -(Date.now() % 2400) + 'ms');  // 따로 만들어져도 같은 박자로 깜박이게 함
 // 방송 화면 지킴이: 방송은 계속되는데 앱 안의 유튜브 재생기만 멈추면 다시 재생함. 사람이 직접 멈춘 것은 그대로 둠
 const YT = 'https://www.youtube.com';
 let tvW = null;
@@ -2267,7 +2270,7 @@ function renderHome() {
   const over = o => ((home && home.done) || []).some(b => b.snippet.actualEndTime && Math.abs(new Date(b.snippet.actualStartTime || b.snippet.scheduledStartTime || b.snippet.actualEndTime) - o.t) < 3600000) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
   $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
-    const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : '', s: o.off ? '없음' : over(o) || '자동' }))
+    const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : 'up', s: o.off ? '없음' : over(o) || '자동' }))
       .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d)).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows).sort((a, b) => a.t - b.t);
     rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); if (r.c === 'liv') blinkSync(e.lastChild); w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
