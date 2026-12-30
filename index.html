@@ -319,6 +319,32 @@
   @media (min-width:1000px) and (max-width:1699px) { #topBar #air { width:150px; font-size:29px; } }
   @media (min-width:1400px) and (max-width:1699px) { #topBar #air { width:230px; font-size:46px; } }
   @media (min-width:1700px) { #topBar #air { grid-row:1 / 3; align-self:center; width:340px; height:128px; font-size:78px; border-radius:16px; } #air::before { inset:9px; border-width:4px; border-radius:11px; } #tabs button { flex-basis:150px; } }
+  /* 한글 글꼴(Apple SD Gothic Neo)은 글자가 칸 가운데보다 조금 위에 앉음. 실제 맥 화면에서 잰 만큼(글자 크기의 7%) 내려서 위아래 간격을 맞춤 */
+  :root { --dn:.07em; }
+  .bc .bd, .pvb, .mp, .we.liv i { padding-top:calc(2px + var(--dn)); padding-bottom:calc(2px - var(--dn)); line-height:1.3; }
+  .bc .hd > span:not(.bd):not(.pvb), #cdL, #topBar #clock::before { position:relative; top:var(--dn); }
+  .bc .bt > * { padding-top:calc(4px + 2 * var(--dn)) !important; padding-bottom:4px !important; } #autoStat .run { padding-top:calc(2 * var(--dn)); }
+  #tabs button { padding-top:calc(6px + var(--dn)); } @media (min-width:1000px) { .bc .bd { padding-top:calc(3px + var(--dn)); padding-bottom:calc(3px - var(--dn)); line-height:1.33; } }
+  /* 아이폰: 제목 옆에 ON AIR, 그 아래 같은 크기의 시계 두 개 */
+  @media (max-width:699px) {
+    #topBar { gap:9px 10px; } #topBar h1 { flex:1 1 0; min-width:0; white-space:nowrap; text-align:left; order:0; } #topBar #air { order:1; flex:none; width:118px; min-height:48px; padding:0; font-size:24px; }
+    #topBar #clocks { order:2; flex:1 1 100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; } #topBar #clock { flex-direction:column; justify-content:center; gap:6px; padding:8px 6px; } #topBar #cd { padding:8px 6px; gap:6px; }
+    #topBar :is(#clock, #cd) svg { height:auto; max-height:33px; max-width:100%; } #topBar #cdL, #topBar #clock::before { font-size:14px; font-weight:700; line-height:1.1; } #topBar #clock::before { content:'현재 시각'; color:#19b8ff; }
+  }
+  /* 아이패드 세로: 왼쪽에 제목과 시계, 오른쪽에 같은 폭의 ON AIR와 전광판 */
+  @media (min-width:700px) and (max-width:999px) {
+    #topBar { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px 12px; } #topBar h1 { grid-area:1 / 1; font-size:clamp(34px,5vw,46px); } #topBar #air { grid-area:1 / 2; height:66px; font-size:44px; padding:0; }
+    #topBar #clocks { grid-area:2 / 1; } #topBar #autoStat { grid-area:2 / 2; height:62px; font-size:21px; } #topBar #tabs { grid-area:3 / 1 / 4 / 3; } #topBar :is(#topMsg, #copyFallback) { grid-column:1 / -1; }
+    #topBar #cd { flex:none; width:286px; padding:0 13px; } #topBar #clock { padding:0 13px; } #topBar :is(#clock, #cd) svg { height:36px; } #topBar #cdL { font-size:17px; }
+  }
+  /* 아이패드 가로 */
+  @media (min-width:1000px) and (max-width:1399px) {
+    #topBar { --g:500px; grid-template-columns:auto minmax(0,1fr) var(--g); } #topBar #air { justify-self:center; } #topBar #air { width:230px; height:76px; font-size:50px; } #topBar :is(#cd, #clock) { height:76px; padding:0 14px; } #topBar :is(#clock, #cd) svg { height:38px; }
+  }
+  @media (min-width:1000px) and (max-width:1199px) { #topBar { --g:448px; } #topBar #air { width:190px; font-size:41px; } #topBar :is(#cd, #clock) { padding:0 11px; } #topBar :is(#clock, #cd) svg { height:34px; } #topBar #cdL { font-size:16px; } }
+  @media (min-width:1000px) and (max-width:1099px) { #topBar h1 { font-size:33px; } #topBar #tabs button svg { display:none; } #topBar #air { width:170px; font-size:37px; } }
+  /* 검정 배경에서는 시계와 전광판에 얇은 회색 테두리와 옅은 빛 */
+  @media (max-width:699px), (max-height:499px) and (pointer:coarse) { #topBar :is(#cd, #clock, #autoStat) { box-shadow:inset 0 0 0 1px #59626c, 0 0 9px #9cc4e02e; } #topBar :is(#cd, #clock) { background:#0a0c0f; } #topBar #autoStat { outline:1px solid #59626c; outline-offset:-1px; } }
 </style>
 </head>
 <body data-tab="home">
@@ -346,7 +372,7 @@
 <section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" id="moreBtn" hidden></button><button type="button" class="small" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card" id="editCard" data-v="edit" hidden>
-  <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목·썸네일 고치기</h2></div>
+  <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>제목·썸네일 수정</h2></div>
   <div class="col"><div class="g" id="gCur"><label>지금 제목</label>
   <div class="curBox">
     <img id="curThumb" alt="" hidden>
@@ -458,7 +484,7 @@
 </details>
 <details class="card" id="presetCard"><summary>프리셋 제목 (눌러서 펼치기)</summary>
   <div id="presets"></div>
-  <p class="muted" id="noPreset">프리셋이 없습니다. 방송의 "고치기"에서 제목을 만들고 아래 버튼을 누르시기 바랍니다.</p>
+  <p class="muted" id="noPreset">프리셋이 없습니다. 방송의 "제목 수정"에서 제목을 만들고 아래 버튼을 누르시기 바랍니다.</p>
   <button id="addPreset">지금 만든 제목을 프리셋에 추가</button>
 </details>
 <details style="margin-top:6px" id="relayBox"><summary>로그인 유지 설정 <span id="relayState"></span></summary>
@@ -476,7 +502,7 @@
   <button id="resetClient">클라이언트 ID 지우기</button>
 </details>
 <details style="margin-top:6px">
-    <summary>영상 주소로 직접 불러와 고치기</summary>
+    <summary>영상 주소로 직접 불러와 수정</summary>
     <input id="manualId" placeholder="youtube.com/live/... 또는 영상 ID" autocapitalize="off" style="margin-top:8px">
     <button id="manualBtn">불러오기</button>
   </details>
@@ -484,7 +510,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-12';
+const VERSION = '2026-12-30-13';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1650,7 +1676,7 @@ async function setNow(c) {
   let warn = jpg ? '' : '썸네일로 쓸 그림을 찾지 못했습니다.';
   if (jpg) try { await uploadThumb(jpg, b.id); nowSet[b.id] = o.svc; } catch (e) { warn = e.message; }
   await loadLive().catch(() => {});
-  status(warn ? '제목만 바꿨습니다: ' + title + '\n⚠️ ' + warn + ' "고치기"에서 썸네일을 골라 주시기 바랍니다.' : '✅ 지금 바꿨습니다: ' + title, warn ? 'err' : 'ok');
+  status(warn ? '제목만 바꿨습니다: ' + title + '\n⚠️ ' + warn + ' "제목 수정"에서 썸네일을 골라 주시기 바랍니다.' : '✅ 지금 바꿨습니다: ' + title, warn ? 'err' : 'ok');
 }
 // 제목이 맞으면 셋팅 완료. 자동화 기록에 썸네일까지 끝났거나 앱에서 직접 바꾼 경우만 썸네일도 완료라고 씀
 function setDone(o) {
@@ -1682,7 +1708,7 @@ function homeCards() {
   const moved = new Set(up.map(b => b.snippet.title.trim()));
   sp.filter(b => !moved.has(b.snippet.title.trim())).forEach(b => { const t = new Date(b.snippet.scheduledStartTime); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났습니다' : '예약됨 ✓ 그날 앞 예배가 끝나면 자동 준비', ok: +t >= now, t: +t }); });
   out.sort((a, b) => a.t - b.t);
-  const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) { n.k = 'nx'; n.bd = '다음 방송'; }
+  const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) { n.k = 'nx'; n.bd = '예정 방송'; }
   out.forEach(x => { x.bd = x.bd || '정규 방송'; });
   return out;
 }
@@ -1731,7 +1757,7 @@ function renderHome() {
       };
       bt.append(x);
     } else {
-      const e = mk('button', '', '고치기'), l = mk('button', '', '링크 복사'); e.type = l.type = 'button';
+      const e = mk('button', '', '제목 수정'), l = mk('button', '', '링크 복사'); e.type = l.type = 'button';
       e.onclick = () => { status(''); go('edit'); if (current && current.id === b.id) { if (localStorage.getItem('yt_draft_' + b.id)) status('저장하지 않은 제목이 남아 있습니다. "유튜브에 적용"을 눌러야 반영됩니다.', 'ok'); return; } e.disabled = true; select(b.id).catch(x => { go('home'); status(x.message, 'err'); }).finally(() => { e.disabled = false; }); };
       l.onclick = () => copyLink(b.id, l);
       if (c.quick) {
@@ -1781,7 +1807,7 @@ async function fontUse(f) {
 function fitTitle() {  // 글꼴마다 폭이 달라서 ON AIR 앞까지(아이폰은 화면 폭)에 맞게 줄임
   const b = document.querySelector('h1 b'), a = $('air').getBoundingClientRect(); b.style.fontSize = '';
   const g = document.createRange(); g.selectNodeContents(b); const w = g.getBoundingClientRect().width, top = $('topBar').getBoundingClientRect();
-  const room = innerWidth >= 700 ? a.left - top.left - 20 : top.width - 8;
+  const room = a.left - top.left - (innerWidth >= 700 ? 20 : 12);
   if (w > room) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * room / w * 10) / 10 + 'px';
 }
 $('fontFile').onchange = async () => {
