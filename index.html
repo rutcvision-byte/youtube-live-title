@@ -400,7 +400,7 @@
   /* 방송 뒤 할 일: ① 재생목록으로 이동 ② 다음 방송 설정. 버튼을 눌러도 한 줄 그대로라 카드 높이가 바뀌지 않음 */
   .bc .sub.due { color:#ffc857; }  /* 자동화가 할 예정인 일. 끝난 일은 초록 */
   .bc.end { --c:#8b949e; } .bc.end .bd { background:#59626c; }
-  .bc.end .pic img { filter:saturate(.12) brightness(.5); } .bc.end :is(.hd, h3, .sub, .fin) { opacity:.68; } .bc.end :is(.pvb, .sub, .fin) { filter:saturate(.3); }  /* 끝난 방송은 색을 거의 빼고 썸네일을 절반으로, 글씨는 조금 어둡게. 누를 버튼은 그대로 */
+  .bc.end .pic img { filter:saturate(.45) brightness(.6); } .bc.end :is(.hd, h3, .sub, .fin) { opacity:.76; } .bc.end :is(.pvb, .sub, .fin) { filter:saturate(.55); }  /* 끝난 방송은 색을 절반쯤 빼고 썸네일을 어둡게, 글씨는 조금 어둡게. 누를 버튼은 그대로 */
   @media (max-width:699px) { .bc.end .pic { display:none; } .bc.end .in { padding-top:4px; } }  /* 휴대폰은 끝난 방송의 썸네일을 아예 숨김. 옆으로 나란한 맥과 아이패드는 자리가 비므로 어둡게만 */
   @media (max-width:699px) { #cards .bc.end .sub { font-size:clamp(13px,3.7vw,15px); letter-spacing:-.045em; } }
   #cards .bc .bt .now { flex:1.7 1 0; display:flex; align-items:center; justify-content:center; gap:.5em; }
@@ -679,7 +679,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-18';
+const VERSION = '2026-12-31-19';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
