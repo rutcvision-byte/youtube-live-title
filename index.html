@@ -1257,7 +1257,7 @@ function cutShow() {
   $('cutMenu').replaceChildren(mk('p', '', l.length ? '영상을 고르면 편집 화면이 열립니다' : '최근 7일 안에 끝난 영상이 없습니다'), ...l.map(b => {
     const d = new Date(b.snippet.actualStartTime), w = cutConv(b), v = w ? null : cutDone(b), x = mk('button', v ? 'cut' : w ? 'conv' : ''), hd = cutHd[b.id]; x.type = 'button';
     if (hd) x.title = `유튜브가 알려 준 값: 화질 ${(hd.def || '모름').toUpperCase()}, 처리 ${{ processing: '중', succeeded: '끝남', failed: '실패', terminated: '중단' }[hd.st] || '모름'}`;
-    x.append(mk('span', '', `${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`), mk('b', '', endSvc(b)), mk('i', v === null ? 'q' : '', w ? 'HD 변환 중' : v === null ? '확인 중' : v ? '자름 ✓' : '자르기 전'));
+    x.append(mk('span', '', `${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`), mk('b', '', endSvc(b)), mk('i', v === null ? 'q' : '', w ? 'HD 변환 중' : v === null ? '확인 중' : v ? '편집 완료 ✓' : '편집 대기'));
     x.onclick = () => { openStudio('/video/' + b.id + '/editor'); close(); }; return x;
   }), (() => { const x = mk('button', 'all', '유튜브 스튜디오 첫 화면 열기'); x.type = 'button'; x.onclick = () => { openStudio('/'); close(); }; return x; })());
 }
