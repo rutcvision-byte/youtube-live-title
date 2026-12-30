@@ -393,7 +393,7 @@
   #cutMenu { position:absolute; z-index:30; width:430px; max-width:calc(100vw - 24px); padding:12px; border-radius:10px; background:#15181b; border:1px solid #3b424a; box-shadow:0 14px 40px #000c; } #cutMenu[hidden] { display:none; }
   #cutMenu p { margin:2px 6px 10px; font-size:15px; color:#aab1b8; }
   #cutMenu button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; margin:0 0 6px; padding:8px 12px; border-radius:7px; background:#22262a; color:#f3f5f6; font-size:17px; font-weight:600; text-align:left; box-shadow:none; }
-  #cutMenu button span { min-width:76px; color:#aab1b8; font-variant-numeric:tabular-nums; } #cutMenu button i { margin-left:auto; font-style:normal; font-size:15px; color:#f2b3d6; } #cutMenu button.cut { opacity:.6; } #cutMenu button.cut i { color:#7af0a2; } #cutMenu button i.q { color:#8b949e; }
+  #cutMenu button span { min-width:76px; color:#aab1b8; font-variant-numeric:tabular-nums; } #cutMenu button i { margin-left:auto; font-style:normal; font-size:15px; color:#f2b3d6; } #cutMenu button:is(.cut, .conv) { opacity:.6; } #cutMenu button.cut i { color:#7af0a2; } #cutMenu button i.q { color:#8b949e; }
   #cutMenu button.all { margin:8px 0 0; justify-content:center; background:none; color:#aab1b8; font-size:15px; } @media (hover:hover) { #cutMenu button:hover { background:#2d3338; } }
   .kR { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6'/%3E%3C/svg%3E"); }
   .kN { --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 13.500h6L10 21l8-10.500h-6z'/%3E%3C/svg%3E"); }
@@ -679,7 +679,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-20';
+const VERSION = '2026-12-31-21';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1222,25 +1222,28 @@ $('cPrev').onclick = () => cStep(-1); $('cNext').onclick = () => cStep(1);
 $('cards').addEventListener('scroll', cArr, { passive: true }); new ResizeObserver(cArr).observe($('cards'));
 // 스튜디오 편집: 최근 7일의 새벽, 수요, 금요 영상 목록. 고르면 유튜브 스튜디오 편집 화면을 엶. 저장은 되돌릴 수 없어서 자르기와 저장은 사람이 직접 함
 // 영상 길이가 방송한 시간보다 2분 넘게 짧으면 자른 것으로 봄
-const cutLen = {}; let cutAt = 0;
+// 유튜브가 HD로 바꾸는 동안에는 편집할 수 없어서 "HD 변환 중"으로 보임. 끝난 지 이틀이 지나면 값과 상관없이 자를 수 있는 것으로 봄
+const cutLen = {}, cutHd = {}; let cutAt = 0;
 const openStudio = p => window.open('https://studio.youtube.com' + p, '_blank', 'noopener');
 const cutList = () => ((home && home.done) || []).filter(b => b.snippet.actualStartTime && b.snippet.actualEndTime && endSvc(b) && b.status.privacyStatus !== 'unlisted' && Date.now() - new Date(b.snippet.actualEndTime) < 7 * 86400000 && new Date(b.snippet.actualEndTime) - new Date(b.snippet.actualStartTime) >= 1800000)
   .sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime));
 const cutDone = b => cutLen[b.id] ? (new Date(b.snippet.actualEndTime) - new Date(b.snippet.actualStartTime)) / 1000 - cutLen[b.id] > 120 : null;  // null: 아직 모름
+const cutConv = b => { const v = cutHd[b.id]; return !!v && Date.now() - new Date(b.snippet.actualEndTime) < 2 * 86400000 && (v.def === 'sd' || v.st === 'processing' && !cutDone(b)); };
 async function cutScan(force) {
   if (!home || !token || Date.now() > tokenExp - 60000 || Date.now() - cutAt < (force ? 5000 : 600000)) return; cutAt = Date.now();
   const ids = cutList().map(b => b.id); if (!ids.length) return;
-  ((await api('/videos?part=contentDetails&id=' + ids.join(','))).items || []).forEach(v => { const m = ((v.contentDetails || {}).duration || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); if (m) cutLen[v.id] = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); });
+  ((await api('/videos?part=contentDetails,processingDetails&id=' + ids.join(','))).items || []).forEach(v => { cutHd[v.id] = { def: (v.contentDetails || {}).definition, st: (v.processingDetails || {}).processingStatus }; const m = ((v.contentDetails || {}).duration || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); if (m) cutLen[v.id] = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); });
   cutShow();
 }
 function cutShow() {
-  const l = cutList(), left = l.filter(b => cutDone(b) === false).length; $('hdCut').classList.toggle('hot', left > 0);
+  const l = cutList(), left = l.filter(b => cutDone(b) === false && !cutConv(b)).length; $('hdCut').classList.toggle('hot', left > 0);
   if ($('cutMenu').hidden) return;
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const close = () => cutOpen(false);
   $('cutMenu').replaceChildren(mk('p', '', l.length ? '영상을 고르면 편집 화면이 열립니다' : '최근 7일 안에 끝난 영상이 없습니다'), ...l.map(b => {
-    const d = new Date(b.snippet.actualStartTime), v = cutDone(b), x = mk('button', v ? 'cut' : ''); x.type = 'button';
-    x.append(mk('span', '', `${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`), mk('b', '', endSvc(b)), mk('i', v === null ? 'q' : '', v === null ? '확인 중' : v ? '자름 ✓' : '자르기 전'));
+    const d = new Date(b.snippet.actualStartTime), w = cutConv(b), v = w ? null : cutDone(b), x = mk('button', v ? 'cut' : w ? 'conv' : ''), hd = cutHd[b.id]; x.type = 'button';
+    if (hd) x.title = `유튜브가 알려 준 값: 화질 ${(hd.def || '모름').toUpperCase()}, 처리 ${{ processing: '중', succeeded: '끝남', failed: '실패', terminated: '중단' }[hd.st] || '모름'}`;
+    x.append(mk('span', '', `${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`), mk('b', '', endSvc(b)), mk('i', v === null ? 'q' : '', w ? 'HD 변환 중' : v === null ? '확인 중' : v ? '자름 ✓' : '자르기 전'));
     x.onclick = () => { openStudio('/video/' + b.id + '/editor'); close(); }; return x;
   }), (() => { const x = mk('button', 'all', '유튜브 스튜디오 첫 화면 열기'); x.type = 'button'; x.onclick = () => { openStudio('/'); close(); }; return x; })());
 }
