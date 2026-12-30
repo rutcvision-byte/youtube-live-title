@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-v2.png">
 <meta name="theme-color" content="#24272b">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@700&family=Tilt+Neon&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root { --bg:#24272b; --card:#303338; --line:#4a4f56; --text:#eef0f2; --muted:#bcc2c9; --red:#ff5a4c; --blue:#3ea6ff; --green:#2ecc71; }
@@ -289,6 +289,20 @@
     #week { flex:1 1 0; min-height:0; display:flex; flex-direction:column; padding:14px 18px; margin-bottom:0; } .wkH { margin-bottom:6px; } .wkH button { padding:6px 14px; }
     .wd h3 { padding-bottom:5px; } .we, .we.sp { display:flex; align-items:center; gap:9px; margin-top:6px; padding:5px 9px; font-size:17px; white-space:nowrap; } .we b { overflow:hidden; text-overflow:ellipsis; } .we i { margin-left:auto; }
   }
+  /* 카본 배경과 네온 ON AIR */
+  :root { --bgc:#131416; --pat:linear-gradient(115deg,#0000,#ffffff0b 35%,#0000 55%,#ffffff08 80%,#0000),url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27h%27%20x1=%270%27%20x2=%270%27%20y1=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%23303338%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%231d1f22%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%27v%27%20x1=%270%27%20x2=%271%27%20y1=%270%27%20y2=%270%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%2317191b%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%230e0f10%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2712%27%20height=%2712%27%20fill=%27url%28%23v%29%27/%3E%3Crect%20x=%270%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-12%27%20y=%270%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%273%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-9%27%20y=%273%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%276%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-6%27%20y=%276%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%279%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3Crect%20x=%27-3%27%20y=%279%27%20width=%276%27%20height=%272.6%27%20fill=%27url%28%23h%29%27/%3E%3C/svg%3E) 0 0/12px 12px; }
+  html { background:var(--bgc); } body, #topBar { background:var(--pat), var(--bgc); background-attachment:fixed; }
+  .card { background:linear-gradient(#212327,#17191c); box-shadow:inset 0 1px 0 #ffffff22, 0 0 0 1px #3a3e44, 0 4px 14px #000a; } h1 b { color:#c9ced4; }
+  @media (min-width:1000px) { .we:not(.sp) { background:#2a2d32; } }
+  #topBar #air { position:relative; font-family:"Tilt Neon",Roboto,sans-serif; font-weight:400; white-space:nowrap; letter-spacing:.04em; background:#0b0506; border:0; border-radius:9px; color:#6b3a38; text-shadow:0 1px 1px #000; box-shadow:inset 0 0 0 1px #2c1a1a, 0 4px 10px #000a; }
+  #air::before { content:''; position:absolute; inset:5px; border:2px solid #4a2525; border-radius:6px; }
+  #topBar #air.on { color:#fff1ee; text-shadow:0 0 3px #ffb9ae, 0 0 9px #ff4a36, 0 0 20px #ff2412, 0 0 42px #ff1500; background:radial-gradient(#4a0d08,#140405 75%); box-shadow:inset 0 0 0 1px #5a1a14, 0 0 26px #ff240f66; }
+  #air.on::before { border-color:#ffd6cf; box-shadow:0 0 5px #ff5a45, 0 0 13px #ff2412, inset 0 0 5px #ff5a45, inset 0 0 13px #ff2412; }
+  @media (max-width:699px) { #topBar #air { padding:0 14px; font-size:18px; letter-spacing:0; } }
+  @media (min-width:700px) and (max-width:999px) { #topBar #air { padding:0 18px; } }
+  @media (min-width:1000px) and (max-width:1699px) { #topBar #air { width:150px; font-size:29px; } }
+  @media (min-width:1400px) and (max-width:1699px) { #topBar #air { width:230px; font-size:46px; } }
+  @media (min-width:1700px) { #topBar #air { grid-row:1 / 3; align-self:center; width:340px; height:128px; font-size:78px; border-radius:16px; } #air::before { inset:9px; border-width:4px; border-radius:11px; } #tabs button { flex-basis:150px; } }
 </style>
 </head>
 <body data-tab="home">
@@ -454,7 +468,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-8';
+const VERSION = '2026-12-30-9';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
