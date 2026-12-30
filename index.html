@@ -158,6 +158,10 @@
   button.save { background:linear-gradient(#ee3b2d,#c4150a); color:#fff; font-size:25px; min-height:84px; box-shadow:inset 0 2px 0 #ffffff55, 0 5px 0 #5c0a05, 0 0 26px #ff2d1f55; margin-bottom:8px; }
   button.small { background:linear-gradient(#484d54,#363a40); border:0; color:#e6e9ec; }
   :is(button, summary, a, input, textarea, select):focus-visible { outline:3px solid #8ed0ff; outline-offset:2px; }
+  .bc .bt button.arm { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:12px; background:linear-gradient(#e0392b,#a81f14); color:#fff; }
+  .bc .bt button.arm b { min-width:1.7em; padding:1px 0; border-radius:5px; background:#0005; font-variant-numeric:tabular-nums; }
+  .bc .bt button.arm::after { content:''; position:absolute; left:0; bottom:0; width:100%; height:3px; background:#fff; transform-origin:left; animation:armLeft 5s linear forwards; }
+  @keyframes armLeft { to { transform:scaleX(0); } }
   .chips button, .preset .del { background:linear-gradient(#53585f,#3d4147); margin-bottom:3px; }
   .chips button.on, .keys button.on { background:linear-gradient(#ffd877,#f0a81c); color:#2a1a00; box-shadow:inset 0 1px 0 #ffffff88, 0 3px 0 #15171a, 0 0 14px #f0a81c77; }
   .chips button.pv-private { color:#ffa69e; }
@@ -468,7 +472,7 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-30-10';
+const VERSION = '2026-12-30-11';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1675,11 +1679,16 @@ function renderHome() {
     hd.append(mk('span', 'bd', c.bd), mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
     if (!b) bt.append(mk('span', '', '자동으로 준비됩니다'));
     else if (c.box) {
-      const x = mk('button', '', '등록 취소'); let arm = 0; x.type = 'button';
+      const x = mk('button', '', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
+      const calm = () => { clearInterval(tm); left = 0; x.classList.remove('arm'); x.textContent = '등록 취소'; };
       x.onclick = async () => {
-        if (Date.now() > arm) { arm = Date.now() + 4000; x.textContent = '한 번 더 누르면 취소됩니다'; setTimeout(() => { x.textContent = '등록 취소'; }, 4000); return; }
-        x.disabled = true;
-        try { await api('/liveBroadcasts?id=' + b.id, { method: 'DELETE' }); home.sp = home.sp.filter(y => y !== b); renderHome(); status('등록을 취소했습니다: ' + b.snippet.title, 'ok'); } catch (e) { x.disabled = false; status('취소 실패: ' + e.message, 'err'); }
+        if (!left) {  // 첫 번째 누름: 빨갛게 바뀌고 5초를 셈
+          left = 5; from = Date.now(); x.classList.add('arm'); x.replaceChildren('한 번 더 누르면 취소됩니다', mk('b', '', '5'));
+          tm = setInterval(() => { left = 5 - Math.floor((Date.now() - from) / 1000); if (left <= 0) calm(); else x.lastChild.textContent = left; }, 100); return;
+        }
+        if (Date.now() - from < 500) return;  // 실수로 빠르게 두 번 누른 것은 취소로 보지 않음
+        calm(); x.disabled = true; x.textContent = '취소하는 중...';
+        try { await api('/liveBroadcasts?id=' + b.id, { method: 'DELETE' }); home.sp = home.sp.filter(y => y !== b); renderHome(); status('등록을 취소했습니다: ' + b.snippet.title, 'ok'); } catch (e) { x.disabled = false; calm(); status('취소 실패: ' + e.message, 'err'); }
       };
       bt.append(x);
     } else {
