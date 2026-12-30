@@ -348,10 +348,10 @@
   /* 두 시계 모두 이름을 붙임. 자리가 좁으면 이름을 숫자 위에, 넓은 맥에서는 숫자 왼쪽에 */
   #ckL { color:#19b8ff; white-space:nowrap; font-weight:700; line-height:1.1; }
   @media (min-width:700px) {
-    #topBar :is(#cd, #clock) { flex:1 1 auto; width:auto; height:76px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:0 14px; } #topBar :is(#cdL, #ckL) { font-size:15px; } #topBar :is(#cd, #clock) svg { height:44px; }
+    #topBar :is(#cd, #clock) { flex:1 1 0; min-width:0; width:auto; height:76px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:0 8px; } #topBar :is(#cdL, #ckL) { font-size:15px; } #topBar :is(#cd, #clock) svg { height:44px; }
   }
   @media (min-width:700px) and (max-width:999px) { #topBar :is(#cd, #clock, #autoStat) { height:72px; } #topBar #clocks { width:470px; } #topBar :is(#cd, #clock) svg { height:42px; } }
-  @media (min-width:1000px) and (max-width:1199px) { #topBar :is(#cd, #clock) { padding:0 10px; } #topBar :is(#cd, #clock) svg { height:41px; } }
+  @media (min-width:1000px) and (max-width:1199px) { #topBar :is(#cd, #clock) svg { height:40px; } }
   @media (min-width:2000px) {
     #topBar { --g:800px; } #topBar :is(#cd, #clock) { flex-direction:row; justify-content:space-between; gap:14px; padding:0 20px; } #topBar :is(#cdL, #ckL) { font-size:24px; } #topBar :is(#cd, #clock) svg { height:50px; }
   }
