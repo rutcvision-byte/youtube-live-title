@@ -470,6 +470,9 @@
   @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we.off { background:#24272b; } .we.we.past { background:#191b1e; } }
   /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록. 완료와 없음은 블록 없이 같은 어두운 회색 */
   @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:none; } .we.off :is(span, b, i) { color:#6a7078; } }
+  /* 바로 다음에 할 방송: 테두리는 그대로 두고 블록 바탕만 같은 박자로 연하게 밝아졌다 어두워짐 */
+  .we.nxt { position:relative; isolation:isolate; } .we.nxt::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; --lo:0; background:#6cbcff1a; animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); } .we.sp.nxt::after { background:#ffc93f16; }
+  @media (prefers-reduced-motion:reduce) { .we.nxt::after { animation:none; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
   @media (prefers-reduced-motion:reduce) { #tabs #hdCut.new:not(#_), .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
@@ -690,7 +693,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-29';
+const VERSION = '2026-12-31-30';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -2370,11 +2373,12 @@ function renderHome() {
   });
   // 끝난 방송 기록이 있으면 끝나자마자 "완료". 2시간이 지났는데 기록을 못 찾으면 "지남"
   const over = o => ((home && home.done) || []).some(b => b.snippet.actualEndTime && Math.abs(new Date(b.snippet.actualStartTime || b.snippet.scheduledStartTime || b.snippet.actualEndTime) - o.t) < 3600000) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
+  const isLive = !!((home && home.live) || []).length; let nxt = false;  // 바로 다음에 할 방송 하나. 시작이 늦어져도 정규는 20분, 특별 방송은 2시간까지 다음 방송으로 봄
   $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
     const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : 'up', s: o.off ? '없음' : over(o) || '자동' }))
       .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d)).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows).sort((a, b) => a.t - b.t);
-    rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); if (r.c === 'liv') blinkSync(e.lastChild); w.append(e); });
+    rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); if (r.c === 'liv') blinkSync(e.lastChild); if (!nxt && (r.c === 'up' || r.c === 'sp') && r.t > Date.now() - (r.c === 'sp' ? 120 : isLive ? 0 : 20) * 60000) { nxt = true; e.classList.add('nxt'); blinkSync(e); } w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
     return w;
   }));
