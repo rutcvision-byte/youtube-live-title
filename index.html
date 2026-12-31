@@ -470,8 +470,8 @@
   @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we.off { background:#24272b; } .we.we.past { background:#191b1e; } }
   /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록. 완료와 없음은 블록 없이 같은 어두운 회색 */
   @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:none; } .we.off :is(span, b, i) { color:#6a7078; } }
-  /* 바로 다음에 할 방송: 테두리만 같은 박자로 서서히 밝아졌다 어두워짐 */
-  .we.nxt { position:relative; } .we.nxt::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; --lo:0; box-shadow:inset 0 0 0 2px #7cc6ff, inset 0 0 10px #6cbcff80; animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); } .we.sp.nxt::after { box-shadow:inset 0 0 0 2px #ffd257, inset 0 0 10px #ffc93f80; }
+  /* 바로 다음에 할 방송: 테두리는 그대로 두고 블록 바탕만 같은 박자로 연하게 밝아졌다 어두워짐 */
+  .we.nxt { position:relative; isolation:isolate; } .we.nxt::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; --lo:0; background:#6cbcff33; animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); } .we.sp.nxt::after { background:#ffc93f2b; }
   @media (prefers-reduced-motion:reduce) { .we.nxt::after { animation:none; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
