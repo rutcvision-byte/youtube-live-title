@@ -860,7 +860,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-49';
+const VERSION = '2026-12-31-50';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1462,7 +1462,7 @@ async function loadLive(keepId) {
   const q = s => api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=' + (s === 'completed' ? 20 : 10));
   const [a, u, c] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({}))]);
   // 끝난 방송 목록만 못 받으면 마지막으로 받은 것을 씀. 비워 두면 끝난 방송 카드가 사라졌다가 새로고침 때 다시 나옴
-  if (c.items) { try { localStorage.setItem('yt_done', JSON.stringify([...c.items].sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || '')).slice(0, 5))); } catch {} }
+  if (c.items) { try { localStorage.setItem('yt_done', JSON.stringify([...c.items].sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || '')).slice(0, 12))); } catch {} }
   else { c.items = home && home.done; if (!c.items || !c.items.length) try { c.items = JSON.parse(localStorage.getItem('yt_done') || '[]'); } catch { c.items = []; } }
   lastSig = liveSig(a, u); const boxes = (u.items || []).filter(spBox);
   // 평소 쓰는 스트림 키 = 가장 최근에 끝난 방송에 연결된 키
@@ -2590,18 +2590,24 @@ function renderHome() {
   const extra = cards.filter(c => c.b && c.k !== 'pgm' && c.k !== 'end' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
   // 지금 송출 중인 방송을 편성표의 예배와 맞춤: 제목의 날짜와 예배로 찾고, 제목이 아직 안 바뀌었으면 시작 시각이 가까운 예배로 봄
   const week = regDays(7), liveRows = [], onSvc = new Set();
+  const svcOf = (b, st) => { const p = readTitle(b.snippet.title), all = week[0].l.filter(o => !o.off); return !p.special && (all.find(o => o.svc === p.svc && p.d && ymd(p.d) === ymd(o.t) && Math.abs(o.t - st) < 3 * 3600000) || all.find(o => Math.abs(o.t - st) < 3600000)); };
   ((home && home.live) || []).forEach(b => {
-    const p = readTitle(b.snippet.title), st = +new Date(b.snippet.actualStartTime || Date.now()), all = week[0].l.filter(o => !o.off);
-    const o = !p.special && (all.find(o => o.svc === p.svc && p.d && ymd(p.d) === ymd(o.t) && Math.abs(o.t - st) < 3 * 3600000) || all.find(o => Math.abs(o.t - st) < 3600000));
+    const st = +new Date(b.snippet.actualStartTime || Date.now()), o = svcOf(b, st);
     if (o) onSvc.add(o); else liveRows.push({ t: st, at: hhmm(new Date(st)), n: shortTitle(b), c: 'liv', s: '방송 중' });
   });
+  // 오늘 끝난 방송: 정규 방송이면 그 줄이 "완료", 직접 켠 특별 방송은 따로 한 줄로 남김. 10분이 안 되는 시험 송출은 빼고, 끊겼다가 같은 이름으로 다시 켠 것은 한 줄로
+  const ended = new Set(), endRows = [];
+  [...((home && home.done) || [])].filter(b => b.snippet.actualStartTime && b.snippet.actualEndTime && ymd(new Date(b.snippet.actualStartTime)) === ymd(new Date())).sort((x, y) => x.snippet.actualStartTime.localeCompare(y.snippet.actualStartTime)).forEach(b => {
+    const st = +new Date(b.snippet.actualStartTime), o = svcOf(b, st), n = shortTitle(b); if (o) { ended.add(o); return; }
+    if (new Date(b.snippet.actualEndTime) - st >= 600000 && !endRows.concat(liveRows).some(r => r.n === n)) endRows.push({ t: st, at: hhmm(new Date(st)), n, c: 'past', s: '완료' });
+  });
   // 끝난 방송 기록이 있으면 끝나자마자 "완료". 2시간이 지났는데 기록을 못 찾으면 "지남"
-  const over = o => ((home && home.done) || []).some(b => b.snippet.actualEndTime && Math.abs(new Date(b.snippet.actualStartTime || b.snippet.scheduledStartTime || b.snippet.actualEndTime) - o.t) < 3600000) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
+  const over = o => ended.has(o) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
   const isLive = !!((home && home.live) || []).length; let nxt = isLive;  // 방송 중에는 깜박이지 않음. 바로 다음에 할 방송 하나. 시작이 늦어져도 정규는 20분, 특별 방송은 2시간까지 다음 방송으로 봄
   $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
     const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : 'up', s: o.off ? '없음' : over(o) || '자동' }))
-      .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d)).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows).sort((a, b) => a.t - b.t);
+      .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d) && !(!i && endRows.some(r => r.n === shortTitle(c.b)))).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows.concat(endRows)).sort((a, b) => a.t - b.t);
     rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', noEng(r.n)), mk('i', '', r.s)); e.title = r.n; if (r.c === 'liv') blinkSync(e.lastChild); if (!nxt && (r.c === 'up' || r.c === 'sp') && r.t > Date.now() - (r.c === 'sp' ? 120 : 20) * 60000) { nxt = true; e.classList.add('nxt'); blinkSync(e); } w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
     return w;
