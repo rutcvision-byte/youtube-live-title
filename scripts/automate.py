@@ -6,7 +6,7 @@
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (이미 있는 예정 방송을 바꿈. 성공 알림*)
    - 예정 방송이 없으면 새로 만들지 않고(예약 시각이 보이므로) 생길 때까지 다시 확인. 안 되면 3분(구역공과는 15분, 예정 방송이 없을 때는 1시간) 뒤 알림. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
-   - 시작 전에 제목·공개 범위가 바뀌었거나 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림 (송출 시작은 유튜브가 알려 주므로 알리지 않음)
+   - 시작 전에 제목·공개 범위가 바뀌었거나(방송 중에 바꾼 제목은 알리지 않음) 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림 (송출 시작은 유튜브가 알려 주므로 알리지 않음)
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
    - 앱에서 등록한 임시 예배(공개): 그날 앞 예배가 끝난 뒤 예정 방송에 제목·썸네일을 넣고 재생목록에 먼저 넣음. 등록 내용은 유튜브의 비공개 예약에 있고, 옮긴 뒤 그 예약은 지움
@@ -701,7 +701,8 @@ def check_service(done, live, up):
             if vid and b and near:
                 if b['status']['privacyStatus'] != 'public' and not ended(b):
                     raise Pending('공개 방송이 아님')
-                if not is_service(title_of(b), svc, d) and not retouched(title_of(b), svc, d) and not ended(b):
+                mine_live = b in live and vid in [x['id'] for x in on]  # 준비한 방송이 나간 뒤에 바뀐 제목은 사용자가 직접 바꾼 것(1강→2강, 구역공과→주일 1부)이라 알리지 않음. 엉뚱한 방송이 나가면 알림
+                if not is_service(title_of(b), svc, d) and not retouched(title_of(b), svc, d) and not ended(b) and not mine_live:
                     raise Pending('설정한 뒤에 제목이 바뀌었음')
             if NOW < start and not on:
                 rest = [b for b in up if sid_of(b) == sid and (not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= start + GRACE)]
