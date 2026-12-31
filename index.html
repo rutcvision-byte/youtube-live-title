@@ -127,7 +127,7 @@
   .monT .lb .muted { display:block; margin-top:2px; }
   .monT .mp { display:inline-block; padding:3px 8px; white-space:nowrap; }
   /* 아이패드·맥처럼 넓으면 예약과 결과를 나란히 */
-  .monG { display:grid; gap:16px; margin-top:14px; } @container (min-width:640px) { .monG { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } .mBox:is(.now, .bad) { align-self:stretch; } }
+  .monG { display:grid; gap:16px; margin-top:14px; } @container (min-width:640px) { .monG { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } .mBox:is(.now, .bad) { grid-column:1 / -1; } }
   .mBox { --k:#7d8590; background:#1b1d20; border:1px solid #474c53; border-top:4px solid var(--k); border-radius:8px; padding:0 16px 8px; min-width:0; overflow:hidden; }
   .mBox.now { --k:#ffc93f; } .mBox.soon { --k:#3ea6ff; } .mBox.week { --k:#2ecc71; } .mBox.bad { --k:#8a5a56; } .mBox.bad.hot { --k:#ff4a3a; background:#2a1513; }
   @media (max-width:699px) { #monCard { padding:16px 10px; } .mBox { padding:0 10px 6px; } .mBox .mTop { margin:0 -10px 4px; padding:10px; } .mBox .monT .dy { width:56px; } .mBox .monT :is(th, td):nth-last-child(3) { width:54px; } .mBox .monT :is(th, td):last-child { width:62px; } }
@@ -693,7 +693,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-32';
+const VERSION = '2026-12-31-33';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -1028,9 +1028,10 @@ function renderMon() {
   const g = mk('div', 'monG'), ALL = ['fail', 'retry', 'fixed', 'done', 'wait', 'none'];
   g.append(panel('now', `오늘 ${dName(today)}`, chips([today], ALL), now.length ? table('오늘', [today]) : mk('p', 'muted', '오늘 기록이 아직 없습니다. 자동화가 다음에 실행되면 나타납니다.')));
   const fails = [today, ...past].flatMap(d => items(d).filter(v => v.failed || v.s === 'fail').map(v => row(d, v, true))), open1 = [today, ...past].flatMap(items).filter(v => v.s === 'fail').length;
-  g.append(panel('bad' + (open1 ? ' hot' : ''), '실패 기록 (최근 2주)', chips([today, ...past], ['fail', 'fixed']), ...(fails.length ? fails : [mk('p', 'muted', '실패한 일이 없습니다.')])));
   g.append(panel('soon', '앞으로 7일 예약', chips(soon, ALL), soon.length ? table('앞으로 7일 예약', soon) : mk('p', 'muted', '예약된 일이 없습니다.')));
   g.append(panel('week', '지난 7일 결과', chips(week, ALL), week.length ? table('지난 7일 결과', week) : mk('p', 'muted', '기록이 없습니다.')));
+  // 실패 기록은 가끔만 보므로 맨 아래(기택 님 결정). 지금 문제는 맨 위 배지와 전광판이 알림
+  g.append(panel('bad' + (open1 ? ' hot' : ''), '실패 기록 (최근 2주)', chips([today, ...past], ['fail', 'fixed']), ...(fails.length ? fails : [mk('p', 'muted', '실패한 일이 없습니다.')])));
   body.append(g);
   if (older.length) body.append(mk('div', 'monH', '더 지난 결과'));
   older.forEach(d => {
