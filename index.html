@@ -2467,8 +2467,8 @@ const snd = { on: false, v: 100, at: 0 }; try { const v = +localStorage.getItem(
 const sndDo = (func, ...args) => tvSay({ event: 'command', func, args });
 function sndSet(on, v) {
   if (v) { snd.v = v; try { localStorage.setItem('yt_vol', v); } catch {} }
-  const turn = on && !snd.on; snd.on = on; snd.at = Date.now(); if (on) { sndDo('setVolume', snd.v); sndDo('unMute'); } else sndDo('mute'); sndDraw();
-  if (turn) setTimeout(() => { if (snd.on && tvW && tvW.m) sndNo(); }, 2000);
+  const turn = on && !snd.on; snd.on = on; snd.at = Date.now(); snd.wait = true; if (on) { sndDo('setVolume', snd.v); sndDo('unMute'); } else sndDo('mute'); sndDraw();
+  const at = snd.at; if (turn) setTimeout(() => { if (snd.on && snd.at === at && tvW && tvW.m) sndNo(); }, 3000);
 }
 function sndNo() { snd.on = false; snd.at = 0; sndDo('mute'); sndDo('playVideo'); sndDraw(); status('이 기기에서는 방송 화면 안의 스피커를 눌러야 소리가 켜집니다.', 'err'); }  // 아이폰 등은 밖에서 소리를 켜는 것을 막을 때가 있음
 function sndDraw() {
@@ -2483,10 +2483,11 @@ function sndBox() {
 }
 function sndIn(w, i) {  // 재생기가 알려 주는 소리 상태. 방송 화면 안에서 직접 바꾼 것도 따라감
   if (typeof i.muted === 'boolean') w.m = i.muted;
-  if (w.st === 1 && !w.back) { w.back = true; if (snd.on) { snd.at = Date.now(); sndDo('setVolume', snd.v); sndDo('unMute'); } return; }  // 새로 연결됨: 켜 두었던 소리를 되돌림
+  if (w.st === 1 && !w.back) { w.back = true; if (snd.on) { snd.at = Date.now(); snd.wait = true; sndDo('setVolume', snd.v); sndDo('unMute'); } return; }  // 새로 연결됨: 켜 두었던 소리를 되돌림
   if (!w.back) return; if (w.st === 2 && snd.on && Date.now() - snd.at < 2000) { sndNo(); return; }
-  if (Date.now() - snd.at < 1500) return; let c = false;
-  if (typeof i.muted === 'boolean' && i.muted === snd.on) { snd.on = !i.muted; c = true; }
+  // 방금 누른 것이 재생기에 닿기 전의 옛 상태를 따라가면 눌러도 되돌아가 버림. 누른 대로 됐다는 답이 올 때까지(길어야 4초) 기다리고, 그 뒤에도 0.5초 동안 그대로일 때만 따라감
+  const age = Date.now() - snd.at; if (snd.wait && (i.muted === !snd.on || age > 4000)) snd.wait = false; if (snd.wait || age < 1500) return; let c = false;
+  if (typeof i.muted === 'boolean') { clearTimeout(snd.t); if (i.muted === snd.on) { const at = snd.at; snd.t = setTimeout(() => { if (snd.at === at && tvW === w && w.m === snd.on) { snd.on = !w.m; sndDraw(); } }, 500); } }
   if (typeof i.volume === 'number' && i.volume > 0 && Math.round(i.volume) !== snd.v) { snd.v = Math.round(i.volume); try { localStorage.setItem('yt_vol', snd.v); } catch {} c = true; }
   if (c) sndDraw();
 }
