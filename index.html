@@ -860,7 +860,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-50';
+const VERSION = '2026-12-31-51';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1215,14 +1215,14 @@ let lastSig = '';
 const formal = t => noDot(t).replace(/확인해 주세요/g, '확인하시기 바랍니다').replace(/넣어 주세요/g, '넣으시기 바랍니다').replace(/없어요/g, '없습니다').replace(/못했어요/g, '못했습니다').replace(/실패했어요/g, '실패했습니다').replace(/두었어요/g, '두었습니다').replace(/오류예요/g, '오류입니다');
 // 가운데 점(·)은 화면에 쓰지 않음(기택 님 취향). 자동화 기록의 이름도 보여 줄 때만 바꿈
 const noDot = t => String(t).replace(/ 제목·썸네일 설정/g, ' 세팅').replace(/제목·썸네일/g, '제목과 썸네일').replace(/다시보기·조찬당회/g, '다시보기와 조찬당회').replace(/\s*·\s*/g, ', ');
-function liveSig(a, u) { return [a, u].map(x => (x.items || []).map(b => b.id + ':' + (b.status && b.status.lifeCycleStatus)).sort().join(',')).join('|'); }
+function liveSig(a, u) { return [a, u].map(x => (x.items || []).map(b => b.id + ':' + (b.status && b.status.lifeCycleStatus) + (x === a ? (b.snippet || {}).title : '')).sort().join(',')).join('|'); }  // 방송 중 이름이 바뀌어도 화면을 고침
 let lastCheck = 0;
 async function autoCheck(force) {
   if (document.hidden || !home || !token || Date.now() > tokenExp - 60000 || $('saveBtn').disabled) return;
   // 예배 시작 앞뒤(10분 전~20분 뒤)와 방송 중에는 20초마다, 그 밖에는 1분마다 (유튜브 하루 사용량을 아낌)
   const now = Date.now(), near = home.live.length || regDays(1)[0].l.map(o => +o.t).concat((home.sp || []).map(b => +new Date(b.snippet.scheduledStartTime))).some(t => now > t - 600000 && now < t + 1200000);
   if (now - lastCheck < (near || force ? 0 : 55000)) return; lastCheck = now;
-  const q = st => api('/liveBroadcasts?part=status&broadcastStatus=' + st + '&broadcastType=all&maxResults=10');
+  const q = st => api('/liveBroadcasts?part=status,snippet&broadcastStatus=' + st + '&broadcastType=all&maxResults=10');
   const [a, u] = await Promise.all([q('active'), q('upcoming')]); tkOk = Date.now();
   loadAuto();
   // 설정 예약이 있는데 새 방송의 스트림 키나 제목이 늦게 채워진 경우에는 상태가 같아도 다시 읽음
@@ -1460,7 +1460,8 @@ async function loadLive(keepId) {
   prepareNext().catch(e => { $('nextInfo').textContent = '지난 방송 정보를 못 불러왔습니다: ' + e.message; });
   status('방송을 찾는 중...');
   const q = s => api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=' + (s === 'completed' ? 20 : 10));
-  const [a, u, c] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({}))]);
+  const [a, u, c, nm] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({})), fetch('names.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)]);
+  if (nm) nameLog = nm; (a.items || []).forEach(nameSeen);
   // 끝난 방송 목록만 못 받으면 마지막으로 받은 것을 씀. 비워 두면 끝난 방송 카드가 사라졌다가 새로고침 때 다시 나옴
   if (c.items) { try { localStorage.setItem('yt_done', JSON.stringify([...c.items].sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || '')).slice(0, 12))); } catch {} }
   else { c.items = home && home.done; if (!c.items || !c.items.length) try { c.items = JSON.parse(localStorage.getItem('yt_done') || '[]'); } catch { c.items = []; } }
@@ -2531,7 +2532,29 @@ function lvDraw() {
 }
 // ── 시청자 끝 ──
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
-const shortTitle = b => b.snippet.title.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/, '').replace(/^임마누엘교회\s*/, '');
+const shortName = t => t.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/, '').replace(/^임마누엘교회\s*/, ''), shortTitle = b => shortName(b.snippet.title);
+// 방송 중 이름이 바뀐 때. names.json은 자동화가 돌 때마다(15~30분) 적고, 앱이 열려 있으면 이 기기도 적어 더 정확함(yt_names). {방송 id: [[시각, 제목], ...]}
+let nameLog = {}; const nameMine = () => { try { return JSON.parse(localStorage.getItem('yt_names') || '{}'); } catch { return {}; } };
+function nameSeen(b) {
+  const o = nameMine(), l = o[b.id] || [], t = b.snippet.title; if (l.length && l[l.length - 1][1] === t) return;
+  l.push([new Date().toISOString(), t]); delete o[b.id]; o[b.id] = l; try { localStorage.setItem('yt_names', JSON.stringify(Object.fromEntries(Object.entries(o).slice(-20)))); } catch {}
+}
+// 같은 방송 이름인지. 영어 이름을 붙이거나 글자를 조금 고친 것은 같은 이름, 번호(1강, 2부)나 예배가 다르면 다른 이름
+function sameName(a, b) {
+  const f = t => noEng(shortName(t)).replace(/\[[^\]]*\]|\s/g, ''), x = f(a), y = f(b), num = s => (s.match(/\d+(?=[강부])/g) || []).join(); if (x === y) return true;
+  const p = readTitle('2000. 1. 1. ' + a).svc, q = readTitle('2000. 1. 1. ' + b).svc; if (num(x) !== num(y) || (p && q && p !== q)) return false;
+  return !!x && !!y && (x.includes(y) || y.includes(x) || [...x].filter(c => y.includes(c)).length > .6 * Math.max(x.length, y.length));
+}
+// 방송 하나를 이름마다 나눔: [{ t, title }]. 5분이 안 되는 이름(잘못 적었다가 고친 것, 유튜브가 잠깐 옛 이름을 준 것)은 합침. 끝난 뒤에 바꾼 이름은 나누지 않음
+function nameParts(b) {
+  const s = b.snippet, st = +new Date(s.actualStartTime || Date.now()), end = s.actualEndTime ? +new Date(s.actualEndTime) : 0, MIN = 300000;
+  let l = [...(nameLog[b.id] || []), ...(nameMine()[b.id] || [])].map(x => ({ t: +new Date(x[0]), title: x[1] })).filter(x => x.t && x.title && (!end || x.t < end)).sort((x, y) => x.t - y.t);
+  if (!l.length) return [{ t: st, title: s.title }];
+  l[0].t = st; const join = () => { l = l.reduce((r, x) => { const z = r[r.length - 1]; if (z && sameName(z.title, x.title)) z.title = x.title; else r.push(x); return r; }, []); };
+  join(); for (let i; (i = l.findIndex((x, k) => l[k + 1] && l[k + 1].t - x.t < MIN)) >= 0;) { l[i + 1].t = l[i].t; l.splice(i, 1); join(); }
+  if (end && l.length > 1 && end - l[l.length - 1].t < MIN) l.pop();
+  const z = l[l.length - 1]; if (l.length === 1 || sameName(z.title, s.title)) z.title = s.title; return l;
+}
 function renderHome() {
   cutShow(); cutScan().catch(() => {});
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -2590,16 +2613,16 @@ function renderHome() {
   const extra = cards.filter(c => c.b && c.k !== 'pgm' && c.k !== 'end' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
   // 지금 송출 중인 방송을 편성표의 예배와 맞춤: 제목의 날짜와 예배로 찾고, 제목이 아직 안 바뀌었으면 시작 시각이 가까운 예배로 봄
   const week = regDays(7), liveRows = [], onSvc = new Set();
-  const svcOf = (b, st) => { const p = readTitle(b.snippet.title), all = week[0].l.filter(o => !o.off); return !p.special && (all.find(o => o.svc === p.svc && p.d && ymd(p.d) === ymd(o.t) && Math.abs(o.t - st) < 3 * 3600000) || all.find(o => Math.abs(o.t - st) < 3600000)); };
+  const svcOf = (title, st, first = true) => { const p = readTitle(title), all = week[0].l.filter(o => !o.off); return !p.special && (all.find(o => o.svc === p.svc && p.d && ymd(p.d) === ymd(o.t) && Math.abs(o.t - st) < 3 * 3600000) || first && all.find(o => Math.abs(o.t - st) < 3600000)); };
+  // 끊지 않고 이름만 바꿔 이어 간 방송(1강과 2강, 구역공과와 주일 1부)은 이름마다 한 줄. 정규 방송이면 그 줄에, 아니면 따로 한 줄로 남김
+  const ended = new Set(), endRows = [], addEnd = (g, first) => { const o = svcOf(g.title, g.t, first), n = shortName(g.title); if (o) ended.add(o); else if (!endRows.concat(liveRows).some(r => sameName(r.n, n))) endRows.push({ t: g.t, at: hhmm(new Date(g.t)), n, c: 'past', s: '완료' }); };
   ((home && home.live) || []).forEach(b => {
-    const st = +new Date(b.snippet.actualStartTime || Date.now()), o = svcOf(b, st);
-    if (o) onSvc.add(o); else liveRows.push({ t: st, at: hhmm(new Date(st)), n: shortTitle(b), c: 'liv', s: '방송 중' });
+    const g = nameParts(b), z = g.pop(), o = svcOf(z.title, z.t, !g.length); if (o) onSvc.add(o); else liveRows.push({ t: z.t, at: hhmm(new Date(z.t)), n: shortName(z.title), c: 'liv', s: '방송 중' });
+    g.forEach((x, i) => addEnd(x, !i));
   });
-  // 오늘 끝난 방송: 정규 방송이면 그 줄이 "완료", 직접 켠 특별 방송은 따로 한 줄로 남김. 10분이 안 되는 시험 송출은 빼고, 끊겼다가 같은 이름으로 다시 켠 것은 한 줄로
-  const ended = new Set(), endRows = [];
+  // 오늘 끝난 방송. 정규 방송이 아니면서 10분이 안 되는 시험 송출은 빼고, 끊겼다가 같은 이름으로 다시 켠 것은 한 줄로
   [...((home && home.done) || [])].filter(b => b.snippet.actualStartTime && b.snippet.actualEndTime && ymd(new Date(b.snippet.actualStartTime)) === ymd(new Date())).sort((x, y) => x.snippet.actualStartTime.localeCompare(y.snippet.actualStartTime)).forEach(b => {
-    const st = +new Date(b.snippet.actualStartTime), o = svcOf(b, st), n = shortTitle(b); if (o) { ended.add(o); return; }
-    if (new Date(b.snippet.actualEndTime) - st >= 600000 && !endRows.concat(liveRows).some(r => r.n === n)) endRows.push({ t: st, at: hhmm(new Date(st)), n, c: 'past', s: '완료' });
+    const g = nameParts(b), short = new Date(b.snippet.actualEndTime) - new Date(b.snippet.actualStartTime) < 600000; g.forEach((x, i) => { if (!short || svcOf(x.title, x.t, !i)) addEnd(x, !i); });
   });
   // 끝난 방송 기록이 있으면 끝나자마자 "완료". 2시간이 지났는데 기록을 못 찾으면 "지남"
   const over = o => ended.has(o) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
@@ -2607,7 +2630,7 @@ function renderHome() {
   $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
     const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : 'up', s: o.off ? '없음' : over(o) || '자동' }))
-      .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d) && !(!i && endRows.some(r => r.n === shortTitle(c.b)))).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows.concat(endRows)).sort((a, b) => a.t - b.t);
+      .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d) && !(!i && endRows.some(r => sameName(r.n, shortTitle(c.b))))).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows.concat(endRows)).sort((a, b) => a.t - b.t);
     rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', noEng(r.n)), mk('i', '', r.s)); e.title = r.n; if (r.c === 'liv') blinkSync(e.lastChild); if (!nxt && (r.c === 'up' || r.c === 'sp') && r.t > Date.now() - (r.c === 'sp' ? 120 : 20) * 60000) { nxt = true; e.classList.add('nxt'); blinkSync(e); } w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
     return w;
