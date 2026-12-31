@@ -780,7 +780,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-36';
+const VERSION = '2026-12-31-37';
 const $ = id => document.getElementById(id);
 // 아이폰은 문서가 아니라 #pane만 스크롤함(문서가 움직이지 않아야 위아래 줄이 밀리지 않음). 넓은 화면은 문서가 스크롤
 const paneOn = () => getComputedStyle($('pane')).position === 'fixed', scr = () => paneOn() ? $('pane') : document.scrollingElement;
@@ -886,7 +886,7 @@ async function loadMon() {
     try { const r = await fetch(MON_RUNS); if (r.ok) monRun = (await r.json()).workflow_runs[0] || null; } catch {}
   }
   if (monDays) renderMon();
-  // 셋팅 완료 문구는 자동화 기록을 보고 쓰므로, 기록이 바뀐 때만 카드를 다시 그림
+  // 세팅 완료 문구는 자동화 기록을 보고 쓰므로, 기록이 바뀐 때만 카드를 다시 그림
   const sig = JSON.stringify(Object.values(monDays || {}).map(d => Object.values(d).map(v => v.s))); if (home && sig !== monSig) renderHome(); monSig = sig;
 }
 // 맥 전용 앱: 위쪽 카본(단추가 아닌 곳)을 잡고 끌면 창이 움직임
@@ -1141,7 +1141,7 @@ let lastSig = '';
 // 자동화 기록에 적힌 "요" 말투를 화면에서는 "다"로 보여 줌
 const formal = t => noDot(t).replace(/확인해 주세요/g, '확인하시기 바랍니다').replace(/넣어 주세요/g, '넣으시기 바랍니다').replace(/없어요/g, '없습니다').replace(/못했어요/g, '못했습니다').replace(/실패했어요/g, '실패했습니다').replace(/두었어요/g, '두었습니다').replace(/오류예요/g, '오류입니다');
 // 가운데 점(·)은 화면에 쓰지 않음(기택 님 취향). 자동화 기록의 이름도 보여 줄 때만 바꿈
-const noDot = t => String(t).replace(/ 제목·썸네일 설정/g, ' 셋팅').replace(/제목·썸네일/g, '제목과 썸네일').replace(/다시보기·조찬당회/g, '다시보기와 조찬당회').replace(/\s*·\s*/g, ', ');
+const noDot = t => String(t).replace(/ 제목·썸네일 설정/g, ' 세팅').replace(/제목·썸네일/g, '제목과 썸네일').replace(/다시보기·조찬당회/g, '다시보기와 조찬당회').replace(/\s*·\s*/g, ', ');
 function liveSig(a, u) { return [a, u].map(x => (x.items || []).map(b => b.id + ':' + (b.status && b.status.lifeCycleStatus)).sort().join(',')).join('|'); }
 let lastCheck = 0;
 async function autoCheck(force) {
@@ -2218,7 +2218,7 @@ const dayWord = t => { const a = new Date(t), b = new Date(); a.setHours(0, 0, 0
 const hhmm = t => pad(t.getHours()) + ':' + pad(t.getMinutes());
 function setWhen(o) {  // 자동화가 제목·썸네일을 바꾸는 때
   const s = new Date(o.t); if (o.svc.includes('새벽')) { s.setDate(s.getDate() - 1); s.setHours(23, 0); } else if (o.svc === '구역공과') s.setHours(6, 30); else if (o.svc === '주일 2부') return ''; else s.setHours(17, 0);
-  return s > new Date() ? `${dayWord(s)} ${hhmm(s)}에 자동 셋팅` : '자동 셋팅 확인 중';
+  return s > new Date() ? `${dayWord(s)} ${hhmm(s)}에 자동 세팅` : '자동 세팅 확인 중';
 }
 // 지금 변경: 자동화(automate.py의 set_next, service_thumb)와 같은 제목·썸네일을 바로 넣음(버튼 이름은 "수동으로 다음 방송 설정"). 구역공과·주일 2부는 장소와 그림이 매주 달라 "고치기"로
 const QUICK = ['새벽기도', '주일 새벽기도', '수요예배', '금요기도회'];
@@ -2254,16 +2254,16 @@ async function setNow(c) {
   await loadLive().catch(() => {});
   status(warn ? '제목만 바꿨습니다: ' + title + '\n⚠️ ' + warn + ' "내용 수정"에서 썸네일을 골라 주시기 바랍니다.' : '✅ 지금 바꿨습니다: ' + title, warn ? 'err' : 'ok');
 }
-// 제목이 맞으면 셋팅 완료. 자동화 기록에 썸네일까지 끝났거나 앱에서 직접 바꾼 경우만 썸네일도 완료라고 씀
+// 제목이 맞으면 세팅 완료. 자동화 기록에 썸네일까지 끝났거나 앱에서 직접 바꾼 경우만 썸네일도 완료라고 씀
 function setDone(o, id) {
-  if (nowSet[id] === o.svc || handSet[id]) return '제목, 썸네일 셋팅 완료';
+  if (nowSet[id] === o.svc || handSet[id]) return '제목, 썸네일 세팅 완료';
   const key = d => new Date(+d + 9 * 3600000).toISOString().slice(0, 10), day = key(o.t), prev = key(+o.t - 86400000), it = (d, n) => Object.values((monDays || {})[d] || {}).find(v => v.label === n + ' 제목·썸네일 설정');
   const v = it(day, o.svc) || it(prev, '다음 날 ' + o.svc.replace('주일 ', ''));
-  return v && v.s === 'done' ? '제목, 썸네일 셋팅 완료' : v && v.s === 'fail' ? '제목 셋팅 완료, 썸네일은 확인이 필요합니다' : '제목 셋팅 완료';
+  return v && v.s === 'done' ? '제목, 썸네일 세팅 완료' : v && v.s === 'fail' ? '제목 세팅 완료, 썸네일은 확인이 필요합니다' : '제목 세팅 완료';
 }
 // ── 방송 뒤 할 일: 자동화가 할 일을 먼저 끝내는 버튼. 안 누르면 자동화가 원래 시각에 함 ──
 const MOVE_AT = { 새벽기도: [6, 30], 수요예배: [21, 0], 금요기도회: [22, 30] };  // automate.py의 MOVE_AT과 같게
-const ifNot = o => { const w = setWhen(o); return w.replace('에 자동 셋팅', '에 자동으로 셋팅합니다'); };
+const ifNot = o => { const w = setWhen(o); return w.replace('에 자동 세팅', '에 자동으로 세팅합니다'); };
 // 먼저 있을 특별 방송이 다음 방송을 쓸 차례면 그 뒤의 예배는 아직 설정하지 않음
 const spFirst = o => home.sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > Date.now() && s < +o.t; }) || home.up.some(b => { const p = readTitle(b.snippet.title); return p.special && +p.d < +o.t; });
 const plMoved = {}, plAsk = {}; let moving = '', setting = '';
@@ -2322,7 +2322,7 @@ function homeCards() {
   live.forEach(b => { const t = b.snippet.actualStartTime; out.push({ b, k: 'pgm', bd: '송출 중', at: t ? hhmm(new Date(t)) + ' 시작' : '', sub: '지금 방송하고 있습니다', t: 0, reg: !readTitle(b.snippet.title).special }); });
   up.forEach(b => {
     const p = readTitle(b.snippet.title), st = b.snippet.scheduledStartTime, title = b.snippet.title.trim();
-    if (p.special) { const t = times[title] || spTimeOf(b, times); out.push({ b, k: 'tmp', bd: '특별 방송', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '준비됐습니다 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
+    if (p.special) { const t = times[title] || spTimeOf(b, times); out.push({ b, k: 'tmp', bd: '특별 방송', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '세팅 완료 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
     let o = p.d && occ.find(x => x.svc === p.svc && ymd(x.t) === ymd(p.d)); const same = !!o;
     if (!o && !guess && p.svc !== '조찬') o = occ.find(x => !used.has(x));  // 아직 제목이 안 바뀐 다음 방송
     if (o && !used.has(o)) {
@@ -2341,7 +2341,7 @@ function homeCards() {
   for (const o of occ) { const n = out.filter(x => x.reg).length; if (n >= lim) break; if (!used.has(o)) { used.add(o); out.push({ fill: n >= (end ? 1 : 2), o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
   const moved = new Set(up.map(b => b.snippet.title.trim()));
   const boxes = sp.filter(b => !moved.has(b.snippet.title.trim())), spT = boxes.map(b => b.snippet.scheduledStartTime).concat(up.concat(live, home && home.done || []).map(b => times[b.snippet.title.trim()]).filter(Boolean)).map(t => new Date(t));
-  boxes.forEach(b => { const t = new Date(b.snippet.scheduledStartTime), due = spDue(t, spT); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났습니다' : +due > now ? `예약됨 ✓ ${dayWord(due)} ${hhmm(due)}에 자동 셋팅` : '예약됨 ✓ 자동 셋팅 확인 중', ok: +t >= now, t: +t }); });
+  boxes.forEach(b => { const t = new Date(b.snippet.scheduledStartTime), due = spDue(t, spT); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났습니다' : +due > now ? `예약됨 ✓ ${dayWord(due)} ${hhmm(due)}에 자동 세팅` : '예약됨 ✓ 자동 세팅 확인 중', ok: +t >= now, t: +t }); });
   out.sort((a, b) => a.t - b.t);
   const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) {
     n.k = 'nx'; n.bd = '예정 방송'; n.step = !!end;
@@ -2399,7 +2399,7 @@ function tvCheck() {
   if (w.tries === 1) status('방송 화면이 멈춰서 다시 연결했습니다.', 'ok');
 }
 setInterval(tvCheck, 3000);
-const ingText = (e, t) => { e.replaceChildren(...t.split(/(자동 셋팅 확인 중|자동으로 옮기는 중입니다)/).map((x, i) => { if (i % 2 === 0) return x; const g = document.createElement('span'); g.className = 'ing'; g.textContent = x; blinkSync(g); return g; })); return e; };  // 작업 중인 말만 깜박이게 나눔
+const ingText = (e, t) => { e.replaceChildren(...t.split(/(자동 세팅 확인 중|자동으로 옮기는 중입니다)/).map((x, i) => { if (i % 2 === 0) return x; const g = document.createElement('span'); g.className = 'ing'; g.textContent = x; blinkSync(g); return g; })); return e; };  // 작업 중인 말만 깜박이게 나눔
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
 const shortTitle = b => b.snippet.title.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/, '').replace(/^임마누엘교회\s*/, '');
 function renderHome() {
@@ -2422,7 +2422,7 @@ function renderHome() {
     const setBtn = fn => big(c.step && '2', '수동으로 다음 방송 설정', setting && setting === resKey(c.o) && '설정하는 중...', fn);
     if (!b && c.res === 'on') { const x = mk('button', 'ic kX', '예약 취소'); x.type = 'button'; x.onclick = () => { resSet(null); renderHome(); status('설정 예약을 취소했습니다. 원래 시각에 자동으로 설정합니다.', 'ok'); }; const g = mk('span', 'res ing', '설정 예약됨, 기다리는 중'); blinkSync(g); bt.append(g, x); }
     else if (!b && c.res) bt.append(setBtn(async () => { resSet(c.o); renderHome(); status('설정을 예약했습니다. 앱을 열어 두면 다음 방송이 생길 때 바로 설정합니다.', 'ok'); }));
-    else if (!b) bt.append(mk('span', '', '자동으로 셋팅됩니다'));
+    else if (!b) bt.append(mk('span', '', '자동으로 세팅됩니다'));
     else if (c.k === 'end') {
       const l = mk('button', 'ic kL', '링크 복사'); l.type = 'button'; l.onclick = () => copyLink(b.id, l);
       bt.append(c.ok ? mk('span', 'fin', '이동 완료 ✓') : big('1', '수동으로 재생목록 이동', moving === b.id && '옮기는 중...', () => moveNow(b)), l);
