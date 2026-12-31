@@ -5,7 +5,7 @@
 알림은 맥이 보냄(mac/notify.sh): ✅ 📁 소식은 캘린더, ⚠️ 경고와 🔗 링크는 미리 알림. 제목 맨 앞 그림으로 나누므로 바꾸지 말 것. (*) 표시는 앱의 "알림 설정"에서 끌 수 있고, 조찬당회 링크와 ⚠️ 경고는 항상 보냄.
 1. 끝난 새벽기도 06:30, 수요예배 21:00, 금요기도회 22:30 → "새벽, 수요, 금요기도회" 재생목록 (성공 알림*)
 2. 다음 방송 제목·썸네일 (이미 있는 예정 방송을 바꿈. 성공 알림*)
-   - 예정 방송이 없으면 새로 만들지 않고(예약 시각이 보이므로) 생길 때까지 다시 확인. 안 되면 3분(구역공과는 15분, 예정 방송이 없을 때는 1시간) 뒤 알림. 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
+   - 예정 방송이 없으면 새로 만들지 않고(예약 시각이 보이므로) 생길 때까지 다시 확인. 안 되면 3분(구역공과는 15분, 예정 방송이 없을 때는 1시간) 뒤 알림. 임시 예배는 시작 2시간 전부터, 앞 방송이 끝난 지 3시간이 안 됐으면 더 기다렸다가 알림(warn_from). 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
    - 시작 전에 제목·공개 범위가 바뀌었거나(방송 중에 바꾼 제목은 알리지 않음) 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림 (송출 시작은 유튜브가 알려 주므로 알리지 않음)
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
@@ -39,6 +39,7 @@ MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예�
 SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (6, 30)}  # 그날 예배 제목·썸네일
 START_AT = {'새벽기도': (5, 10), '주일 새벽기도': (5, 10), '구역공과': (9, 1), '수요예배': (19, 3), '금요기도회': (19, 40)}  # 송출을 시작하는 시각
 COPY_WAIT = timedelta(hours=1)  # 구역공과는 유튜브가 새벽기도를 복사해 다음 방송을 만들 때까지 설정 시각부터 이만큼 기다린 뒤에 알림
+COPY_MAX = timedelta(hours=3)  # 앞 방송이 끝난 뒤 유튜브가 다음 방송을 만들 때까지 기다려 주는 시간
 EVENING = ('수요예배', '금요기도회')
 CHECK_BEFORE = timedelta(minutes=40)  # 저녁 예배는 시작 이만큼 전부터 제목·공개 범위가 바뀌었는지 확인
 WATCH_BEFORE = timedelta(minutes=15)  # 이때부터 송출이 시작될 때까지 1분마다 확인
@@ -342,8 +343,8 @@ class Waiting(Pending):
 
 
 def blip(key, e):
-    """유튜브 연결 오류가 방금 처음 났는지. 이미 끝난 일도 매번 다시 확인하므로, 한 번 끊긴 것으로 잘못 알리지 않게 함"""
-    if not isinstance(e, OSError) and not re.search(r' → (5\d\d|429): ', str(e)):
+    """유튜브 연결 오류나 방송 확인(check-) 문제가 방금 처음 났는지. 한 번 끊기거나 제목을 바꾸는 사이에 본 것으로 잘못 알리지 않게 함"""
+    if not key.startswith('check-') and not isinstance(e, OSError) and not re.search(r' → (5\d\d|429): ', str(e)):
         STATE['blips'].pop(key, None)
         return False
     return NOW - datetime.fromisoformat(STATE['blips'].setdefault(key, NOW.isoformat())) < BLIP
@@ -357,6 +358,10 @@ def attempt(key, due, label, fn, task=None, name=None, grace=GRACE, suffix='안 
     except Exception as e:
         why = str(e)[:200]
         log('  아직 안 됨:' if isinstance(e, Pending) else '  실패:', why)
+        if key in STATE['settled']:  # 이미 끝낸 일을 다시 살펴보다 난 오류. 예배에 영향이 없으므로 알리지도, 실패로 적지도 않음
+            STATE['problems'].pop(key, None)
+            STATE['blips'].pop(key, None)
+            return False
         late = not blip(key, e) and not isinstance(e, Waiting) and NOW >= due + grace
         if late:
             title = f'⚠️ {name or label} {suffix}'
@@ -368,6 +373,8 @@ def attempt(key, due, label, fn, task=None, name=None, grace=GRACE, suffix='안 
         return False
     STATE['problems'].pop(key, None)
     STATE['blips'].pop(key, None)
+    if key.startswith(('move-', 'replay-', 'jochan-end-')):  # 방송마다 한 번이면 끝나는 정리
+        STATE['settled'][key] = NOW.isoformat()
     if task:
         RESULTS.setdefault(task, [True, None, '', False])  # 같은 일에 방송이 둘이면 하나라도 안 된 쪽을 남김
     return True
@@ -464,10 +471,15 @@ def special_due(name):
     return min(max(out + [at(d, 6, 30)]), start - timedelta(minutes=30))
 
 
-def special_wait(svc, why):
-    """앞 방송이 끝나거나 유튜브가 다음 방송을 만들 때까지는 알리지 않음. 시작 1시간 전(또는 설정 시각 2시간 뒤)부터 알림"""
-    if svc in SPECIAL and NOW < min(special_due(svc) + timedelta(hours=2), SPECIAL[svc]['start'] - timedelta(hours=1)):
-        raise Waiting(why)
+def warn_from(slot, end=None):
+    """예정 방송이 아직 없을 때 언제부터 알릴지. 유튜브가 다음 방송을 만드는 데 몇 시간 걸릴 수 있어(2027-01-01은 2시간 넘게) 사람이 할 일이 생기는 때까지는 기다림.
+    임시 예배는 시작 2시간 전, 정규 예배는 설정 시각부터. 앞 방송이 끝난 지(end) 3시간이 안 됐으면 더 기다리되 시작 1시간 전(새벽기도는 자기 전인 23:40)은 넘기지 않음"""
+    due, _, svc, d, _ = slot
+    if svc == '구역공과':
+        return due + COPY_WAIT
+    start = at(d, *START_AT[svc])
+    last = due + timedelta(minutes=40) if '새벽' in svc else start - timedelta(hours=1)
+    return min(last, max(start - timedelta(hours=2) if svc in SPECIAL else due, end + COPY_MAX if end else due))
 
 
 def finish_special():
@@ -587,7 +599,8 @@ def set_next(slot, done, live, up):
     if now_live:
         if key in STATE['slots'] or title_of(now_live[0]) == title or now_live[0]['id'] == STATE['kept'].get(key):
             return title_of(now_live[0])
-        special_wait(svc, '앞 방송이 끝나기를 기다림')
+        if NOW < at(d, *START_AT[svc]) - (timedelta(0) if svc in SPECIAL else timedelta(hours=1)):  # 앞 방송이 나가는 중에는 할 수 있는 일이 없음
+            raise Waiting('앞 방송이 끝나기를 기다림')
         raise Pending('방송 중이라 기다림: ' + title_of(now_live[0])[:60])
     limit = at(d, 5, 10) + GRACE if overwrite and svc not in SPECIAL else at(d, 23)
     same = [b for b in up if sid_of(b) == sid]
@@ -604,10 +617,9 @@ def set_next(slot, done, live, up):
                for b in done if b['snippet'].get('actualStartTime') and ended(b)):
             return title  # 방송까지 끝남
         # 새로 만들지 않음: 유튜브에 직접 만들면 채널 화면에 예약 시각이 보임 (2026-12-27 사용자 결정)
-        if not same and svc == '구역공과' and key not in STATE['slots'] and NOW < due + COPY_WAIT:
+        last_end = max((ended(b) for b in done if sid_of(b) == sid and ended(b)), default=None)
+        if key not in STATE['slots'] and (svc in SPECIAL or not same) and NOW < warn_from(slot, last_end):  # 정규 예배에 못 쓰는 예정 방송이 있으면 기다려도 안 되므로 바로 알림
             raise Waiting('유튜브가 만드는 다음 방송을 기다림')
-        if key not in STATE['slots']:
-            special_wait(svc, '유튜브가 만드는 다음 방송을 기다림')
         why = '바꿀 수 있는 예정 방송이 없어요. 확인해 주세요.' if same else '예정 방송이 없어요. 확인해 주세요.'
         if up:
             hidden = {'unlisted': '일부 공개', 'private': '비공개'}
@@ -1077,7 +1089,7 @@ def load_state():
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
     STATE.pop('jochan_at', None)  # 방송 시작 알림에만 쓰던 값
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'special', 'events', 'problems', 'blips'):
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'special', 'events', 'problems', 'blips', 'settled'):
         STATE.setdefault(k, {})
 
 
@@ -1087,7 +1099,7 @@ def save_state():
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
     STATE['blips'] = {i: t for i, t in STATE['blips'].items() if NOW - datetime.fromisoformat(t) < timedelta(days=1)}
     STATE['special'] = {k: e for k, e in STATE['special'].items() if NOW - datetime.fromisoformat(e['start']) < timedelta(days=2)}
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since'):
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'settled'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -1121,8 +1133,8 @@ def check_nas():
         return log('  NAS 신호를 확인하지 못함:', str(e)[:200])
 
     def fresh():
-        if NOW - last > timedelta(minutes=45):
-            raise Pending('NAS 신호가 45분 넘게 없음')
+        if NOW - last > timedelta(minutes=100):  # 세 번 연달아 안 올 때만. 한두 번 빠져도 GitHub 예약이 대신 돌림
+            raise Pending('NAS 신호가 100분 넘게 없음')
     attempt('nas', NOW, 'NAS 신호', fresh, None, 'NAS 신호', timedelta(0), '끊김')
 
 

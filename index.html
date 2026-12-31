@@ -878,7 +878,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-01-1';
+const VERSION = '2027-01-01-2';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1504,8 +1504,8 @@ async function loadLive(keepId) {
   home = { live: live.map(x => x.b), up: upcoming.map(x => x.b), sp: boxes, done: c.items || [], key: mainKey }; tkOk = Date.now(); renderHome(); tkShow();
   resRun();
   if (!items.length) {
-    // 방송이 끝나고 유튜브가 다음 방송을 만들기까지 보통 36~110분 걸림. 그동안은 정상이라 경고하지 않음
-    if ((c.items || []).some(b => Date.now() - new Date(b.snippet.actualEndTime || 0) < 2 * 3600000)) { status(''); current = null; $('editCard').hidden = true; if (document.body.dataset.tab === 'edit') go('home'); return; }
+    // 방송이 끝나고 유튜브가 다음 방송을 만들기까지 몇 시간 걸리기도 함. 자동화가 경고할 때나 다음 방송이 1시간 안으로 다가왔을 때만 알림
+    if (!tkAuto() && !homeCards().some(c => c.k !== 'end' && c.t > Date.now() && c.t - Date.now() < 3600000)) { status(''); current = null; $('editCard').hidden = true; if (document.body.dataset.tab === 'edit') go('home'); return; }
     status('진행 중이거나 예정된 방송이 없습니다. 급하면 설정의 "다음 방송 새로 만들기"를 쓰시기 바랍니다.', 'err');
     current = null; $('editCard').hidden = true; $('nextCard').open = true; if (document.body.dataset.tab === 'edit') go('home'); return;
   }
