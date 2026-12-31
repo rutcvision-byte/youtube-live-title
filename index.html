@@ -83,7 +83,7 @@
   button.small { font-size:17px; padding:12px; background:transparent; border:1px solid var(--line); color:var(--muted); }
   html, body { overscroll-behavior-y:none; }  /* 끝에서 튕기지 않아 고정한 위쪽이 흔들리지 않음 */
   #ptr { position:fixed; top:calc(14px + env(safe-area-inset-top)); left:50%; width:30px; height:30px; margin-left:-15px; z-index:20; border-radius:50%; border:3px solid #555; border-top-color:#ddd; }
-  html.pull body > :not(#topBar, #ptr, #moreDn, #cutMenu, script, style) { transform:translateY(var(--pl)); } html.pull.ease body > :not(#topBar, #ptr, #moreDn, #cutMenu, script, style) { transition:transform .35s cubic-bezier(.2,.8,.2,1); }
+  html.pull body > :not(#topBar, #tabs, #ptr, #moreDn, #cutMenu, script, style) { transform:translateY(var(--pl)); } html.pull.ease body > :not(#topBar, #tabs, #ptr, #moreDn, #cutMenu, script, style) { transition:transform .35s cubic-bezier(.2,.8,.2,1); }
   html.pull.ease #ptr { transition:top .35s cubic-bezier(.2,.8,.2,1), opacity .3s; }
   #ptr.spin { animation:ptrspin .8s linear infinite; }
   @keyframes ptrspin { to { transform:rotate(360deg); } }
@@ -465,9 +465,11 @@
   /* 지금 작업 중이거나 기다리는 상태도 같은 박자로 깜박임 */
   .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   #autoStat { --lo:.65; }  /* 전광판 글씨는 어두워져도 읽히게 */
-  /* 편성표에서 기다리는 방송은 연한 하늘빛, 지난 것과 없음은 회색 */
-  .we.up b { color:#c4e5ff; } .we.up :is(span, i) { color:#7fc0ea; } .we:is(.off, .past) :is(span, b, i) { color:#959ba3; }
-  @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:#24272b; } }
+  /* 편성표에서 기다리는 방송은 연한 하늘빛, 없음은 회색, 끝난 것은 더 어두운 회색 */
+  .we.up b { color:#c4e5ff; } .we.up :is(span, i) { color:#7fc0ea; } .we.off :is(span, b, i) { color:#959ba3; } .we.past :is(span, b, i) { color:#6a7078; }
+  @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we.off { background:#24272b; } .we.we.past { background:#191b1e; } }
+  /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록. 완료와 없음은 블록 없이 같은 어두운 회색 */
+  @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:none; } .we.off :is(span, b, i) { color:#6a7078; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
   @media (prefers-reduced-motion:reduce) { #tabs #hdCut.new:not(#_), .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
@@ -502,7 +504,9 @@
   .icoR { display:flex; gap:14px; flex-wrap:wrap; } .icoR img { width:84px; height:84px; border-radius:19px; display:block; }
   #iconCard .icoR button { display:flex; flex-direction:column; align-items:center; gap:10px; width:auto; height:auto; padding:16px 22px 12px; margin:0; } #iconCard .icoR button[aria-pressed="true"] { --k:#ffc02e; --on:30%; --tx:#ffd668; }
   /* 위쪽(제목, 시계, 전광판, 메뉴)은 처음부터 맨 위에 붙어 스크롤해도 1픽셀도 안 움직임 */
-  @media (max-width:999px) { body { padding-top:0; } body #topBar { padding-top:calc(16px + env(safe-area-inset-top)); } }
+  /* 아이폰은 sticky가 스크롤 중에 밀려나고 그 안의 메뉴까지 끌고 가서, 화면에 직접 고정하고 그 높이만큼(--topH) 내용을 내림 */
+  @media (max-width:999px) { body { padding-top:calc(var(--topH, 260px) + 16px); } body #topBar { position:fixed; left:0; right:0; margin:0; padding-top:calc(16px + env(safe-area-inset-top)); } }
+  #tabs { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   /* 제목 앞 교회 로고: 글씨 크기를 따라 커지고 작아짐 */
   h1 b img { height:1.2em; width:1.2em; vertical-align:middle; margin:-.2em .22em 0 0; }
 </style>
@@ -686,7 +690,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-28';
+const VERSION = '2026-12-31-29';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
@@ -758,6 +762,11 @@ function go(tab) {
   scrollTo(0, 0); if (window.moreUp) moreUp();
 }
 document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { status(''); go(b.dataset.tab); });
+// 아이폰은 아래 메뉴를 위쪽 줄 밖으로 꺼냄(안에 두면 스크롤할 때 함께 밀려 올라감). 넓은 화면은 제목 뒤 제자리
+const tabsMq = matchMedia('(max-width:699px)'), tabsPut = () => tabsMq.matches ? document.body.append($('tabs')) : document.querySelector('#topBar h1').after($('tabs'));
+tabsMq.addEventListener('change', tabsPut); tabsPut();
+const topH = () => document.documentElement.style.setProperty('--topH', $('topBar').getBoundingClientRect().height + 'px');
+new ResizeObserver(topH).observe($('topBar'), { box: 'border-box' }); topH();
 // 메인이 아닌 화면에서 아래로 더 있으면 화살표를 보여 주고, 누르면 한 화면만큼 내려감
 const moreDn = window.moreUp = () => {
   const e = document.scrollingElement, n = $('tabs'), b = getComputedStyle(n).position === 'fixed';  // 아이폰은 메뉴가 아래에 있어 그 위에 놓음. 좁아서 내리기 시작하면 치움
