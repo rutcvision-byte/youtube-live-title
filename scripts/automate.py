@@ -13,7 +13,7 @@
    - 앱에서 등록한 임시 예배(일부 공개·비공개): 시작 3시간 전에 자동 시작을 켬 (조찬당회 키를 같이 쓰므로 미리 켜 두면 조찬당회 때 함께 시작될 수 있음)
    - skip.txt에 적은 쉬는 예배는 설정도 경고도 하지 않음
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
-4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "주일 예배 다시보기" 재생목록 (성공 알림*)
+4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "예배 실황 다시보기" 재생목록 (성공 알림*)
 5. 부산 주일 전날 토 22:00 → 조찬당회 예약 + 스트림 키 연결 + 링크 알림(안 되면 20초마다 다시 하고 3분 넘으면 알림), 당일 09:10 → 비공개 + "조찬당회 메시지" 재생목록 (성공 알림*)
 
 결과 파일: next.txt·state.txt(앱 첫 화면), alerts.txt(맥 미리 알림), jochan.txt(맥 메모), auto_state.json(이미 한 일), monitor.json(앱 자동화 현황판)
@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WD = '월화수목금토일'  # datetime.weekday(): 월=0
 REGULAR_PLAYLIST = os.environ.get('REGULAR_PLAYLIST', '새벽, 수요, 금요기도회')
 JOCHAN_PLAYLIST = os.environ.get('JOCHAN_PLAYLIST', '조찬당회 메시지')
-SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '주일 예배 다시보기')
+SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '예배 실황 다시보기')
 JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')
 REGULAR = ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회')
 PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
