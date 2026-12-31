@@ -2352,7 +2352,7 @@ function endedCard() {  // 방금 끝난 방송. 30분(특별 방송은 10분)�
   const b = home.done.filter(x => x.snippet.actualEndTime && x.snippet.actualStartTime).sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime))[0], svc = b && endSvc(b), p = b && !svc ? readTitle(b.snippet.title) : {}, sp = !!p.d && !p.svc;
   if (!(svc || sp) || b.status.privacyStatus === 'unlisted') return null;
   const e = new Date(b.snippet.actualEndTime), age = Date.now() - e; if (e - new Date(b.snippet.actualStartTime) < (sp ? 600000 : 1800000)) return null;
-  if (sp) return age > 3 * 3600000 ? null : { b, k: 'end', sp, bd: '방송 끝남', at: dayWord(e) + ' ' + hhmm(e) + ' 종료', t: -1, ok: true, sub: '방송을 마쳤습니다' };
+  if (sp) return age > 3 * 3600000 ? null : { b, k: 'end', sp, bd: '방송 끝남', at: dayWord(e) + ' ' + hhmm(e) + ' 종료', t: -1, ok: true, sub: '방송 종료' };
   if (age < 86400000) askMoved(b);
   const ok = !!plMoved[b.id]; if (age > (ok || !(b.id in plMoved) ? 3 : 24) * 3600000) return null;  // 옮긴 뒤에는 끝난 지 3시간까지만 보임
   const due = new Date(e); due.setHours(...MOVE_AT[svc]);
