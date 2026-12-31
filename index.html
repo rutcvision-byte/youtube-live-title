@@ -598,6 +598,24 @@
   @media (max-width:699px) { #pane { padding-bottom:calc(104px + env(safe-area-inset-bottom)); } }
   /* 아이폰을 눕히면 위쪽 줄도 카메라 섬을 피해 아래 카드와 같은 폭으로 */
   @media (min-width:700px) and (max-height:499px) and (pointer:coarse) { body #topBar:not(#_) { padding-left:max(20px, env(safe-area-inset-left)); padding-right:max(20px, env(safe-area-inset-right)); } #topBar:not(#_) :is(#cd, #clock) svg { height:33px; } #pane { --sl:max(20px, env(safe-area-inset-left)); --sr:max(20px, env(safe-area-inset-right)); } #pane #cards { margin-left:-4px; margin-right:-4px; } }
+  /* 아이패드 가로, 방송 중: 맥처럼 왼쪽에 큰 방송 화면, 오른쪽에 카드 둘을 위아래로. 나머지는 옆으로 넘김 */
+@media (min-width:1000px) and (max-width:1399px) and (min-height:600px) and (orientation:landscape) and (pointer:coarse){
+ #cards#cards.onair{--lw:calc((100vw - 56px) * .54);height:auto;flex:0 1 calc(var(--lw) * .5625 + 58px);scroll-padding-left:calc(var(--lw) + 28px);gap:12px 16px;grid-template-columns:var(--lw) minmax(0,1fr);grid-template-rows:repeat(var(--n),minmax(0,1fr))}
+ #cards#cards.more.onair{grid-template-columns:var(--lw);grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:calc(100% - var(--lw) - 16px)}
+ #cards#cards.onair .pgm{grid-column:1;grid-row:1 / -1;display:flex;flex-direction:column} #cards#cards.more.onair .pgm{position:sticky;left:0;z-index:2}
+ #cards#cards.onair .pgm .pic{flex:1 1 0;min-height:0;aspect-ratio:auto} #cards#cards.onair .pgm .in{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:6px 3px 0}
+ #cards#cards.onair .pgm .sub{display:none} #cards#cards.onair .pgm h3{margin:3px 0 0} #cards#cards.onair .pgm .bt{grid-area:1 / 2 / 3 / 3;padding:0;margin:0;flex-wrap:nowrap} #cards#cards.onair .pgm .bt > *{min-width:98px;margin:0;font-size:15px}
+ #cards#cards.onair .lv{grid-column:2}
+ #cards#cards.onair h3{white-space:nowrap;overflow:hidden}
+ #cards#cards.onair .bc:not(.pgm):not(.lv){grid-column:2;display:grid;grid-template-columns:54% minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px} #cards#cards.more.onair .bc:not(.pgm){grid-column:auto}
+ #cards#cards.onair .bc:not(.pgm) .pic{width:100%;height:auto;aspect-ratio:16/9;max-height:100%;align-self:center} #cards#cards.onair .bc:not(.pgm) .in{padding:2px 2px 0 0;min-width:0;display:flex;flex-direction:column}
+ #cards#cards.onair .hd{font-size:15px;gap:6px;white-space:nowrap;letter-spacing:-.02em} #cards#cards.onair .bd{font-size:13px;padding-left:6px;padding-right:6px} #cards#cards.onair .pvb{font-size:12.5px;margin-left:0}
+ #cards#cards.onair .bc:not(.pgm) .bt{margin-top:auto;padding-top:4px;gap:6px;flex-wrap:nowrap} #cards#cards.onair .bc:not(.pgm) .bt > *{min-height:38px;font-size:14px;padding:3px;white-space:nowrap;letter-spacing:-.03em}
+}
+@media (min-width:1200px) and (max-width:1399px) and (min-height:600px) and (max-height:900px) and (orientation:landscape) and (pointer:coarse){
+ #cards#cards.onair{margin-bottom:8px;flex-shrink:0;height:min(calc(var(--lw) * .5625 + 58px), 100dvh - 474px)} body[data-tab=home]{height:100dvh}
+}
+@media (min-width:1000px) and (max-width:1149px) and (min-height:600px) and (orientation:landscape) and (pointer:coarse){ #cards#cards.onair .bc:not(.pgm):not(.lv){grid-template-columns:50% minmax(0,1fr);gap:10px} #cards#cards.onair .bc:not(.pgm) .hd{font-size:14px;gap:4px} }
   /* 아이폰 가로: 위쪽 줄은 낮은 두 줄(제목, ON AIR, 시계 / 메뉴, 전광판), 카드는 셋을 옆으로, 편성표는 7칸 */
 @media (min-width:700px) and (max-height:499px) and (pointer:coarse){
  #topBar#topBar#topBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:46px 38px;gap:7px 14px;padding-top:8px;padding-bottom:7px;align-items:center}
@@ -805,7 +823,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-42';
+const VERSION = '2026-12-31-44';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
