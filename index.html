@@ -465,11 +465,11 @@
   /* 지금 작업 중이거나 기다리는 상태도 같은 박자로 깜박임 */
   .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   #autoStat { --lo:.65; }  /* 전광판 글씨는 어두워져도 읽히게 */
-  /* 편성표에서 기다리는 방송은 연한 하늘빛, 없음은 회색, 끝난 것은 더 어두운 회색 */
-  .we.up b { color:#c4e5ff; } .we.up :is(span, i) { color:#7fc0ea; } .we.off :is(span, b, i) { color:#959ba3; } .we.past :is(span, b, i) { color:#6a7078; }
-  @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we.off { background:#24272b; } .we.we.past { background:#191b1e; } }
-  /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록. 완료와 없음은 블록 없이 같은 어두운 회색 */
-  @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:none; } .we.off :is(span, b, i) { color:#6a7078; } }
+  /* 편성표에서 기다리는 방송은 연한 하늘빛, 완료와 없음은 블록 없이 어두운 회색 */
+  .we.up b { color:#c4e5ff; } .we.up :is(span, i) { color:#7fc0ea; } .we.we:is(.off, .past) { background:none; } .we:is(.off, .past) :is(span, b, i) { color:#6a7078; }
+  @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } }
+  /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록 */
+  @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } }
   /* 바로 다음에 할 방송: 테두리는 그대로 두고 블록 바탕만 같은 박자로 연하게 밝아졌다 어두워짐 */
   .we.nxt { position:relative; isolation:isolate; } .we.nxt::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; --lo:0; background:#6cbcff1a; animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); } .we.sp.nxt::after { background:#ffc93f16; }
   @media (prefers-reduced-motion:reduce) { .we.nxt::after { animation:none; } }
@@ -693,7 +693,7 @@
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 <script>
-const VERSION = '2026-12-31-30';
+const VERSION = '2026-12-31-31';
 const $ = id => document.getElementById(id);
 document.getElementById('ver').textContent = VERSION;
 // 새 버전이 올라가 있으면 캐시를 건너뛰고 다시 불러오기
