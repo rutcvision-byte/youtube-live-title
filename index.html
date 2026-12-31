@@ -860,7 +860,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-52';
+const VERSION = '2026-12-31-53';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2338,15 +2338,21 @@ function setDone(o, id) {
 // ── 방송 뒤 할 일: 자동화가 할 일을 먼저 끝내는 버튼. 안 누르면 자동화가 원래 시각에 함 ──
 const MOVE_AT = { 새벽기도: [6, 30], 수요예배: [21, 0], 금요기도회: [22, 30] };  // automate.py의 MOVE_AT과 같게
 const ifNot = o => { const w = setWhen(o); return w.replace('에 자동 세팅', '에 자동으로 세팅합니다'); };
+// 유튜브가 끝난 방송의 제목을 그대로 복사해 만든 다음 방송인지(아직 제목이 안 바뀐 것). 10분이 안 되는 송출은 시험으로 보고, 시작 시각이 남은 것은 진짜 예정 방송
+function isCopy(b, times = spTimes()) {
+  const t = b.snippet.title.trim(); if (+new Date(b.snippet.scheduledStartTime || times[t] || 0) > Date.now()) return false;
+  return ((home && home.done) || []).some(x => x.id !== b.id && new Date(x.snippet.actualEndTime || 0) - new Date(x.snippet.actualStartTime || 0) >= 600000 && [x.snippet.title, ...nameParts(x).map(n => n.title)].some(n => n.trim() === t));
+}
 // 먼저 있을 특별 방송이 다음 방송을 쓸 차례면 그 뒤의 예배는 아직 설정하지 않음
-const spFirst = o => home.sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > Date.now() && s < +o.t; }) || home.up.some(b => { const p = readTitle(b.snippet.title); return p.special && +p.d < +o.t; });
+const spFirst = o => home.sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > Date.now() && s < +o.t; }) || home.up.some(b => { const p = readTitle(b.snippet.title); return p.special && +p.d < +o.t && !isCopy(b); });
 const plMoved = {}, plAsk = {}; let moving = '', setting = '';
 const endSvc = b => Object.keys(MOVE_AT).find(n => b.snippet.title.trim().endsWith(n));
-function endedCard() {  // 방금 끝난 정규 방송. 30분보다 짧게 끊긴 것과 일부 공개는 자동화처럼 보지 않음
+function endedCard() {  // 방금 끝난 방송. 30분(특별 방송은 10분)보다 짧게 끊긴 것과 일부 공개는 보지 않음. 특별 방송은 재생목록 이동 없이 끝났다고만 알림
   if (!home || home.live.length) return null;
-  const b = home.done.filter(x => x.snippet.actualEndTime && x.snippet.actualStartTime).sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime))[0], svc = b && endSvc(b);
-  if (!svc || b.status.privacyStatus === 'unlisted') return null;
-  const e = new Date(b.snippet.actualEndTime), age = Date.now() - e; if (e - new Date(b.snippet.actualStartTime) < 1800000) return null;
+  const b = home.done.filter(x => x.snippet.actualEndTime && x.snippet.actualStartTime).sort((x, y) => y.snippet.actualEndTime.localeCompare(x.snippet.actualEndTime))[0], svc = b && endSvc(b), p = b && !svc ? readTitle(b.snippet.title) : {}, sp = !!p.d && !p.svc;
+  if (!(svc || sp) || b.status.privacyStatus === 'unlisted') return null;
+  const e = new Date(b.snippet.actualEndTime), age = Date.now() - e; if (e - new Date(b.snippet.actualStartTime) < (sp ? 600000 : 1800000)) return null;
+  if (sp) return age > 3 * 3600000 ? null : { b, k: 'end', sp, bd: '방송 끝남', at: dayWord(e) + ' ' + hhmm(e) + ' 종료', t: -1, ok: true, sub: '방송을 마쳤습니다' };
   if (age < 86400000) askMoved(b);
   const ok = !!plMoved[b.id]; if (age > (ok || !(b.id in plMoved) ? 3 : 24) * 3600000) return null;  // 옮긴 뒤에는 끝난 지 3시간까지만 보임
   const due = new Date(e); due.setHours(...MOVE_AT[svc]);
@@ -2395,16 +2401,17 @@ function homeCards() {
   let guess = false;
   live.forEach(b => { const t = b.snippet.actualStartTime; out.push({ b, k: 'pgm', bd: '송출 중', at: t ? hhmm(new Date(t)) + ' 시작' : '', sub: '지금 방송하고 있습니다', t: 0, reg: !readTitle(b.snippet.title).special }); });
   up.forEach(b => {
-    const p = readTitle(b.snippet.title), st = b.snippet.scheduledStartTime, title = b.snippet.title.trim();
-    if (p.special) { const t = times[title] || spTimeOf(b, times); out.push({ b, k: 'tmp', bd: '특별 방송', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '세팅 완료 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
+    const p = readTitle(b.snippet.title), st = b.snippet.scheduledStartTime, title = b.snippet.title.trim(), copy = isCopy(b, times);
+    if (p.special && !copy) { const t = times[title] || spTimeOf(b, times); out.push({ b, k: 'tmp', bd: '특별 방송', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '세팅 완료 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
     let o = p.d && occ.find(x => x.svc === p.svc && ymd(x.t) === ymd(p.d)); const same = !!o;
     if (!o && !guess && p.svc !== '조찬') o = occ.find(x => !used.has(x));  // 아직 제목이 안 바뀐 다음 방송
     if (o && !used.has(o)) {
       guess = true; used.add(o);
       // 아직 앞 방송 제목인 예정 방송: 카드에는 이번 예배로 보이고 "지금 변경"을 낼 수 있음. 먼저 있을 임시 예배가 이 방송을 쓸 차례면 내지 않음
       const cd = b.contentDetails || {}, first = spFirst(o);
-      const quick = !same && !first && QUICK.includes(o.svc) && !st && b.status.privacyStatus === 'public' && !!home.key && cd.boundStreamId === home.key && !!p.svc;
-      out.push({ b, o, quick, title: quick ? titleOf(o.svc, o.t, '') : '', at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? setDone(o, b.id) : (quick ? ifNot(o) : setWhen(o)), ok: same, t: +o.t, reg: 1 });
+      const quick = !same && !first && QUICK.includes(o.svc) && !st && b.status.privacyStatus === 'public' && !!home.key && cd.boundStreamId === home.key && (!!p.svc || copy);
+      const old = !same && copy;  // 끝난 방송의 제목과 그림이 남아 있으면 이번 예배의 것으로 보여 줌
+      out.push({ b, o, quick, old, title: quick ? titleOf(o.svc, o.t, '') : old ? titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', '') : '', at: dayWord(o.t) + ' ' + hhmm(o.t), sub: same ? setDone(o, b.id) : (quick ? ifNot(o) : setWhen(o)), ok: same, t: +o.t, reg: 1 });
     }
     else out.push({ b, bd: '예정', at: st ? dayWord(st) + ' ' + hhmm(new Date(st)) : '시작 전', sub: '', t: st ? +new Date(st) : 8e15 });
   });
@@ -2418,7 +2425,7 @@ function homeCards() {
   boxes.forEach(b => { const t = new Date(b.snippet.scheduledStartTime), due = spDue(t, spT); out.push({ b, box: 1, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), sub: +t < now ? '시각이 지났습니다' : +due > now ? `예약됨 ✓ ${dayWord(due)} ${hhmm(due)}에 자동 세팅` : '예약됨 ✓ 자동 세팅 확인 중', ok: +t >= now, t: +t }); });
   out.sort((a, b) => a.t - b.t);
   const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) {
-    n.k = 'nx'; n.bd = '예정 방송'; n.step = !!end;
+    n.k = 'nx'; n.bd = '예정 방송'; n.step = !!end && !end.sp;
     if (!n.b && home && home.key && !live.length && QUICK.includes(n.o.svc) && !spFirst(n.o)) { const v = resGet(); n.res = v && v.k === resKey(n.o) ? 'on' : 'can'; n.sub = n.res === 'on' ? '유튜브에 다음 방송이 생기면 바로 설정합니다' : ifNot(n.o); }
   }
   out.forEach(x => { x.bd = x.bd || '정규 방송'; });
@@ -2430,8 +2437,7 @@ window.cdTick = ms => {
   const ts = regDays(8).flatMap(x => x.l).filter(o => !o.off).map(o => +o.t).concat([...((home && home.sp) || []), ...((home && home.up) || [])].map(b => +new Date(spTimeOf(b, spAt) || 0)));
   const next = Math.min(...ts.filter(t => t > now - 180000));  // 시작 시각이 되면 송출이 잡힐 때까지 3분은 0으로 둠
   // 시각을 모르는 특별 방송이 먼저면 그다음 예배까지 세지 않고 글로 알림. 끝난 방송의 제목이 복사된 예정 방송은 뺌
-  const over = ((home && home.done) || []).map(b => b.snippet.title.trim());
-  const none = !st && ((home && home.up) || []).some(b => { const p = readTitle(b.snippet.title); return p.special && !spTimeOf(b, spAt) && +p.d < next && !over.includes(b.snippet.title.trim()); });
+  const none = !st && ((home && home.up) || []).some(b => { const p = readTitle(b.snippet.title); return p.special && !spTimeOf(b, spAt) && +p.d < next && !isCopy(b, spAt); });
   $('cdN').hidden = !none; if (none) { box.hidden = false; box.className = 'none'; $('cdL').textContent = '방송까지'; box.setAttribute('aria-label', '방송까지 시각 미정'); return; }
   const sec = st ? Math.max(0, Math.round(now / 1000 - Math.floor(new Date(st) / 1000))) : Math.max(0, Math.ceil((next - now) / 1000));
   if (!st && !isFinite(next)) { box.hidden = true; return; }
@@ -2573,7 +2579,7 @@ function renderHome() {
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없습니다';
     const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
-    const mineTh = !b || c.quick || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
+    const mineTh = !b || c.quick || c.old || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v, tvMask(v)); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     const bd = mk('span', 'bd', c.bd); if (c.k === 'pgm') blinkSync(bd); hd.append(bd, mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
@@ -2584,7 +2590,7 @@ function renderHome() {
     else if (!b) bt.append(mk('span', '', '자동으로 세팅됩니다'));
     else if (c.k === 'end') {
       const l = mk('button', 'ic kL', '링크 복사'); l.type = 'button'; l.onclick = () => copyLink(b.id, l);
-      bt.append(c.ok ? mk('span', 'fin', '이동 완료 ✓') : big('1', '수동으로 재생목록 이동', moving === b.id && '옮기는 중...', () => moveNow(b)), l);
+      bt.append(...(c.sp ? [] : [c.ok ? mk('span', 'fin', '이동 완료 ✓') : big('1', '수동으로 재생목록 이동', moving === b.id && '옮기는 중...', () => moveNow(b))]), l);
     }
     else if (c.box) {
       const x = mk('button', 'ic kX cxl', '등록 취소'); let left = 0, tm = 0, from = 0; x.type = 'button';
