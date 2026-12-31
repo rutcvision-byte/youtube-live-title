@@ -463,9 +463,6 @@
   @keyframes onBlink { 0%, 100% { opacity:1; } 50% { opacity:var(--lo, .32); } }
   .we.liv i, .bc.pgm .bd { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   /* 지금 작업 중이거나 기다리는 상태도 같은 박자로 깜박임 */
-  /* ON AIR: 방송 중에만 네온 빛이 은은하게 밝아졌다 가라앉음. 글자가 꺼지지는 않음 */
-  @keyframes airGlow { 0%, 100% { filter:brightness(1.1); } 50% { filter:brightness(.8); } } #air.on { animation:airGlow 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
-  @media (prefers-reduced-motion:reduce) { #air.on { animation:none; } }
   .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   #autoStat { --lo:.65; }  /* 전광판 글씨는 어두워져도 읽히게 */
   /* 편성표에서 기다리는 방송은 연한 하늘빛, 완료와 없음은 블록 없이 어두운 회색 */
@@ -545,7 +542,7 @@
   /* 아이패드 한 화면: 높이가 모자라면 썸네일이 먼저 줄고, 남으면 편성표가 늘어남. 휴대폰을 눕힌 화면은 높이 조건으로 뺌 */
 @media (min-width:1000px) and (max-width:1399px) and (pointer:coarse){
  #topBar[id]{gap:8px 22px;padding-top:12px;padding-bottom:6px;margin-bottom:8px}
- #topBar[id] :is(#cd,#clock){height:60px} #topBar[id] :is(#cd,#clock) svg{height:27px} #topBar[id] #autoStat{height:44px;font-size:18px}
+ #topBar[id] :is(#cd,#clock){height:74px} #topBar[id] :is(#cd,#clock) svg{height:2.95vw} #topBar[id] #autoStat{height:42px;font-size:18px}
  #topBar[id] h1{font-size:clamp(28px,2.8vw,36px)} #topBar[id] #tabs button{min-height:46px;height:46px;font-size:13px;gap:0;padding:2px} #topBar[id] #tabs svg{width:16px;height:16px}
  #topBar[id] #air{align-self:center;width:250px;height:94px;font-size:54px}
 }
@@ -783,7 +780,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-38';
+const VERSION = '2026-12-31-39';
 const $ = id => document.getElementById(id);
 // 아이폰은 문서가 아니라 #pane만 스크롤함(문서가 움직이지 않아야 위아래 줄이 밀리지 않음). 넓은 화면은 문서가 스크롤
 const paneOn = () => getComputedStyle($('pane')).position === 'fixed', scr = () => paneOn() ? $('pane') : document.scrollingElement;
@@ -848,7 +845,7 @@ loadAuto();
     $('cdOn').ownerSVGElement.setAttribute('viewBox', sm ? `${X[1] + ox} 0 ${310 - X[1]} 70` : `0 0 ${310 + ox} 70`);  // 한 자리 시간이면 빈 앞자리를 빼서 가운데에 오게 함
   };
 }
-function setAir(on) { if (on && !$('air').classList.contains('on')) $('air').style.setProperty('--bl', -(Date.now() % 2400) + 'ms'); document.documentElement.classList.toggle('onLive', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
+function setAir(on) { document.documentElement.classList.toggle('onLive', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
 // 화면 나누기: 방송(첫 화면), 예배 등록, 자동화, 설정, 고치기(방송 카드에서만 들어감)
 function go(tab) {
   if (window.spEdit && !spBusy) spMode(null);  // 고치다 다른 화면으로 가면 등록 화면으로 되돌림
@@ -2468,12 +2465,12 @@ function renderHome() {
   });
   // 끝난 방송 기록이 있으면 끝나자마자 "완료". 2시간이 지났는데 기록을 못 찾으면 "지남"
   const over = o => ((home && home.done) || []).some(b => b.snippet.actualEndTime && Math.abs(new Date(b.snippet.actualStartTime || b.snippet.scheduledStartTime || b.snippet.actualEndTime) - o.t) < 3600000) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
-  const isLive = !!((home && home.live) || []).length; let nxt = false;  // 바로 다음에 할 방송 하나. 시작이 늦어져도 정규는 20분, 특별 방송은 2시간까지 다음 방송으로 봄
+  const isLive = !!((home && home.live) || []).length; let nxt = isLive;  // 방송 중에는 깜박이지 않음. 바로 다음에 할 방송 하나. 시작이 늦어져도 정규는 20분, 특별 방송은 2시간까지 다음 방송으로 봄
   $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
     const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : 'up', s: o.off ? '없음' : over(o) || '자동' }))
       .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d)).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows).sort((a, b) => a.t - b.t);
-    rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); if (r.c === 'liv') blinkSync(e.lastChild); if (!nxt && (r.c === 'up' || r.c === 'sp') && r.t > Date.now() - (r.c === 'sp' ? 120 : isLive ? 0 : 20) * 60000) { nxt = true; e.classList.add('nxt'); blinkSync(e); } w.append(e); });
+    rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', r.n), mk('i', '', r.s)); if (r.c === 'liv') blinkSync(e.lastChild); if (!nxt && (r.c === 'up' || r.c === 'sp') && r.t > Date.now() - (r.c === 'sp' ? 120 : 20) * 60000) { nxt = true; e.classList.add('nxt'); blinkSync(e); } w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
     return w;
   }));
