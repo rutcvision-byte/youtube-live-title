@@ -661,6 +661,17 @@
   @media (min-width:1000px) and (max-width:1399px) and (pointer:coarse) { #cards#cards.lv3 .pgm .sub { display:none; } }
   /* 낮은 아이패드 가로: 카드 높이가 짧으므로 조금 작게 */
   @media (min-width:1000px) and (max-width:1199px) and (max-height:899px) and (pointer:coarse) { #cards#cards .bc.lv { padding:11px 13px; } .lv .lvB { gap:8px; padding:4px 0; } .lvS { gap:8px; } .lvS i { width:64px; } .lvS strong { font-size:32px; } .lvS span { font-size:16px; } }
+  .bc .pic.tv { position:relative; }
+  @media (min-width:1000px) {
+    #cards#cards.lvn { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); } #cards#cards.lvn > .bc { grid-row:1 / -1; }
+    #cards#cards.lvn .bc.lv { grid-column:3; grid-row:auto; container-type:size; gap:0; padding:12px 16px; } #cards#cards.lvn .lv .lvB { gap:0; padding:0; }
+    #cards#cards.lvn .lvN strong { font-size:min(27cqw, 58cqh); } #cards#cards.lvn .lvN.w5 strong { font-size:min(20cqw, 50cqh); } #cards#cards.lvn .lvN strong.no { font-size:19px; } #cards#cards.lvn .lvN span { margin-top:min(8px, 3cqh); font-size:clamp(15px, 8.5cqh, 20px); }
+    #cards#cards.lvn .lvS { flex-direction:row; gap:clamp(12px, 5cqw, 28px); text-align:left; } #cards#cards.lvn .lvS i { width:min(20cqw, 46cqh); } #cards#cards.lvn .lvS strong { font-size:clamp(26px, 19cqh, 50px); } #cards#cards.lvn .lvS span { font-size:clamp(14.5px, 8cqh, 20px); margin-top:2px; line-height:1.35; }
+  }
+  @media (min-width:1000px) and (max-width:1149px) { #cards#cards.lvn .bc.lv { padding:9px 11px; } }
+  @media (min-width:1000px) { @container (max-width:335px) { #cards#cards.lvn .lvS { gap:9px; } #cards#cards.lvn .lvS i { width:min(13cqw, 40cqh); } #cards#cards.lvn .lvS strong { font-size:24px; } #cards#cards.lvn .lvS span { font-size:13.5px; letter-spacing:-.045em; } } }
+  /* 낮은 아이패드 가로(사파리 주소줄이 있을 때): 글과 단추 간격을 줄여 방송 화면이 칸 폭을 다 쓰게 함 */
+  @media (min-width:1000px) and (max-width:1399px) and (max-height:800px) and (pointer:coarse) { #cards#cards.lv3 :is(.pgm, .nx, .tmp) .in { padding-top:4px; } #cards#cards.lv3 :is(.pgm, .nx, .tmp) h3 { margin:2px 0 0; } #cards#cards.lv3 .bt { padding-top:4px; } #cards#cards.lv3 .bt > * { min-height:31px; margin-bottom:0; padding-top:2px; padding-bottom:2px; } #cards#cards.lv3 .nx .sub, #cards#cards.lv3 .tmp .sub { display:none; } }
 /*LVEND*/
 </style>
 </head>
@@ -2482,7 +2493,7 @@ const LV_KO = {  // 유튜브가 알려 주는 송출 문제를 쉬운 말로
   frameRateHigh: '초당 화면 수가 너무 높습니다', gopSizeLong: '키프레임 간격이 길어 끊길 수 있습니다', gopSizeOver: '키프레임 간격이 길어 끊길 수 있습니다', gopSizeShort: '키프레임 간격이 짧아 화질이 떨어질 수 있습니다', openGop: '인코더의 GOP 설정이 맞지 않습니다', badContainer: '영상 형식이 맞지 않습니다', videoCodec: '영상 코덱이 맞지 않습니다', videoResolutionUnsupported: '지원하지 않는 해상도입니다', videoResolutionSuboptimal: '해상도가 권장과 다릅니다',
 };
 const LV_ST = { good: ['M5 12.5l4.500 4.500L19 7.500', '좋음', '영상과 소리가 정상입니다'], ok: ['M12 5v8M12 18.500v.01', '주의', '방송은 나가고 있지만 확인이 필요합니다'], bad: ['M6 6l12 12M18 6L6 18', '오류', '시청자 화면에 문제가 있을 수 있습니다'], off: ['M6 6l12 12M18 6L6 18', '신호 끊김', '유튜브에 송출 신호가 들어오지 않습니다'], wait: ['M6 12v.01M12 12v.01M18 12v.01', '확인 중', '유튜브에서 상태를 받는 중입니다'], lost: ['M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18.500v.01', '확인 못 함', '유튜브에서 상태를 받지 못하고 있습니다'] };
-let lv = null, lvEl = null, lvBusy = 0;
+let lv = null, lvEl = null, lvBusy = 0; const lvWide = matchMedia('(min-width:1000px)'); lvWide.addEventListener('change', () => { if (home) renderHome(); });  // 넓은 화면은 첫 칸 방송 화면, 둘째 칸 다음 방송 썸네일, 셋째 칸에 숫자와 상태를 위아래로
 function lvFor(b) {  // 방송이 바뀌면 새로 모음
   if (lv && lv.id === b.id) return lv;
   let o = null; try { o = JSON.parse(localStorage.getItem('yt_lv') || 'null'); } catch {}
@@ -2541,8 +2552,8 @@ const shortTitle = b => b.snippet.title.replace(/^.*?\d{4}\.\s*\d+\.\s*\d+\.\s*/
 function renderHome() {
   cutShow(); cutScan().catch(() => {});
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-  const cards = homeCards(), turn = ++homeTurn, onAir = cards.some(c => c.k === 'pgm'), shown = onAir ? cards.filter(c => c.k === 'pgm') : cards;  // 방송 중에는 예정 방송 카드 대신 시청자와 송출 상태를 보여 줌
-  $('cards').className = (onAir || cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (onAir ? ' lv3' : ''); $('cards').style.setProperty('--n', onAir ? 2 : cards.length);
+  const cards = homeCards(), turn = ++homeTurn, onAir = cards.some(c => c.k === 'pgm'), nextC = onAir && lvWide.matches && cards.find(c => c.k !== 'pgm' && c.k !== 'end'), shown = onAir ? [...cards.filter(c => c.k === 'pgm'), ...(nextC ? [nextC] : [])] : cards;  // 방송 중에는 방송 화면, 다음 방송(넓은 화면만), 시청자 수와 송출 상태
+  $('cards').className = (onAir || cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (onAir ? nextC ? ' lv3 lvn' : ' lv3' : ''); $('cards').style.setProperty('--n', onAir ? 2 : cards.length);
   const side = shown.length, room = 3, keepX = $('cards').scrollLeft; $('cards').classList.toggle('more', side > room);
   const els = shown.map(c => {
     const tvId = c.k === 'pgm' && [c.b.id, c.b.snippet.title, c.b.status.privacyStatus].join('|'); if (tvId && tvKeep && tvKeep.id === tvId && tvKeep.el.isConnected) return tvKeep.el;
