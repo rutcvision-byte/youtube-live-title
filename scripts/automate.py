@@ -544,6 +544,24 @@ def is_service(t, svc, d):
         return False
     return bool(PART1_RE.search(t)) if svc == '구역공과' else regular_of(t) == svc
 
+
+def retouched(t, svc, d):
+    """사용자가 특별 방송 제목을 직접 다듬은 것인지: 날짜와 "1강" 같은 번호가 같고, 등록한 이름이 절반 넘게 남아 있으면 경고하지 않음"""
+    if svc not in SPECIAL:
+        return False
+    date = r'\d{4}\s*[.년]\s*\d+\s*[.월]\s*\d+\s*[.일]?'
+    day = re.search(date, t)
+    if day and tuple(map(int, re.findall(r'\d+', day.group()))) != (d.year, d.month, d.day):
+        return False
+    words = [w for w in re.findall(r'[0-9A-Za-z가-힣]+', re.sub(date, ' ', SPECIAL[svc]['title'])) if not w.startswith('임마누엘')]  # 교회 이름은 모든 방송에 있음
+    now = re.sub(r'\s+', '', re.sub(date, ' ', t)).lower()
+    parts = [w for w in words if re.fullmatch(r'제?\d+[강부]', w)]
+    names = [w for w in words if w not in parts]
+    if not names or any(not re.search(r'(?<!\d)' + w.lstrip('제'), now) for w in parts):
+        return False
+    return sum(w.lower() in now for w in names) * 2 >= len(names)
+
+
 def still_ready(vid):
     """목록에는 안 보여도 아직 시작 전인 예정 방송이 남아 있는지"""
     return any(b['status'].get('lifeCycleStatus') in ('created', 'ready') for b in api('GET', f'/liveBroadcasts?part=status&id={vid}').get('items', []))
@@ -683,7 +701,7 @@ def check_service(done, live, up):
             if vid and b and near:
                 if b['status']['privacyStatus'] != 'public' and not ended(b):
                     raise Pending('공개 방송이 아님')
-                if not is_service(title_of(b), svc, d) and not ended(b):
+                if not is_service(title_of(b), svc, d) and not retouched(title_of(b), svc, d) and not ended(b):
                     raise Pending('설정한 뒤에 제목이 바뀌었음')
             if NOW < start and not on:
                 rest = [b for b in up if sid_of(b) == sid and (not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= start + GRACE)]
