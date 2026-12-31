@@ -860,7 +860,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-51';
+const VERSION = '2026-12-31-52';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1035,7 +1035,7 @@ function tkSay(msg, cls) {  // cls: ok 알림, err 문제, 없으면 진행 중(
   tkNote.end = Date.now() + ms; tkTimer = setTimeout(tkEnd, ms);
 }
 function tkEnd() { tkNote = null; tkShow(); }
-// 전광판을 손가락으로 밀거나 마우스로 누른 채 끌어서 보기. 스크롤(휠, 두 손가락)에는 반응하지 않음. 놓으면 미끄러지다 멈추고, 2.5초 뒤 그 자리부터 다시 흐름. 밀지 않고 누르면 자동화 일정으로 감
+// 전광판을 손가락으로 밀거나(휴대폰, 아이패드), 마우스나 트랙패드 위에서 좌우로 쓸어(맥) 보기. 위아래 스크롤과 마우스로 누른 채 끄는 것에는 반응하지 않음. 놓으면 미끄러지다 멈추고, 2.5초 뒤 그 자리부터 다시 흐름. 밀지 않고 누르면 자동화 일정으로 감
 var tkDrag = { moved: false };
 {
   const as = $('autoStat'), D = tkDrag; let tm = 0, turn = 0;
@@ -1046,9 +1046,9 @@ var tkDrag = { moved: false };
   };
   const hold = () => { clearTimeout(tm); turn++; const r = run(); if (r) r.classList.add('hold'); };
   const rest = () => { clearTimeout(tm); tm = setTimeout(() => { const r = run(); if (r) r.classList.remove('hold'); }, 2500); };
-  as.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; D.moved = false; if (!run()) return; hold(); Object.assign(D, { id: e.pointerId, x: e.clientX, x0: e.clientX, v: 0, t: performance.now() }); });
+  as.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; D.moved = false; if (!run() || e.pointerType === 'mouse') return; hold(); Object.assign(D, { id: e.pointerId, x: e.clientX, x0: e.clientX, v: 0, t: performance.now() }); });
   as.addEventListener('pointermove', e => {
-    if (D.id !== e.pointerId) return; if (e.pointerType === 'mouse' && !(e.buttons & 1)) return up(e);  // 단추를 밖에서 놓은 뒤 지나가기만 할 때는 따라가지 않음
+    if (D.id !== e.pointerId) return;
     if (!D.moved) { if (Math.abs(e.clientX - D.x0) < 6) return; D.moved = true; try { as.setPointerCapture(e.pointerId); } catch {} }
     const now = performance.now(), dx = e.clientX - D.x, dt = Math.max(1, now - D.t); hold(); move(dx); D.v = D.v * .4 + dx / dt * .6; D.x = e.clientX; D.t = now;
   });
@@ -1059,6 +1059,12 @@ var tkDrag = { moved: false };
     const slide = () => { const n = performance.now(), dt = Math.min(40, n - t); t = n; v *= Math.pow(.995, dt); if (my !== turn || Math.abs(v) < .03 || !move(v * dt)) return; rest(); requestAnimationFrame(slide); }; requestAnimationFrame(slide);
   };
   as.addEventListener('pointerup', up); as.addEventListener('pointercancel', up);
+  // 좌우로 쓸기: 쓸기 시작할 때 방향을 정하고 그 쓸기가 끝날 때까지(0.15초 쉼) 지킴. 위아래로 시작한 스크롤은 그대로 화면만 움직임
+  let wAt = 0, wX = false;
+  as.addEventListener('wheel', e => {
+    if (e.ctrlKey || !run()) return; const now = performance.now(); if (now - wAt > 150 && (e.deltaX || e.deltaY)) wX = Math.abs(e.deltaX) > Math.abs(e.deltaY); wAt = now;
+    if (!wX) return; e.preventDefault(); hold(); if (e.deltaX) move(-e.deltaX * (e.deltaMode === 1 ? 16 : 1)); rest();
+  }, { passive: false });
   // 맥: 스크롤하는 동안 WebKit이 CSS 애니메이션을 멈췄다가 한꺼번에 건너뛰어 그림(맥에서 재서 확인). 그래서 멈춰 둔 애니메이션의 시각을 화면이 그려질 때마다 직접 옮김
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     document.documentElement.classList.add('tkJs'); let last = 0;
@@ -2665,6 +2671,9 @@ fontStore().then(f => f && fontUse(f)).catch(() => {}).finally(fitTitle); $('hdL
 // 칸보다 긴 이름은 "…" 대신 천천히 흐르게: 2.5초 멈췄다가 한 바퀴 돌아 처음으로. 다시 그려도 이어지게 화면 공통 시계(startTime 0)에 맞춤
 // 편성표에서는 한글 이름 뒤에 붙은 영어 이름(두 낱말 이상)과 맨 앞 연도를 빼고 보여 줌. 전체 이름은 위쪽 카드와 마우스를 올렸을 때 나옴
 function noEng(t) { const m = /^(.*[가-힣][^A-Za-z]*?)\s+[A-Za-z][\w'’.&-]*(?:\s+[\w'’.,&()-]+)+$/.exec(t || ''); return (m ? m[1] : t || '').replace(/^20\d\d\s+(?=[가-힣])/, ''); }
+// 맥: 스크롤하는 동안 WebKit이 애니메이션을 멈췄다가 건너뛰어 그려서, 전광판처럼 멈춰 두고 화면이 그려질 때마다 직접 옮김
+let flowT = 0; const flowJs = matchMedia('(hover:hover) and (pointer:fine)').matches, flowStep = f => { const a = f.getAnimations()[0]; if (!a) return; if (a.playState !== 'paused') a.pause(); a.currentTime = flowT % a.effect.getComputedTiming().duration; };
+if (flowJs) { const all = document.getElementsByClassName('flow'); let last = 0; const tick = n => { flowT += Math.max(0, Math.min(100, n - last)); last = n; for (const f of all) flowStep(f); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 const FLOW_GAP = 36, flowCalm = matchMedia('(prefers-reduced-motion:reduce)');
 const flow = e => {
   const o = e.querySelector(':scope > .flow'); if (!e.clientWidth) return;
@@ -2675,7 +2684,7 @@ const flow = e => {
   const f = o || document.createElement('span'); if (!o) { f.className = 'flow'; f.append(...e.childNodes); e.append(f); e.classList.add('flows'); }
   f.dataset.w = key; f.dataset.t = f.textContent; f.getAnimations().forEach(x => x.cancel());
   const move = (w + FLOW_GAP) / 32 * 1000, all = move + 2500;  // 1초에 32px
-  f.animate([{ transform:'none', offset:0 }, { transform:'none', offset:2500 / all }, { transform:`translateX(${-(w + FLOW_GAP)}px)`, offset:1 }], { duration:all, iterations:Infinity }).startTime = 0;
+  f.animate([{ transform:'none', offset:0 }, { transform:'none', offset:2500 / all }, { transform:`translateX(${-(w + FLOW_GAP)}px)`, offset:1 }], { duration:all, iterations:Infinity }).startTime = 0; if (flowJs) flowStep(f);
 };
 let flowQ = 0; const flowAll = () => { cancelAnimationFrame(flowQ); flowQ = requestAnimationFrame(() => document.querySelectorAll('#cards .bc :is(h3, .sub), #weekBody .we b').forEach(flow)); };
 ['cards', 'weekBody'].forEach(i => { new MutationObserver(flowAll).observe($(i), { childList:true }); new ResizeObserver(flowAll).observe($(i)); }); document.fonts.ready.then(flowAll); document.fonts.addEventListener('loadingdone', flowAll); flowCalm.addEventListener('change', flowAll);
