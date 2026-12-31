@@ -643,10 +643,10 @@
   #cards#cards .bc.lv { display:flex; flex-direction:column; gap:8px; padding:14px 18px; min-width:0; container-type:inline-size; }
   .lv .lvT { display:flex; align-items:baseline; gap:10px; font-size:19px; font-weight:700; white-space:nowrap; } .lv .lvT small { margin-left:auto; font-size:15px; font-weight:400; color:#9aa2ab; }
   .lv .lvB { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:10px 0; }
-  .lvN strong { display:block; font-size:clamp(84px, 32cqw, 190px); line-height:1; font-weight:700; letter-spacing:-.02em; color:#f3f8fc; white-space:nowrap; } .lvN.w5 strong { font-size:clamp(64px, 24cqw, 150px); } .lvN strong small { font-size:.3em; margin-left:.12em; letter-spacing:0; color:#c3c8ce; } .lvN strong.no { font-size:22px; line-height:1.4; letter-spacing:0; color:#c3c8ce; white-space:normal; word-break:keep-all; }
+  .lvN strong { display:block; font-size:clamp(52px, 17cqw, 84px); line-height:1; font-weight:600; letter-spacing:-.01em; color:#dfe5ea; white-space:nowrap; } .lvN strong small { font-size:.45em; font-weight:500; margin-left:.12em; letter-spacing:0; color:#c3c8ce; } .lvN strong.no { font-size:22px; line-height:1.4; letter-spacing:0; color:#c3c8ce; white-space:normal; word-break:keep-all; }
   .lvN span { display:block; margin-top:14px; font-size:19px; color:#c3c8ce; } .lvN span b { color:#f1f3f5; font-weight:600; }
-  .lvS { display:flex; flex-direction:column; align-items:center; gap:12px; } .lvS i { flex:none; width:clamp(72px, 24cqw, 128px); aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 22%, #0b0c0e); box-shadow:inset 0 0 0 3px var(--c); color:var(--c); } .lvS i svg { width:58%; height:58%; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
-  .lvS strong { display:block; font-size:clamp(34px, 11cqw, 58px); line-height:1.15; } .lvS span { display:block; margin-top:4px; font-size:18px; color:#c3c8ce; line-height:1.4; word-break:keep-all; }
+  .lvS { display:flex; flex-direction:column; align-items:center; gap:12px; } .lvS i { flex:none; width:clamp(54px, 17cqw, 84px); aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 22%, #0b0c0e); box-shadow:inset 0 0 0 3px var(--c); color:var(--c); } .lvS i svg { width:58%; height:58%; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+  .lvS strong { display:block; font-size:clamp(28px, 9cqw, 40px); line-height:1.15; } .lvS span { display:block; margin-top:4px; font-size:18px; color:#c3c8ce; line-height:1.4; word-break:keep-all; }
   @media (max-width:699px) { .lvS span { font-size:17px; } }
   .tvM { position:absolute; --a:42px; --b:200px; --e:84px; --d:min(132px, 100% - 55px); inset:0; z-index:1; touch-action:pan-y; clip-path:polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(50% - var(--a)) calc(50% - var(--a)), calc(50% + var(--a)) calc(50% - var(--a)), calc(50% + var(--a)) calc(50% + var(--a)), calc(50% - var(--a)) calc(50% + var(--a)), calc(50% - var(--a)) calc(50% - var(--a)), 0 0, calc(100% - var(--b)) 0, 100% 0, 100% 54px, calc(100% - var(--b)) 54px, calc(100% - var(--b)) 0, 0 0, calc(100% - var(--e)) calc(100% - var(--d)), 100% calc(100% - var(--d)), 100% 100%, calc(100% - var(--e)) 100%, calc(100% - var(--e)) calc(100% - var(--d)), 0 0); } @container (max-width:310px) { .tvM { --a:33px; --b:152px; --e:58px; } }
   /* 방송 화면은 늘 16:9라 양옆에 검정이 없음 */
@@ -654,10 +654,10 @@
   /* 아이패드 세로: 방송 화면을 위에 크게, 숫자와 상태는 아래 두 칸 */
   @media (min-width:700px) and (max-width:999px) and (min-height:500px) {
     #cards#cards.lv3 { grid-template-rows:minmax(0,1fr) 140px; grid-auto-rows:auto; row-gap:12px; } #cards#cards.lv3 .pgm { grid-column:1 / -1; } #cards#cards.lv3 .pgm .in { flex:none; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 14px; align-items:center; } #cards#cards.lv3 .pgm .sub { display:none; } #cards#cards.lv3 .pgm .bt { grid-area:1 / 2 / 3 / 3; padding:0; margin:0; flex-wrap:nowrap; } #cards#cards.lv3 .pgm .bt > * { min-width:120px; margin:0; } #cards#cards.lv3 .pgm .hd .pvb { margin-left:0; }
-    #cards#cards .bc.lv { padding:9px 14px; gap:0; } .lv .lvB { gap:4px; padding:0; } .lvN strong { font-size:66px; } .lvN.w5 strong { font-size:58px; } .lvN span { margin-top:2px; font-size:16px; } .lvS { flex-direction:row; gap:14px; text-align:left; } .lvS i { width:56px; } .lvS strong { font-size:28px; } .lvS span { font-size:15px; margin-top:2px; }
+    #cards#cards .bc.lv { padding:9px 14px; gap:0; } .lv .lvB { gap:4px; padding:0; } .lvN strong { font-size:46px; } .lvN span { margin-top:2px; font-size:16px; } .lvS { flex-direction:row; gap:14px; text-align:left; } .lvS i { width:56px; } .lvS strong { font-size:28px; } .lvS span { font-size:15px; margin-top:2px; }
   }
   @media (min-width:700px) and (max-width:799px) and (min-height:500px) { .lvS { gap:10px; } .lvS i { width:46px; } .lvS span { font-size:14px; letter-spacing:-.04em; } }
-  @media (min-width:700px) and (max-height:499px) and (pointer:coarse) { #cards#cards .bc.lv { padding:9px 11px; gap:4px; } .lv .lvT { font-size:15px; } .lv .lvT small { font-size:12px; } .lvN strong { font-size:72px; } .lvN.w5 strong { font-size:56px; } .lvN span { font-size:16px; margin-top:8px; } .lv .lvB { gap:8px; padding:4px 0; } .lvS { gap:7px; } .lvS i { width:54px; } .lvS strong { font-size:27px; } .lvS span { font-size:14.5px; } }
+  @media (min-width:700px) and (max-height:499px) and (pointer:coarse) { #cards#cards .bc.lv { padding:9px 11px; gap:4px; } .lv .lvT { font-size:15px; } .lv .lvT small { font-size:12px; } .lvN strong { font-size:48px; } .lvN span { font-size:16px; margin-top:8px; } .lv .lvB { gap:8px; padding:4px 0; } .lvS { gap:7px; } .lvS i { width:54px; } .lvS strong { font-size:27px; } .lvS span { font-size:14.5px; } }
   @media (min-width:1000px) and (max-width:1399px) and (pointer:coarse) { #cards#cards.lv3 .pgm .sub { display:none; } }
   /* 낮은 아이패드 가로: 카드 높이가 짧으므로 조금 작게 */
   @media (min-width:1000px) and (max-width:1199px) and (max-height:899px) and (pointer:coarse) { #cards#cards .bc.lv { padding:11px 13px; } .lv .lvB { gap:8px; padding:4px 0; } .lvS { gap:8px; } .lvS i { width:64px; } .lvS strong { font-size:32px; } .lvS span { font-size:16px; } }
@@ -665,11 +665,11 @@
   @media (min-width:1000px) {
     #cards#cards.lvn { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); } #cards#cards.lvn > .bc { grid-row:1 / -1; }
     #cards#cards.lvn .bc.lv { grid-column:3; grid-row:auto; container-type:size; gap:0; padding:12px 16px; } #cards#cards.lvn .lv .lvB { gap:0; padding:0; }
-    #cards#cards.lvn .lvN strong { font-size:min(27cqw, 58cqh); } #cards#cards.lvn .lvN.w5 strong { font-size:min(20cqw, 50cqh); } #cards#cards.lvn .lvN strong.no { font-size:19px; } #cards#cards.lvn .lvN span { margin-top:min(8px, 3cqh); font-size:clamp(15px, 8.5cqh, 20px); }
-    #cards#cards.lvn .lvS { flex-direction:row; gap:clamp(12px, 5cqw, 28px); text-align:left; } #cards#cards.lvn .lvS i { width:min(20cqw, 46cqh); } #cards#cards.lvn .lvS strong { font-size:clamp(26px, 19cqh, 50px); } #cards#cards.lvn .lvS span { font-size:clamp(14.5px, 8cqh, 20px); margin-top:2px; line-height:1.35; }
+    #cards#cards.lvn .lvN strong { font-size:clamp(38px, 27cqh, 64px); font-weight:600; letter-spacing:-.01em; color:#dfe5ea; } #cards#cards.lvn .lvN strong small { font-size:.45em; font-weight:500; color:#9aa2ab; } #cards#cards.lvn .lvN strong.no { font-size:19px; } #cards#cards.lvn .lvN span { margin-top:min(8px, 3cqh); font-size:clamp(14.5px, 7.5cqh, 18px); }
+    #cards#cards.lvn .lvS { flex-direction:row; gap:clamp(12px, 5cqw, 28px); text-align:left; } #cards#cards.lvn .lvS i { width:clamp(38px, 27cqh, 64px); box-shadow:inset 0 0 0 2px var(--c); } #cards#cards.lvn .lvS strong { font-size:clamp(23px, 14cqh, 34px); } #cards#cards.lvn .lvS span { font-size:clamp(14.5px, 7.5cqh, 18px); margin-top:2px; line-height:1.35; }
   }
   @media (min-width:1000px) and (max-width:1149px) { #cards#cards.lvn .bc.lv { padding:9px 11px; } }
-  @media (min-width:1000px) { @container (max-width:335px) { #cards#cards.lvn .lvS { gap:9px; } #cards#cards.lvn .lvS i { width:min(13cqw, 40cqh); } #cards#cards.lvn .lvS strong { font-size:24px; } #cards#cards.lvn .lvS span { font-size:13.5px; letter-spacing:-.045em; } } }
+  @media (min-width:1000px) { @container (max-width:335px) { #cards#cards.lvn .lvS { gap:9px; } #cards#cards.lvn .lvS i { width:36px; } #cards#cards.lvn .lvS strong { font-size:24px; } #cards#cards.lvn .lvS span { font-size:13.5px; letter-spacing:-.045em; } } }
   /* 낮은 아이패드 가로(사파리 주소줄이 있을 때): 글과 단추 간격을 줄여 방송 화면이 칸 폭을 다 쓰게 함 */
   @media (min-width:1000px) and (max-width:1399px) and (max-height:800px) and (pointer:coarse) { #cards#cards.lv3 :is(.pgm, .nx, .tmp) .in { padding-top:4px; } #cards#cards.lv3 :is(.pgm, .nx, .tmp) h3 { margin:2px 0 0; } #cards#cards.lv3 .bt { padding-top:4px; } #cards#cards.lv3 .bt > * { min-height:31px; margin-bottom:0; padding-top:2px; padding-bottom:2px; } #cards#cards.lv3 .nx .sub, #cards#cards.lv3 .tmp .sub { display:none; } }
 /*LVEND*/
@@ -2537,7 +2537,7 @@ function lvDraw() {
     const old = d.pts.filter(p => now - p[0] >= 570000 && now - p[0] < 780000).pop();
     if (old && fresh && d.n !== null) { const c = d.n - old[1], x = mk('span', '', '10분 전보다 '); x.append(mk('b', '', c ? (c > 0 ? '+' : '−') + Math.abs(c) + '명' : '그대로')); out.push(x); }
   }
-  const N = w.querySelector('.lvN'); N.className = 'lvN' + (d.n > 9999 ? ' w5' : ''); N.replaceChildren(...out);
+  const N = w.querySelector('.lvN'); N.replaceChildren(...out);
   const st = !d.sAt && !(now - d.t0 > 60000) ? 'wait' : !d.sAt || now - d.sAt > 120000 ? 'lost' : d.st, t = LV_ST[st];
   h.className = 'bc lv lvh ' + (st === 'off' ? 'bad' : st); h.querySelector('i').innerHTML = `<svg viewBox="0 0 24 24"><path d="${t[0]}"/></svg>`; 
   // 지금 있는 문제를 두 가지까지 그대로 적고, 없으면 상태 설명. 앞서 있었다가 풀린 문제는 한 줄로
