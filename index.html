@@ -515,14 +515,15 @@
   /* 아이패드: 카드는 셋만 보이고 나머지는 옆으로 넘김. 번지는 빛이 잘리지 않게 안쪽 여백을 두고 같은 만큼 밖으로 뺌 */
   @media (min-width:700px) and (max-width:1199px) {
     #cards[id] { --cg:22px; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc((100% - var(--cg) * 2) / 3); gap:var(--cg); padding:12px; margin:-8px -8px 16px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding:12px; -webkit-overflow-scrolling:touch; }
-    #cards[id]::-webkit-scrollbar { display:none; } #cards[id] .bc { position:relative; scroll-snap-align:start; min-width:0; } #cards[id] .bc .sub { word-break:keep-all; } #cards[id] .bc .bt > * { white-space:nowrap; }
+    #cards[id]::-webkit-scrollbar { display:none; } #cards[id] .bc { position:relative; scroll-snap-align:start; min-width:0; } #cards[id] .bc .sub { word-break:keep-all; min-height:2.8em; } #cards[id] .bc .bt > * { white-space:nowrap; }
   }
   @media (min-width:700px) and (max-width:999px) {
     #cards[id] { --cg:14px; } #cards[id] .bc .hd { font-size:16px; gap:7px; } #cards[id] .bc .bd { font-size:14px; padding-left:7px; padding-right:7px; } #cards[id] .bc .pvb { font-size:13px; padding-left:7px; padding-right:7px; }
     #cards[id] .bc h3 { font-size:17px; letter-spacing:-.02em; } #cards[id] .bc .sub { font-size:14px; letter-spacing:-.05em; } #cards[id] .bc .bt { gap:8px; } #cards[id] .bc .bt > * { font-size:15px; padding:4px; letter-spacing:-.02em; }
   }
   /* 좁은 카드에서는 긴 단추(재생목록 이동 등)를 한 줄로 따로 놓음 */
-  @media (min-width:700px) and (max-width:999px) { #cards[id] .bc .bt:has(.now, .fin, .res) { flex-wrap:wrap; } #cards[id] .bc .bt > :is(.now, .fin, .res):not(#_) { flex:1 1 100%; } #cards[id] .bc.end .pvb { display:none; } }
+  @media (min-width:700px) and (max-width:1099px) { #cards[id] .bc .bt:has(.now, .fin, .res) { flex-wrap:wrap; } #cards[id] .bc .bt > :is(.now, .fin, .res):not(#_) { flex:1 1 100%; } }
+  @media (min-width:700px) and (max-width:999px) { #cards[id] .bc.end .pvb { display:none; } }
   @media (min-width:700px) and (max-width:799px) { #cards[id] .bc h3 { font-size:15px; letter-spacing:-.03em; } #cards[id] .bc .sub { font-size:13px; letter-spacing:-.05em; } #cards[id] .bc .bt { gap:6px; } #cards[id] .bc .bt > * { font-size:14px; padding:2px; } #cards[id] .bc .bt .ic { gap:.35em; } }
   /* 아이패드 세로: 방송까지, ON AIR, 현재 시간을 한 줄에. ON AIR가 화면 한가운데 */
   @media (min-width:700px) and (max-width:999px) {
