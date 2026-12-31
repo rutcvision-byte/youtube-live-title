@@ -854,7 +854,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-46';
+const VERSION = '2026-12-31-47';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2454,6 +2454,19 @@ function tvWatch(v) {
   tvW = { v, src: v.src, st: null, t: -1, at: Date.now(), heard: false, played: false, hold: false, nudged: 0, tries: 0, last: 0, shown: Date.now() };
   v.addEventListener('load', () => { if (tvW && tvW.v === v) { let n = 0; const go = () => { if (!tvW || tvW.v !== v || ++n > 10) return; tvSay({ event: 'listening' }); if (!tvW.heard) setTimeout(go, 500); }; tvW.heard = false; go(); } });
 }
+// 방송 소리: 재생기는 늘 소리 없이 시작함(자동 재생 조건). 방송 화면 안에서 켠 소리와 크기를 기억해 두었다가, 멈춰서 다시 연결되면 되돌려 놓음
+const snd = { on: false, v: 100, at: 0, wait: false };
+const sndDo = (func, ...args) => tvSay({ event: 'command', func, args });
+function sndIn(w, i) {
+  if (typeof i.muted === 'boolean') w.m = i.muted;
+  if (w.st === 1 && !w.back) { w.back = true; if (snd.on) { snd.at = Date.now(); snd.wait = true; sndDo('setVolume', snd.v); sndDo('unMute'); } return; }
+  if (!w.back) return;
+  const age = Date.now() - snd.at;
+  if (w.st === 2 && snd.wait && age < 4000) { snd.on = snd.wait = false; sndDo('mute'); sndDo('playVideo'); status('방송 화면을 다시 연결했습니다. 소리는 방송 화면 안에서 다시 켜시기 바랍니다.', 'err'); return; }  // 아이폰 등은 저절로 소리를 켜면 방송을 멈출 때가 있음: 소리 없이 계속 나오게 함
+  if (snd.wait && (i.muted === false || age > 4000)) snd.wait = false; if (snd.wait) return;  // 되돌리는 중에 온 옛 상태(소리 없음)는 따라가지 않음
+  if (typeof i.muted === 'boolean') { clearTimeout(snd.t); if (i.muted === snd.on) snd.t = setTimeout(() => { if (tvW === w && w.back && !snd.wait) snd.on = !w.m; }, 500); }
+  if (typeof i.volume === 'number' && i.volume > 0) snd.v = Math.round(i.volume);
+}
 addEventListener('message', e => {
   const w = tvW; if (!w || e.origin !== YT || e.source !== w.v.contentWindow) return;
   let d; try { d = JSON.parse(e.data); } catch (x) { return; } w.heard = true;
@@ -2463,6 +2476,7 @@ addEventListener('message', e => {
     w.st = i.playerState; if (w.st === 1) { w.played = true; w.hold = false; w.nudged = 0; }
     if (w.st === 2) w.hold = !document.hidden && document.activeElement === w.v && Date.now() - w.shown > 3000;  // 화면을 보면서 재생기를 눌러 멈춘 경우
   }
+  sndIn(w, i);
 });
 document.addEventListener('visibilitychange', () => { if (tvW && !document.hidden) tvW.shown = tvW.at = Date.now(); });
 function tvCheck() {
@@ -2474,7 +2488,7 @@ function tvCheck() {
   if (w.st !== 0 && !w.nudged) { w.nudged = now; tvSay({ event: 'command', func: 'playVideo', args: [] }); return; }  // 먼저 재생 단추만 누름
   if (w.st !== 0 && now - w.nudged < 8000) return;
   if (now - w.last < Math.min(60000, 15000 * w.tries) || (!w.played && w.tries >= 2)) return;
-  w.last = w.at = now; w.tries++; w.nudged = 0; w.st = null; w.heard = false; w.v.src = w.src;  // 그래도 멈춰 있으면 지금 방송 위치로 다시 연결
+  w.last = w.at = now; w.tries++; w.nudged = 0; w.st = null; w.heard = false; w.back = false; w.v.src = w.src;  // 그래도 멈춰 있으면 지금 방송 위치로 다시 연결
   if (w.tries === 1) status('방송 화면이 멈춰서 다시 연결했습니다.', 'ok');
 }
 setInterval(tvCheck, 3000);
