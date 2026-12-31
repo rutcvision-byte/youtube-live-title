@@ -678,11 +678,29 @@
   }
   @media (min-width:700px) and (max-width:799px) and (min-height:900px) and (pointer:coarse) { #week .wd h3:not(#_) { font-size:14px; } #week .we.we:not(#_), #week .we.we b:not(#_) { font-size:14px; } #week .we.we b:not(#_) { letter-spacing:-.085em; } #week .we.we i:not(#_) { font-size:12px; } }
 /*CALMEND*/
+  /* 한눈: 아이폰에서만. 메뉴의 "한눈"을 누르면 화면 전체를 덮고, 집 아이콘으로 돌아감 */
+  @font-face { font-family:EyeW; src:url(data:font/woff2;base64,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) format("woff2"); font-weight:900; }
+  #tabs#tabs #eyeBtn { display:none; } html.eyeOn #tabs#tabs #eyeBtn { display:flex; }
+  @media (max-width:699px) { html.eyeOn #tabs#tabs { gap:5px; padding-left:max(8px, env(safe-area-inset-left)); padding-right:max(8px, env(safe-area-inset-right)); } html.eyeOn #tabs#tabs button { font-size:13.5px; letter-spacing:-.04em; } }
+  #eye { position:fixed; inset:0; z-index:200; background:#080a0d; color:#f3f5f7; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; font-family:"Apple SD Gothic Neo",sans-serif; } #eye[hidden] { display:none; }
+  #eye canvas { position:absolute; inset:0; width:100%; height:100%; }
+  #eyeT { position:absolute; left:16px; right:16px; top:max(9%, env(safe-area-inset-top) + 14px); margin:0; text-align:center; font-size:44px; font-weight:700; letter-spacing:-.04em; line-height:1.2; white-space:nowrap; color:inherit; }
+  #eyeR { position:absolute; left:16px; right:16px; bottom:calc(66px + max(18px, env(safe-area-inset-bottom))); display:grid; justify-items:center; gap:6px; }
+  #eyeR div { height:48px; display:flex; align-items:center; font-size:25px; font-weight:600; letter-spacing:-.03em; white-space:nowrap; position:relative; }
+  #eyeR .k1 { color:#ffbd54; font-weight:700; animation:eyeB 2.4s ease-in-out infinite; } #eyeR .k2 { color:#ff5a54; font-weight:700; animation:eyeB 1.2s ease-in-out infinite; } #eyeR .k3 { color:#7d858f; }
+  @keyframes eyeB { 50% { opacity:.24; } }
+  #eyeR i { position:absolute; left:0; right:0; bottom:5px; height:2px; background:#8fc1ff; transform-origin:0 50%; opacity:0; } #eyeR .k4 i { animation:eyeG 1.8s cubic-bezier(.5,0,.3,1) infinite; } #eyeR .fin i { animation:eyeF 1.4s ease-out; }
+  @keyframes eyeG { from { transform:scaleX(0); opacity:1; } 80% { transform:none; opacity:1; } to { transform:none; opacity:0; } } @keyframes eyeF { from { opacity:1; } to { opacity:0; } }
+  #eyeW { position:absolute; left:0; right:0; top:42%; transform:translateY(-50%); text-align:center; font:900 40vw/1 EyeW,"Apple SD Gothic Neo",sans-serif; color:#a9cfff; } #eye[data-l="1"] #eyeW { color:#ffbd54; } #eye[data-l="2"] #eyeW { color:#ff5a54; }
+  #eyeH { position:absolute; left:50%; bottom:max(10px, env(safe-area-inset-bottom) - 6px); width:64px; height:52px; margin:0 0 0 -32px; padding:0; display:grid; place-items:center; background:none !important; border:0; box-shadow:none !important; } #eyeH::before, #eyeH::after { display:none !important; } #eyeH svg { width:22px; height:22px; fill:none; stroke:#8b939d; stroke-width:1.7; stroke-linejoin:round; }
+  @media (orientation:landscape) { #eyeT { font-size:34px; top:max(18px, env(safe-area-inset-top)); } #eyeR { left:56%; right:max(16px, env(safe-area-inset-right)); bottom:64px; gap:2px; } #eyeR div { height:44px; font-size:22px; } #eyeW { right:44%; top:56%; font-size:20vw; } }
+  @media (prefers-reduced-motion:reduce) { #eyeR div, #eyeR i { animation:none !important; } }
 </style>
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" id="eyeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16M4 19h16"/></svg>한눈</button><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<section id="eye" aria-label="한눈" hidden><div id="eyeW" hidden></div><h2 id="eyeT"></h2><div id="eyeR" aria-live="polite"></div><button type="button" id="eyeH" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/></svg></button></section>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="pane">
 
@@ -860,7 +878,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-56';
+const VERSION = '2027-01-01-1';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1002,7 +1020,7 @@ function tkMissed() {
   if (!home || home.live.length || Date.now() - tkOk > 150000) return null;
   const now = Date.now(), o = regDays(1)[0].l.find(o => !o.off && /새벽기도|수요예배|금요기도회/.test(o.svc) && now > +o.t + 180000 && now < +o.t + 3600000);
   if (!o || (home.done || []).some(b => Math.abs(new Date(b.snippet.actualStartTime || 0) - o.t) < 3600000)) return null;
-  return { cls: 'fail', parts: [`경고: ${o.svc} 방송 시작 안 됨. HELO 확인`] };
+  return { cls: 'fail', svc: o.svc, parts: [`경고: ${o.svc} 방송 시작 안 됨. HELO 확인`] };
 }
 // 자동화가 확인이 필요하다고 적은 것(state.txt의 error)은 해결될 때까지 전광판에 띄움. 다른 실패나 지금 하는 작업이 있으면 뒤에 이어서 보여 줌
 function tkAuto() {
@@ -1969,7 +1987,7 @@ function ptrRun() {
 addEventListener('touchstart', e => {
   const t = e.touches[0], w = e.target.closest('#weekBody');
   if (e.touches.length > 1) { ptrEnd(); return; }
-  ptrY = !ptrBusy && scr().scrollTop <= 0 && !(w && w.scrollTop > 0) && !e.target.closest('#autoStat, #tabs, #cutMenu, input, textarea, select') ? t.clientY : null; ptrX = t.clientX; ptrOn = ptrGo = false;
+  ptrY = !ptrBusy && scr().scrollTop <= 0 && !(w && w.scrollTop > 0) && !e.target.closest('#eye, #autoStat, #tabs, #cutMenu, input, textarea, select') ? t.clientY : null; ptrX = t.clientX; ptrOn = ptrGo = false;
 }, { passive: true });
 addEventListener('touchmove', e => {
   if (ptrY === null) return;
@@ -2522,7 +2540,7 @@ async function lvPoll() {
   const st = s.status === 'fulfilled' && ((s.value.items || [])[0] || {}).status;
   if (st) {
     const h = st.healthStatus || {}, is = (h.configurationIssues || []).filter(i => i.severity !== 'info').sort((a, b) => (b.severity === 'error') - (a.severity === 'error'));
-    d.sAt = now; d.st = st.streamStatus !== 'active' ? 'off' : ['good', 'ok', 'bad'].includes(h.status) ? h.status : 'wait';
+    d.sAt = now; d.st = st.streamStatus !== 'active' ? 'off' : ['good', 'ok', 'bad'].includes(h.status) ? h.status : 'wait'; d.offAt = d.st === 'off' ? d.offAt || now : 0;
     d.is = d.st === 'off' || d.st === 'wait' ? [] : [...new Set(is.map(i => LV_KO[i.type] || i.description || i.reason || i.type))];
   }
   lvDraw();
@@ -2532,13 +2550,14 @@ function lvLine() {
   const e = document.createElement('div'); e.className = 'sub lvI';
   e.innerHTML = '<div class="lvR"><span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/></svg><span></span></span><span class="st"></span></div><div class="lvX" role="alert" hidden></div>'; return e;
 }
+const lvStat = d => !d.sAt ? Date.now() - d.t0 < 60000 ? 'wait' : 'lost' : Date.now() - d.sAt > 120000 ? 'lost' : d.st;
 function lvDraw() {
   const e = document.querySelector('#cards .pgm .lvI'), d = lv; if (!e || !d) return;
   const now = Date.now(), young = now - d.t0 < 60000, n = e.querySelector('.n span'), x = e.querySelector('.lvX');
   if (!d.vAt || now - d.vAt > 120000) n.textContent = !d.vAt && young ? '불러오는 중' : '사람 수 확인 못 함';
   else if (d.n === null) n.textContent = '사람 수 없음';  // 유튜브가 수를 주지 않을 때. 0명으로 지어내지 않음
   else { const b = document.createElement('b'); b.textContent = d.n.toLocaleString() + '명'; n.replaceChildren(b, '보는 중'); }
-  const st = !d.sAt ? young ? 'wait' : 'lost' : now - d.sAt > 120000 ? 'lost' : d.st, bad = LV_DEF[st];
+  const st = lvStat(d), bad = LV_DEF[st];
   e.className = 'sub lvI ' + (st === 'off' ? 'bad' : st); e.querySelector('.st').textContent = LV_ST[st];
   const tx = !bad ? '' : !d.is.length ? bad : d.is[0] + (d.is.length > 1 ? `, 그 밖에 ${d.is.length - 1}가지` : ''); x.hidden = !tx; if (x.textContent !== tx) x.textContent = tx;
 }
@@ -2727,6 +2746,198 @@ $('addPreset').onclick = () => {
   const p = getPresets(); if (!p.includes(t)) { p.push(t); setPresets(p); status('프리셋에 추가했습니다.', 'ok'); }
 };
 renderPresets();
+// ── 한눈 (아이폰에서만) ── 지금 방송이 어떤지 큰 글씨 하나와 몇 줄로 보여 줌. 파랑은 정상, 노랑은 주의, 빨강은 경고
+{
+const eOn = /iPhone/.test(navigator.userAgent), eEl = $('eye'), eCalm = matchMedia('(prefers-reduced-motion:reduce)');
+document.documentElement.classList.toggle('eyeOn', eOn);
+const eHm = t => { t = new Date(t); return t.getHours() + '시' + (t.getMinutes() ? ' ' + t.getMinutes() + '분' : ''); };
+const eName = c => c.o ? c.o.svc : noEng(shortTitle(c.b)).trim(), eLen = m => m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '');
+// 자동화가 실패했거나 멈춘 것. 전광판(renderMon, tkAuto)과 같은 기준
+function eAuto() {
+  if (autoData && autoData.kind === 'error') return '자동화 확인 필요';
+  if (monRun && Date.now() - Date.parse(monRun.created_at) > 7200000) return '자동화 멈춤';
+  const day = n => new Date(Date.now() + 9 * 3600000 - n * 86400000).toISOString().slice(0, 10), v = [day(0), day(1)].flatMap(d => Object.values((monDays || {})[d] || {})).find(v => v.s === 'fail');
+  return v ? noDot(v.label).replace('다음 날 ', '') + ' 실패' : '';
+}
+// 예약과 썸네일 두 줄. 줄은 [글, 종류], 종류: 0 정상, 1 주의, 2 경고, 3 아직, 4 하는 중
+function eReady(c, named) {
+  const pre = named ? eName(c) + ' ' : '', soon = c.t - Date.now() < 1800000 && c.t < 8e15, wait = (x, bad) => [x, soon ? 1 : 3];
+  if (c.box) {
+    const m = c.sub.match(/(오늘|내일|\S+\)) (\d\d):(\d\d)에 자동 세팅/), th = /"thumb":\s*1/.test(c.b.snippet.description || '');
+    return [[pre + '예약 완료', 0], m ? [(m[1] === '오늘' ? '' : m[1] + ' ') + eHm(new Date(2000, 0, 1, m[2], m[3])) + ' 자동 세팅', 3] : wait('자동 세팅 기다리는 중'), th ? ['썸네일 준비됨', 0] : ['썸네일 없음', 1]];
+  }
+  if (!c.b) return [wait(pre + '예약 전'), wait('썸네일 세팅 전')];
+  const r = [pre + '예약 완료', 0];
+  if (setting && c.o && setting === resKey(c.o)) return [r, ['썸네일 세팅 중', 4]];
+  if (!c.ok) return [r, wait('썸네일 세팅 전')];
+  return [r, c.k === 'tmp' ? ['세팅 완료', 0] : /확인이 필요/.test(c.sub) ? ['썸네일 확인 필요', 1] : /썸네일 세팅 완료/.test(c.sub) ? ['썸네일 완료', 0] : wait('썸네일 세팅 전')];
+}
+function eState() {
+  const now = Date.now(), mk = (k, w, t, rows, wave) => { const lvl = rows.some(r => r[1] === 2) ? 2 : rows.some(r => r[1] === 1) ? 1 : 0; return { k, t, rows, lvl, wave, w: k === 'live' ? w : lvl === 2 ? '경고' : lvl ? '주의' : w }; };
+  if (!token || now > tokenExp) return mk('off', '', '방송 확인 못 함', [['로그인이 필요합니다', 1], ['아래 집을 눌러 로그인', 3]], .3);
+  if (!home || now - tkOk > 150000) return now - eSeen < 15000 ? { k: 'load', w: '', t: '방송 확인 중', rows: [], lvl: 0, wave: .5 } : mk('off', '', '방송 확인 못 함', [['유튜브 연결 안 됨', 1], ['인터넷 연결 확인', 3]], .3);
+  const b = home.live[0], auto = eAuto();
+  if (b) {
+    const p = readTitle(b.snippet.title), nm = p.svc && p.svc !== '조찬' ? p.svc : noEng(shortTitle(b)).trim(), st0 = +new Date(b.snippet.actualStartTime || now), min = Math.max(0, Math.floor((now - st0) / 60000)), d = lv && lv.id === b.id ? lv : null, st = d ? lvStat(d) : 'wait';
+    // 예배 끝에 장비를 끄면 유튜브가 방송을 닫기까지 잠깐 신호만 없음. 45분이 넘은 방송은 처음 2분은 경고 대신 주의로 봄
+    const end = st === 'off' && min >= 45 && now - (d.offAt || now) < 120000, rows = [[(min ? eLen(min) + '째' : '방금 시작한') + ' 방송', 0]];
+    rows.push(st === 'off' ? end ? ['송출 신호 멈춤', 1] : ['송출 끊김', 2] : [LV_ST[st], { good: 0, ok: 1, bad: 2, lost: 1 }[st] ?? 3]);
+    if (end) rows.push(['끝나는 중인지 확인', 1]); else if ((st === 'ok' || st === 'bad') && d.is.length) rows.push([d.is[0], st === 'bad' ? 2 : 1]);
+    rows.push(!d || !d.vAt || now - d.vAt > 120000 ? ['시청자 확인 중', 3] : d.n === null ? ['시청자 수 없음', 3] : [d.n.toLocaleString() + '명 시청', 0]);
+    if (auto) rows.push([auto, 1]); else if (rows.length < 4 && endSvc(b)) rows.push(['재생목록 이동 전', 3]);
+    return mk('live', st === 'off' && !end ? '끊김' : st === 'bad' ? '오류' : st === 'ok' || end ? '주의' : 'ON', nm + ' 방송 중', rows, 1);
+  }
+  const miss = tkMissed(); if (miss) return mk('miss', '', miss.svc + ' 방송 안 됨', [['시작 신호 없음', 2], ['HELO 확인', 2]], .35);
+  const cards = homeCards(), end = cards.find(c => c.k === 'end') || endedCard(), next = cards.filter(c => c.k !== 'end' && c.t < 8e15).sort((x, y) => x.t - y.t)[0];
+  const e = end && +new Date(end.b.snippet.actualEndTime), near = next && next.t - now < 1800000;
+  if (end && now - e < 3 * 3600000 && !(near && now - e > 600000)) {
+    const svc = endSvc(end.b), len = Math.round((e - new Date(end.b.snippet.actualStartTime)) / 60000), rows = [len < (end.sp ? 30 : 45) ? [len + '분 만에 종료', 1] : [eHm(e) + ' 정상 종료', 0]];
+    if (!end.sp) {
+      const due = new Date(e); due.setHours(...MOVE_AT[svc]); const late = now - due, rec = Object.values((monDays || {})[ymd(due)] || {}).find(v => v.label === svc + ' 재생목록 이동') || {};
+      rows.push(end.ok ? ['재생목록 이동 완료', 0] : moving === end.b.id ? ['재생목록 이동 중', 4] : rec.s === 'fail' ? ['재생목록 이동 실패', 2] : late < 0 ? [eHm(due) + ' 재생목록 이동', 3] : late < 3600000 ? ['재생목록 이동 중', 4] : ['재생목록 확인 필요', 1]);
+    }
+    if (next) rows.push(...eReady(next, true).filter((r, i, l) => l.length < 3 || end.sp || i !== 1));
+    if (auto && !rows.some(r => r[1] === 2)) rows.push([auto, 2]);
+    return mk('end', '끝', (end.sp ? noEng(shortTitle(end.b)).trim() : svc) + ' 방송 종료', rows, 0);
+  }
+  if (!next) return mk('idle', '대기', '예정 방송 없음', auto ? [[auto, 2]] : [], .1);
+  const c = next, at = c.b && !c.o && !c.box ? +new Date(spTimeOf(c.b) || 0) : c.t, rows = [at ? [dayWord(at) + ' ' + eHm(at) + ' 예정', 0] : ['시각 미정', 3], ...eReady(c)];
+  if (auto) rows.push([auto, 2]); else if (c.o && MOVE_AT[c.o.svc.replace('주일 ', '')]) rows.push(['재생목록 이동 전', 3]);
+  return mk('before', at && at - now < 3600000 ? '곧' : '대기', eName(c) + ' 방송 전', rows, .1);
+}
+window.eyeState = eState;
+// 그림: 화면을 채운 가로 신호선이 글자 자리에서만 굵어져 큰 글씨가 됨
+const eFS = `precision highp float;
+uniform vec2 R;uniform float D,T,wave,jit,open,cy,rowsY,sweep,calm,ta,flash;uniform vec3 tint;uniform vec2 tp;uniform sampler2D tx;
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ns(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D,W=R/D;
+ // 방송 화면이 꺼지고 켜지듯 한 줄로 모였다가 펼쳐짐
+ float o=max(open,.003),half_=W.y*.62*o,edge=smoothstep(half_+1.,half_-1.,abs(p.y-cy));
+ float line=exp(-abs(p.y-cy)*.9)*flash*smoothstep(W.x*.5*min(1.,.04+open*14.+.5*flash),0.,abs(p.x-W.x*.5));
+ vec2 q=vec2(p.x,cy+(p.y-cy)/o);
+ // 끊김: 가로로 어긋나는 조각
+ float tk=floor(T*9.),sl=floor(q.y/21.),b=step(.60,h2(vec2(sl,tk)))*step(.30,ns(T*1.7));
+ q.x+=jit*b*(h2(vec2(sl,tk+7.))-.5)*84.;
+ // 손가락 둘레로 선이 비켜남
+ vec2 d=q-tp;q.y-=ta*sign(d.y)*30.*exp(-dot(d,d)/5200.)*(1.-exp(-abs(d.y)*.12));
+ // 소리처럼 지나가는 파동
+ float env=.25+.95*ns(q.x*.013-T*1.5)*ns(T*2.3+q.y*.006),win=sin(3.14159*clamp(q.x/W.x,0.,1.));
+ float s=sin(q.x*.034-T*3.1+q.y*.021)*.55+sin(q.x*.081+T*4.4-q.y*.013)*.3+sin(q.x*.19-T*8.)*.15;
+ float g=texture2D(tx,q/W).g;
+ float yy=q.y+s*env*win*wave*15.*(1.-.55*g)-g*7.;
+ const float P=5.;
+ float id=floor(yy/P),f=(fract(yy/P)-.5)*P;
+ float m=smoothstep(.35,.65,texture2D(tx,vec2(q.x,q.y-f*.6)/W).r);
+ float inside=step(0.,q.y)*step(q.y,W.y);m*=inside;g*=inside;
+ float th=mix(.34,1.92,m),aa=.55/D+.12;
+ float a=smoothstep(th+aa,th-aa,abs(f));
+ // 끊긴 신호: 선이 군데군데 빔
+ a*=1.-min(1.,jit*1.1)*step(.70,h2(vec2(id,floor(q.x/34.+tk*.5))))*(1.-.65*m);
+ float far=exp(-pow((q.y-cy)/(W.y*.30),2.)),ed=.35+.65*win;
+ float bg=(.10+.26*far+.32*g)*ed*mix(1.,.30,smoothstep(rowsY-70.,rowsY+10.,q.y))*mix(1.,.35,smoothstep(W.y*.17,W.y*.09,q.y));
+ float sw=exp(-pow((q.x+q.y*.35-sweep)/46.,2.));
+ float mx=max(tint.r,max(tint.g,tint.b)),sat=1.-min(tint.r,min(tint.g,tint.b))/mx;vec3 ink=mix(tint,vec3(1.),clamp(.62-(sat-.44)*2.,.10,.62));
+ vec3 col=vec3(.031,.039,.051)+tint*(g*.13+far*.030)*(1.+.35*wave*(ns(T*3.)-.5));
+ col=mix(col,tint*.92,a*bg*(1.-m));
+ col=mix(col,ink*(.93+.35*sw),a*m);
+ col+=tint*sw*(.10*g+.25*a*(1.-m)*far);
+ col=mix(vec3(.031,.039,.051),col,edge);col+=mix(tint,vec3(1.),.6)*line;
+ col+=(h2(gl_FragCoord.xy)-.5)/255.;
+ gl_FragColor=vec4(col,1.);}`;
+let eSeen = Date.now(), gl = null, cv = null, U = {}, tex = new Map(), W = 0, H = 0, D = 1, box = { cx: 0, cy: 0, w: 0, h: 0, ry: 0 }, S = null, P = null, t0 = 0, raf = 0, last = 0, tch = [0, 0, 0], down = false, swAt = 0, retry = 0;
+function eGl() {
+  if (cv) cv.remove(); cv = document.createElement('canvas'); eEl.prepend(cv); tex = new Map(); gl = null; const me = cv;
+  const g = cv.getContext('webgl', { antialias: false }); if (!g) return eFlat();
+  try {
+    const sh = (t, s) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw Error('shader'); return x; };
+    const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); g.attachShader(pr, sh(g.FRAGMENT_SHADER, eFS)); g.linkProgram(pr); if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw Error('link'); g.useProgram(pr);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const l = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
+    for (const n of 'R D T wave jit open cy rowsY sweep ta flash tint tp tx'.split(' ')) U[n] = g.getUniformLocation(pr, n);
+  } catch { return eFlat(); }
+  gl = g; $('eyeW').hidden = true;
+  // 아이폰은 앱을 내렸다 올리면 그림을 버릴 때가 있어 새로 만듦
+  cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); if (cv !== me) return; gl = null; if (!eEl.hidden && !document.hidden && retry++ < 3) setTimeout(() => { if (!eEl.hidden) { eGl(); eSize(); eGo(); } }, 300); });
+}
+const eFlat = () => { cv.remove(); gl = null; $('eyeW').hidden = false; };  // 그림을 못 그리는 기기에서는 글자만
+function eFit() {  // 이름이 길어도 한 줄. 넘치면 글씨를 줄임
+  for (const e of [$('eyeT'), ...$('eyeR').children]) { e.style.fontSize = ''; const r = document.createRange(); r.selectNodeContents(e.firstElementChild || e); const w = r.getBoundingClientRect().width, max = e.id ? e.clientWidth : $('eyeR').clientWidth; if (w > max) e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * max / w * 10) / 10 + 'px'; }
+}
+function eSize() {
+  W = eEl.clientWidth; H = eEl.clientHeight; if (!W) return; D = Math.min(2, devicePixelRatio || 1); if (gl) { cv.width = W * D; cv.height = H * D; }
+  const land = W > H, tb = $('eyeT').getBoundingClientRect().bottom, rt = $('eyeR').children.length ? $('eyeR').getBoundingClientRect().top : H * .7, a = tb + (land ? 14 : 26), z = land ? H - 64 : rt - 18;
+  box = { cx: land ? W * .29 : W / 2, cy: (a + z) / 2, w: land ? W * .44 : W, h: Math.max(60, z - a), ry: land ? H * 2 : rt };
+}
+function eTex(word) {  // 글자 모양. 빨강 칸은 또렷한 모양, 초록 칸은 번진 모양
+  const key = [word, W, H, Math.round(box.cy), Math.round(box.h)].join(); let t = tex.get(key); if (t) return t;
+  const w = Math.round(W * 2), h = Math.round(H * 2), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, a = mk(w, h), x = a.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+  if (word) {
+    const F = n => `900 ${n}px EyeW,"Apple SD Gothic Neo",sans-serif`, M = () => { const b = x.measureText(word); return { l: b.actualBoundingBoxLeft, w: b.actualBoundingBoxLeft + b.actualBoundingBoxRight, a: b.actualBoundingBoxAscent, d: b.actualBoundingBoxDescent }; };
+    let fs = 400; x.font = F(fs); let b = M(); fs *= Math.min(box.w * 2 * (word.length > 1 ? .86 : .8) / b.w, box.h * 2 / (b.a + b.d)); x.font = F(fs); b = M(); x.fillStyle = '#fff'; x.fillText(word, box.cx * 2 - b.w / 2 + b.l, box.cy * 2 + (b.a - b.d) / 2);
+  }
+  let s = a; for (const k of [2, 4, 8, 16, 32]) { const c = mk(Math.ceil(w / k), Math.ceil(h / k)), y = c.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(s, 0, 0, c.width, c.height); s = c; }
+  const g = mk(w, h), y = g.getContext('2d', { willReadFrequently: true }); y.imageSmoothingQuality = 'high'; y.drawImage(s, 0, 0, w, h); const A = x.getImageData(0, 0, w, h), G = y.getImageData(0, 0, w, h).data; for (let i = 0; i < G.length; i += 4) A.data[i + 1] = G[i];
+  if (tex.size > 3) { const [k, o] = tex.entries().next().value; gl.deleteTexture(o); tex.delete(k); }
+  t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, A);
+  for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v);
+  tex.set(key, t); return t;
+}
+const cl = x => Math.max(0, Math.min(1, x)), io = x => { x = cl(x); return x * x * (3 - 2 * x); }, TINT = [[.56, .77, 1], [1, .74, .33], [1, .33, .30]];
+let shown = null;
+function eText(s) {  // 제목과 줄. 같은 상태에서 줄만 바뀌면 바뀐 줄만 고침
+  const same = shown === s.id; shown = s.id; if ($('eyeT').textContent !== s.t) $('eyeT').textContent = s.t; $('eyeW').textContent = s.w; eEl.dataset.l = s.lvl;
+  const R = $('eyeR'), old = [...R.children]; let n = false;
+  s.rows.forEach(([t, k], i) => { let e = old[i]; if (!e) { e = document.createElement('div'); e.append(document.createElement('span'), document.createElement('i')); R.append(e); n = true; } const was = e.className, sp = e.firstChild; if (sp.textContent !== t) { sp.textContent = t; n = true; } const c = 'k' + k + (same && k === 0 && /k[34]/.test(was) ? ' fin' : same && k === 0 && was === 'k0 fin' ? ' fin' : ''); if (was !== c) e.className = c; });
+  old.slice(s.rows.length).forEach(e => { e.remove(); n = true; });
+  if (n || !same) { eFit(); eSize(); }
+}
+function eDraw(ms) {
+  const e = (ms - t0) / 1000, cut = P && S.lvl > P.lvl, OFF = cut || !P ? 0 : .36, x = e - OFF, on = x >= 0, cur = on ? S : P, calm = eCalm.matches;
+  if (on && shown !== S.id) eText(S);
+  let open = 1, flash = 0; if (!cut) { if (!on) { const u = cl(e / OFF); open = 1 - io(u); flash = u * u; } else { open = 1 - Math.pow(1 - cl((x - .1) / .75), 4); flash = Math.exp(-x * 5); } }
+  const jb = [0, .16, 1][cur.lvl], wv = on ? cur.wave * (cut ? 1 : .3 + .7 * io((x - .3) / 1.2)) + (cut ? 0 : 1.1 * Math.exp(-x * 2.6)) : cur.wave, T = (ms / 1000) % 600;
+  let jit = jb + (cut ? 1.6 * Math.exp(-x * 5) : 0); if (on && cur.lvl === 2) jit *= .42 + .58 * Math.pow(Math.abs(Math.sin(T * 1.15)), 6);
+  const sw = on && !cur.lvl ? swAt && ms > swAt ? -160 + (ms - swAt) * .62 : !cut ? -160 + (x - .35) * 560 : -999 : -999;
+  // 또렷한 글씨도 함께 사라졌다 나타남
+  const a = cut || calm ? 1 : on ? io((x - .12) / .4) : 1 - cl(e / OFF * 1.6); $('eyeT').style.opacity = a; $('eyeW').style.opacity = a;
+  const R = $('eyeR'); R.style.opacity = cut || calm ? 1 : on ? io((x - .35) / .5) : a; R.style.transform = cut || calm || !on || x > 1.2 ? '' : `translateY(${(Math.pow(1 - cl((x - .35) / .7), 4) * 22).toFixed(1)}px)`;
+  if (gl && !gl.isContextLost()) {
+    const tx = eTex(cur.w), f = (n, v) => gl.uniform1f(U[n], v), c = cut && x < .3 ? TINT[S.lvl].map((v, n) => TINT[P.lvl][n] + (v - TINT[P.lvl][n]) * cl(x / .3)) : TINT[cur.lvl];
+    gl.viewport(0, 0, cv.width, cv.height); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform2f(U.R, cv.width, cv.height); f('D', D); f('T', calm ? 1 : T); f('wave', calm ? 0 : wv); f('jit', calm ? 0 : jit); f('open', calm ? 1 : open); f('cy', box.cy); f('rowsY', box.ry); f('sweep', calm ? -999 : sw); f('ta', tch[2]); f('flash', calm ? 0 : flash);
+    gl.uniform3f(U.tint, ...c); gl.uniform2f(U.tp, tch[0], tch[1]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  // 다 끝나고 고요해지면 그리기를 멈춤(배터리)
+  return !(on && x > 3 && tch[2] < .004 && !down && (calm || !gl || (!cur.lvl && !cur.wave && (!swAt || ms - swAt > 2000))));
+}
+function eTick(ms) {
+  raf = 0; if (eEl.hidden || document.hidden) return;
+  if (ms - t0 > 3000 && !down && tch[2] < .02 && ms - last < 30) { raf = requestAnimationFrame(eTick); return; }  // 바뀐 뒤 3초가 지나면 1초에 30번만
+  last = ms; tch[2] += ((down ? 1 : 0) - tch[2]) * .14; if (eDraw(ms)) raf = requestAnimationFrame(eTick);
+}
+const eGo = () => { if (!raf && !eEl.hidden) raf = requestAnimationFrame(eTick); };
+function eLook() {  // 지금 상태를 읽어 큰 글씨가 달라지면 화면을 바꾸고, 줄만 달라지면 줄만 고침
+  if (eEl.hidden || document.hidden) return; let s; try { s = eState(); } catch (err) { console.error(err); s = { k: 'off', w: '주의', t: '방송 확인 못 함', rows: [['앱을 다시 여시기 바랍니다', 1]], lvl: 1, wave: .3 }; }
+  s.id = [s.k, s.w, s.t, s.lvl].join('|'); const ms = performance.now(), full = s.k === 'end' && !s.lvl && s.rows.every(r => !r[1]);
+  if (!S || S.id !== s.id) { P = S; S = s; t0 = ms; swAt = 0; S.full = full; if (!P) eText(S); }
+  else { s.full = full; if (full && !S.full) swAt = ms; S = s; if (shown === s.id) eText(S); }
+  eGo();
+}
+async function eOpen() {
+  eEl.hidden = false; eSeen = Date.now(); S = P = shown = null; retry = 0; $('eyeR').replaceChildren();
+  try { await Promise.race([document.fonts.load('900 40px EyeW', '끝'), new Promise(r => setTimeout(r, 1500))]); } catch {}
+  if (eEl.hidden) return; if (!gl || gl.isContextLost()) eGl(); eSize(); eLook(); lvPoll().catch(() => {});
+}
+$('eyeBtn').onclick = () => { status(''); go('home'); eOpen(); };
+$('eyeH').onclick = () => { eEl.hidden = true; go('home'); };
+setInterval(eLook, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { eSeen = Date.now(); if (!eEl.hidden) { if (!gl || gl.isContextLost()) { retry = 0; eGl(); eSize(); } eLook(); } } });
+new ResizeObserver(() => { if (!eEl.hidden) { eFit(); eSize(); eGo(); } }).observe(eEl);
+const eAt = e => { tch[0] = e.clientX; tch[1] = e.clientY; };
+eEl.addEventListener('pointerdown', e => { if (e.target.closest('#eyeH')) return; eAt(e); down = true; eGo(); }); eEl.addEventListener('pointermove', e => { if (down) eAt(e); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { down = false; });
+}
 </script>
 </body>
 </html>
