@@ -617,6 +617,10 @@
  #week .we.we{display:block;min-height:0;margin-top:5px;padding:4px 5px;font-size:12.5px;line-height:1.3;letter-spacing:-.04em} #week .we b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #week .we i{font-size:12px;white-space:nowrap} #week .we:not(.off):not(.past):not(.liv) i{display:none}
  #week .we:is(.off,.past,.liv){display:grid;grid-template-columns:1fr auto;gap:0 4px} #week .we:is(.off,.past,.liv) b{grid-column:1/3;grid-row:2} #week .we:is(.off,.past,.liv) i{grid-area:1/2} #week .we.sp b,#week .we.liv b{font-size:11.5px;letter-spacing:-.06em} #week .we.liv i{font-size:11px;padding-left:4px;padding-right:4px}
 }
+  /* 잘린 이름 흐르기. 오른쪽 끝은 살짝 흐리게 */
+.flows:not(#_#_#_) { text-overflow:clip; -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 12px), #0000); mask-image:linear-gradient(90deg, #000 calc(100% - 12px), #0000); }
+.flow { display:inline-block; white-space:nowrap; will-change:transform; } .flow::after { content:attr(data-t); position:absolute; left:calc(100% + 36px); top:0; } .flow { position:relative; }
+@media (pointer:coarse) { #week .wd h3 { text-align:center; } }  /* 아이폰, 아이패드 편성표 날짜는 가운데 */
 </style>
 </head>
 <body data-tab="home">
@@ -800,7 +804,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-40';
+const VERSION = '2026-12-31-41';
 const $ = id => document.getElementById(id);
 // 아이폰은 문서가 아니라 #pane만 스크롤함(문서가 움직이지 않아야 위아래 줄이 밀리지 않음). 넓은 화면은 문서가 스크롤
 const paneOn = () => getComputedStyle($('pane')).position === 'fixed', scr = () => paneOn() ? $('pane') : document.scrollingElement;
@@ -2521,6 +2525,21 @@ $('fontFile').onchange = async () => {
 $('fontReset').onclick = async () => { await fontStore(null).catch(() => {}); if (titleFace) document.fonts.delete(titleFace); titleFace = null; $('fontReset').hidden = true; $('fontMsg').textContent = '기본 글꼴로 되돌렸습니다.'; fitTitle(); };
 fontStore().then(f => f && fontUse(f)).catch(() => {}).finally(fitTitle); $('hdLogo').onload = fitTitle;
 // 아이폰을 돌리면 자리가 다 잡히기 전에 크기가 바뀌었다고 알려서 제목이 작게 남음. 자리가 잡힌 뒤 몇 번 다시 맞춤
+// 칸보다 긴 이름은 "…" 대신 천천히 흐르게: 2.5초 멈췄다가 한 바퀴 돌아 처음으로. 다시 그려도 이어지게 화면 공통 시계(startTime 0)에 맞춤
+const FLOW_GAP = 36, flowCalm = matchMedia('(prefers-reduced-motion:reduce)');
+const flow = e => {
+  const o = e.querySelector(':scope > .flow'); if (!e.clientWidth) return;
+  const cs = getComputedStyle(e), room = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), r = document.createRange(); r.selectNodeContents(o || e);
+  const w = r.getBoundingClientRect().width, on = !flowCalm.matches && cs.whiteSpace === 'nowrap' && cs.overflowX === 'hidden' && w > room + 1;
+  if (!on) { if (o) { o.replaceWith(...o.childNodes); e.classList.remove('flows'); } return; }
+  const key = Math.round(w) + ''; if (o && o.dataset.w === key) return;
+  const f = o || document.createElement('span'); if (!o) { f.className = 'flow'; f.append(...e.childNodes); e.append(f); e.classList.add('flows'); }
+  f.dataset.w = key; f.dataset.t = f.textContent; f.getAnimations().forEach(x => x.cancel());
+  const move = (w + FLOW_GAP) / 32 * 1000, all = move + 2500;  // 1초에 32px
+  f.animate([{ transform:'none', offset:0 }, { transform:'none', offset:2500 / all }, { transform:`translateX(${-(w + FLOW_GAP)}px)`, offset:1 }], { duration:all, iterations:Infinity }).startTime = 0;
+};
+let flowQ = 0; const flowAll = () => { cancelAnimationFrame(flowQ); flowQ = requestAnimationFrame(() => document.querySelectorAll('#cards .bc :is(h3, .sub), #weekBody .we b').forEach(flow)); };
+['cards', 'weekBody'].forEach(i => { new MutationObserver(flowAll).observe($(i), { childList:true }); new ResizeObserver(flowAll).observe($(i)); }); document.fonts.ready.then(flowAll); document.fonts.addEventListener('loadingdone', flowAll); flowCalm.addEventListener('change', flowAll);
 let fitT = []; const fitLater = () => { fitTitle(); fitT.forEach(clearTimeout); fitT = [150, 500, 1200].map(ms => setTimeout(fitTitle, ms)); };
 addEventListener('resize', fitLater); addEventListener('orientationchange', fitLater); new ResizeObserver(() => requestAnimationFrame(fitTitle)).observe($('topBar')); document.fonts.ready.then(fitTitle);
 renderHome(); setInterval(() => { if (!document.hidden && !$('cards').querySelector('button:disabled')) renderHome(); }, 300000);
