@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Immanuel Studio</title>
 <meta name="apple-mobile-web-app-title" content="Immanuel Studio">
@@ -270,6 +270,7 @@
   /* 위쪽 줄(시계, ON AIR, 제목)과 단추는 눌러도 글자 선택이나 복사 메뉴가 뜨지 않음. 문제 안내(#topMsg)와 입력 칸, 방송 제목은 선택됨 */
   #topBar, button, summary, .bd, .pvb { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } #topBar { -webkit-tap-highlight-color:transparent; } #topMsg, #copyFallback, input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
   #cdN { font-size:24px; font-weight:700; line-height:1.1; white-space:nowrap; } #cdN[hidden] { display:none; } #topBar #cd.none { color:#e79bff; } #cd.none svg { display:none; } @media (max-width:699px) { #cdN { font-size:21px; } } @media (min-width:1500px) { #cdN { font-size:34px; } }
+  @media (pointer:coarse) { :where(html, body, body *) { touch-action:pan-x pan-y; } }  /* 아이폰, 아이패드: 넘기기만 되고 두 손가락이나 두 번 두드리기로 화면이 커지지 않음 */
   #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; }
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
@@ -804,7 +805,12 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-41';
+const VERSION = '2026-12-31-42';
+// 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
+if (matchMedia('(pointer:coarse)').matches) {
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+}
 const $ = id => document.getElementById(id);
 // 아이폰은 문서가 아니라 #pane만 스크롤함(문서가 움직이지 않아야 위아래 줄이 밀리지 않음). 넓은 화면은 문서가 스크롤
 const paneOn = () => getComputedStyle($('pane')).position === 'fixed', scr = () => paneOn() ? $('pane') : document.scrollingElement;
