@@ -98,9 +98,9 @@
   #monCard > summary .mp { margin-left:auto; }
   /* 자동화 일정은 늘 펼쳐 둠. 배지는 문제(멈춤, 실패, 재시도)일 때만 */
   #monCard > summary { pointer-events:none; cursor:default; } #monCard > summary::after { display:none; }
-  /* 다음에 할 일: 호박색 띠. "다음" 표시는 글씨는 그대로, 바탕과 테두리만 검정까지 꺼졌다 돌아옴 */
+  /* 다음에 할 일: 호박색 띠. "다음" 표시는 글씨는 그대로, 바탕과 테두리만 1.2초마다 밝기 25%까지 어두워졌다 돌아옴 */
   .monT tr.nxt td { background:#ffc02e14; } .monT tr.nxt td:first-of-type { box-shadow:inset 3px 0 0 #ffc02e; padding-left:6px; padding-right:0; color:#ffc02e; font-weight:600; }
-  .monT .mp.nxt { position:relative; isolation:isolate; background:#000; color:#ffc02e; } .monT .mp.nxt::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; background:#ffc02e4d; box-shadow:inset 0 0 0 2px #ffc02e; --lo:0; animation:onBlink 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); }
+  .monT .mp.nxt { position:relative; isolation:isolate; background:#000; color:#ffc02e; } .monT .mp.nxt::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; background:#ffc02e4d; box-shadow:inset 0 0 0 2px #ffc02e; --lo:.25; animation:onBlink 1.2s ease-in-out infinite; animation-delay:var(--bl, 0s); }
   .mp { flex:none; font-size:15px; font-weight:700; padding:3px 10px; border-radius:6px; background:#3a3a3a; color:var(--text); }
   .mp.done { background:var(--green); color:#000; } .mp.fail { background:var(--red); color:#fff; } .mp.retry { background:#ffcc33; color:#000; } .mp.wait { background:#1c3f63; color:#cfe6ff; } .mp.fixed { background:#14857b; color:#fff; } .mp.none { background:none; box-shadow:inset 0 0 0 1px #7d8590; color:#c3c8ce; }
   .monH { font-size:18px; font-weight:700; margin:18px 0 2px; }
@@ -466,8 +466,8 @@
   @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } }
   /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록 */
   @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } }
-  /* 바로 다음에 할 방송: 블록 바탕과 테두리 색이 같은 박자로 밝아졌다 어두워짐(테두리 굵기는 그대로 1px) */
-  .we.nxt { position:relative; isolation:isolate; } .we.nxt::before, .we.nxt::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; } .we.nxt::before { background:#6cbcff26; box-shadow:inset 0 0 0 1px #7cc6ffb8; } .we.nxt::after { background:#000; opacity:0; animation:toBlack 2.4s ease-in-out infinite; animation-delay:var(--bl, 0s); } @keyframes toBlack { 50% { opacity:1; } } .we.sp.nxt::before { background:#ffc93f20; box-shadow:inset 0 0 0 1px #ffd257b0; }
+  /* 바로 다음에 할 방송: 글씨는 그대로, 블록 바탕과 테두리만 1.2초마다 밝기 25%까지 어두워짐(검은 막이 덮임) */
+  .we.nxt { position:relative; isolation:isolate; } .we.nxt::before, .we.nxt::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; } .we.nxt::before { background:#6cbcff26; box-shadow:inset 0 0 0 1px #7cc6ffb8; } .we.nxt::after { background:#000; opacity:0; animation:toDark 1.2s ease-in-out infinite; animation-delay:var(--bl, 0s); } @keyframes toDark { 50% { opacity:.75; } } .we.sp.nxt::before { background:#ffc93f20; box-shadow:inset 0 0 0 1px #ffd257b0; }
   @media (prefers-reduced-motion:reduce) { .we.nxt::after, .monT .mp.nxt::after { animation:none; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
@@ -860,7 +860,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2026-12-31-54';
+const VERSION = '2026-12-31-55';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
