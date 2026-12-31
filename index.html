@@ -278,7 +278,7 @@
   @keyframes tkFlash { 0% { background:#d3200f; box-shadow:0 0 18px #ff3b2acc; } 50% { background:#3c0703; box-shadow:0 0 4px #ff3b2a66; } }
   @media (prefers-reduced-motion:reduce) { #autoStat.fail { animation:none; background:#b51a0c; } #autoStat { height:auto; min-height:46px; white-space:normal; } #autoStat .run { animation:none; width:auto; padding:8px 12px; } #autoStat .run > :last-child { display:none; } }
   @media (min-width:700px) and (max-width:999px) { #tabs button { font-size:15px; padding-left:4px; padding-right:4px; gap:5px; } }
-  @media (max-width:699px) { .bc.fill { display:none; } }
+  @media (max-width:999px) { .bc.fill { display:none; } }
   @media (min-width:1000px) and (max-width:1399px) { #topBar { --g:min(440px, 41vw); } #air { width:130px; height:62px; font-size:29px; } #clocks { gap:8px; } #topBar #cd { height:62px; padding:0 12px; } #topBar #cd svg { height:30px; } #topBar #cdL { font-size:17px; } #tabs button { flex-basis:130px; font-size:16px; } #clock { height:62px; padding:0 14px; } #clock svg { height:42px; } #autoStat { height:62px; font-size:21px; } h1 { font-size:clamp(34px,3.4vw,44px); } }
   @media (min-width:1000px) and (max-width:1199px) { #clock { padding:0 10px; } #clock svg { height:34px; } #topBar #cd svg { height:26px; } #tabs button { font-size:15px; gap:5px; padding:4px; } }
   /* 맥: 카드는 늘 세 칸 크기, 썸네일은 정확히 16:9. 창을 아래로 늘리거나 편성이 늘면 편성표만 늘어남. 메뉴를 바꿔도 위쪽은 그대로 */
@@ -512,30 +512,33 @@
   #tabs { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   /* 제목 앞 교회 로고: 글씨 크기를 따라 커지고 작아짐 */
   h1 b img { height:1.2em; width:1.2em; vertical-align:middle; margin:-.2em .22em 0 0; }
-  /* 아이패드: 카드는 셋만 보이고 나머지는 옆으로 넘김. 번지는 빛이 잘리지 않게 안쪽 여백을 두고 같은 만큼 밖으로 뺌 */
-  @media (min-width:700px) and (max-width:1199px) {
-    #cards[id] { --cg:22px; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc((100% - var(--cg) * 2) / 3); gap:var(--cg); padding:12px; margin:-8px -8px 16px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding:12px; -webkit-overflow-scrolling:touch; }
+  /* 아이패드 가로: 카드는 셋만 보이고 나머지는 옆으로 넘김. 번지는 빛이 잘리지 않게 안쪽 여백을 두고 같은 만큼 밖으로 뺌 */
+  @media (min-width:1000px) and (max-width:1199px) {
+    #cards[id] { --cg:22px; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc((100% - var(--cg) * 2) / 3); gap:var(--cg); padding:12px; margin:-8px -8px 16px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding:12px; }
     #cards[id]::-webkit-scrollbar { display:none; } #cards[id] .bc { position:relative; scroll-snap-align:start; min-width:0; } #cards[id] .bc .sub { word-break:keep-all; min-height:2.8em; } #cards[id] .bc .bt > * { white-space:nowrap; }
   }
-  @media (min-width:700px) and (max-width:999px) {
-    #cards[id] { --cg:14px; } #cards[id] .bc .hd { font-size:16px; gap:7px; } #cards[id] .bc .bd { font-size:14px; padding-left:7px; padding-right:7px; } #cards[id] .bc .pvb { font-size:13px; padding-left:7px; padding-right:7px; }
-    #cards[id] .bc h3 { font-size:17px; letter-spacing:-.02em; } #cards[id] .bc .sub { font-size:14px; letter-spacing:-.05em; } #cards[id] .bc .bt { gap:8px; } #cards[id] .bc .bt > * { font-size:15px; padding:4px; letter-spacing:-.02em; }
-  }
   /* 좁은 카드에서는 긴 단추(재생목록 이동 등)를 한 줄로 따로 놓음 */
-  @media (min-width:700px) and (max-width:1099px) { #cards[id] .bc .bt:has(.now, .fin, .res) { flex-wrap:wrap; } #cards[id] .bc .bt > :is(.now, .fin, .res):not(#_) { flex:1 1 100%; } }
-  @media (min-width:700px) and (max-width:999px) { #cards[id] .bc.end .pvb { display:none; } }
-  @media (min-width:700px) and (max-width:799px) { #cards[id] .bc h3 { font-size:15px; letter-spacing:-.03em; } #cards[id] .bc .sub { font-size:13px; letter-spacing:-.05em; } #cards[id] .bc .bt { gap:6px; } #cards[id] .bc .bt > * { font-size:14px; padding:2px; } #cards[id] .bc .bt .ic { gap:.35em; } }
-  /* 아이패드 세로: ON AIR는 가로 화면과 같은 폭으로 짧게, 오른쪽 끝에 */
-  @media (min-width:700px) and (max-width:999px) { #topBar #air { justify-self:end; width:200px; font-size:42px; } }
-  /* 아이패드 가로: 위쪽 줄도 카드 세 장과 같은 세 칸. 왼쪽 제목과 메뉴, 가운데 ON AIR, 오른쪽 시계와 전광판 */
+  @media (min-width:1000px) and (max-width:1099px) { #cards[id] .bc .bt:has(.now, .fin, .res) { flex-wrap:wrap; } #cards[id] .bc .bt > :is(.now, .fin, .res):not(#_) { flex:1 1 100%; } #cards[id] .bc .sub { font-size:15px; letter-spacing:-.03em; } }
+  /* 아이패드 세로: 두 시계는 왼쪽 카드 폭, 전광판은 오른쪽 카드 폭. ON AIR는 짧게 오른쪽 끝에 */
+  @media (min-width:700px) and (max-width:999px) {
+    #topBar { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:26px; padding-left:20px; padding-right:20px; } #topBar h1 { grid-area:1 / 1 / 2 / 3; } #topBar #air { grid-area:1 / 2; justify-self:end; width:200px; font-size:42px; } #topBar #clocks { width:auto; gap:8px; } #topBar :is(#cd, #clock) svg { height:38px; }
+  }
+  @media (min-width:700px) and (max-width:799px) { #topBar :is(#cd, #clock) svg { height:33px; } }
+  /* 아이패드 가로: 시계와 전광판은 카드 한 장 폭, ON AIR는 한가운데, 메뉴는 ON AIR 앞까지 */
   @media (min-width:1000px) and (max-width:1399px) and (pointer:coarse) {
-    #topBar { --g:auto; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:22px; padding-left:4px; padding-right:4px; } #topBar h1 { font-size:clamp(32px,3.25vw,42px); } #topBar #clocks { width:auto; justify-self:stretch; gap:8px; } #topBar #autoStat { grid-area:2 / 3; width:100%; min-width:0; justify-self:stretch; }
-    #topBar #air { grid-row:1 / 3; align-self:stretch; justify-self:center; width:236px; height:auto; font-size:50px; border-radius:14px; } #topBar #air::before { inset:7px; border-width:3px; border-radius:9px; }
-    #topBar #tabs { grid-column:1; margin-right:0; gap:6px; } #topBar #tabs button { flex:1 1 auto; width:auto; font-size:14px; padding:2px; gap:4px; } #topBar #tabs svg { width:16px; height:16px; margin-left:0; }
+    #topBar { --g:auto; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:22px; padding-left:4px; padding-right:4px; } #topBar #clocks { width:auto; justify-self:stretch; gap:8px; } #topBar #autoStat { grid-area:2 / 3; width:100%; min-width:0; justify-self:stretch; }
+    #topBar #air { grid-row:1 / 3; align-self:center; justify-self:center; width:220px; height:104px; font-size:47px; border-radius:12px; }
+    #topBar #tabs { grid-area:2 / 1; width:calc(100% + 48px); margin-right:0; gap:8px; } #topBar #tabs button { flex:1 1 0; font-size:15px; padding:3px; gap:5px; } #topBar #tabs svg { width:17px; height:17px; margin-left:0; }
     #topBar :is(#cd, #clock) svg { height:34px; }
   }
-  @media (min-width:1000px) and (max-width:1099px) and (pointer:coarse) { #cards[id] .bc .sub { font-size:15px; letter-spacing:-.03em; } #topBar h1 { font-size:31px; } #topBar :is(#cd, #clock) svg { height:30px; } #topBar #air { width:196px; font-size:42px; } }
-  @media (min-width:1300px) and (max-width:1399px) and (pointer:coarse) { #topBar :is(#cd, #clock) svg { height:42px; } #topBar #tabs button { font-size:15px; } }
+  @media (min-width:1000px) and (max-width:1099px) and (pointer:coarse) { #topBar :is(#cd, #clock) svg { height:30px; } #topBar #air { width:190px; font-size:41px; } }
+  @media (min-width:1300px) and (max-width:1399px) and (pointer:coarse) { #topBar :is(#cd, #clock) svg { height:42px; } }
+  /* 아이패드 가로: 시계와 전광판을 맨 왼쪽 카드 위로, 제목과 작은 메뉴는 맨 오른쪽 카드 위로 */
+@media (min-width:1000px) and (max-width:1399px) and (pointer:coarse){
+#topBar[id] #clocks{grid-area:1/1}#topBar[id] #autoStat{grid-area:2/1}#topBar[id] h1{grid-area:1/3;justify-self:stretch;text-align:center;font-size:clamp(30px,3.05vw,40px)}
+#topBar[id] #tabs{grid-area:2/3;width:100%;gap:7px}#topBar[id] #tabs button{flex-direction:column;gap:2px;font-size:14px;min-height:58px;padding:4px 2px}#topBar[id] #tabs svg{width:18px;height:18px;display:block}
+#topBar[id] #air{align-self:stretch;height:auto;width:250px;font-size:54px;border-radius:14px}#topBar[id] #air::before{inset:7px;border-width:3px;border-radius:9px}}
+@media (min-width:1000px) and (max-width:1149px) and (pointer:coarse){#topBar[id] #tabs{gap:5px}#topBar[id] #tabs button{font-size:13px;letter-spacing:-.03em}#topBar[id] #air{width:210px;font-size:45px}}
 </style>
 </head>
 <body data-tab="home">
