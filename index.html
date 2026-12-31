@@ -468,8 +468,8 @@
   /* 편성표에서 기다리는 방송은 연한 하늘빛, 없음은 회색, 끝난 것은 더 어두운 회색 */
   .we.up b { color:#c4e5ff; } .we.up :is(span, i) { color:#7fc0ea; } .we.off :is(span, b, i) { color:#959ba3; } .we.past :is(span, b, i) { color:#6a7078; }
   @media (min-width:1000px) { .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we.off { background:#24272b; } .we.we.past { background:#191b1e; } }
-  /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록 */
-  @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we.off { background:#1b1e21; } .we.we.past { background:#101214; } }
+  /* 아이폰·아이패드 세로도 맥처럼 방송마다 블록. 완료와 없음은 블록 없이 같은 어두운 회색 */
+  @media (max-width:999px) { .we.we { grid-template-columns:52px minmax(0,1fr) auto; padding:6px 10px; margin:7px 0 0; border:0; border-radius:5px; } .we.we.up { background:#58b0ff2e; box-shadow:inset 0 0 0 1px #6cbcff57; } .we.we:is(.off, .past) { background:none; } .we.off :is(span, b, i) { color:#6a7078; } }
   /* 편성표의 특별 방송: 노란 칠 대신 옅은 호박빛 */
   .we.we.sp { background:#ffc93f16; color:#f1e6c8; box-shadow:inset 0 0 0 1px #ffc93f38; } .we.we.sp :is(span, i) { color:#d8c08a; }
   @media (prefers-reduced-motion:reduce) { #tabs #hdCut.new:not(#_), .we.liv i, .bc.pgm .bd, .ing, .mp.retry, #autoStat:is(.retry, .busy) .run .now { animation:none; } }
