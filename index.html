@@ -638,33 +638,29 @@
 .flow { display:inline-block; white-space:nowrap; will-change:transform; } .flow::after { content:attr(data-t); position:absolute; left:calc(100% + 36px); top:0; } .flow { position:relative; }
 @media (pointer:coarse) { #week .wd h3 { text-align:center; } }  /* 아이폰, 아이패드 편성표 날짜는 가운데 */
 /*LV*/
-  /* 방송 중: 예정 방송 자리에 지금 보는 사람(그래프)과 송출 상태 */
+  /* 방송 중: 예정 방송 자리에 지금 보는 사람 수와 송출 상태. 방송 전과 같은 3칸 */
   .bc.lvw { --c:#35b4ff; } .bc.lvh { --c:#5b6169; } .bc.lvh.good { --c:#2fbf64; } .bc.lvh.ok { --c:#ffc93f; } .bc.lvh.bad { --c:#ff4a3a; --ln:100%; --gl:42%; }
-  #cards#cards .bc.lv { display:flex; flex-direction:column; gap:10px; padding:14px 18px; min-width:0; }
-  .lv .lvT { display:flex; align-items:baseline; gap:10px; font-size:18px; font-weight:700; white-space:nowrap; } .lv .lvT small { margin-left:auto; font-size:15px; font-weight:400; color:#9aa2ab; }
-  .lv .lvB { flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; gap:10px; }
-  .lvN { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 16px; } .lvN strong { font-size:54px; line-height:1; font-weight:700; color:#f3f8fc; } .lvN strong small { font-size:.42em; margin-left:.12em; color:#c3c8ce; } .lvN strong.no { font-size:22px; line-height:1.35; color:#c3c8ce; }
-  .lvN span { font-size:16px; color:#c3c8ce; white-space:nowrap; } .lvN span b { color:#f1f3f5; font-weight:600; }
-  .lvG { position:relative; flex:1 1 150px; min-height:120px; min-width:0; } .lvG svg { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; touch-action:pan-y; }
-  .lvG text { fill:#9aa2ab; stroke:none; font-weight:400; font-size:13px; font-variant-numeric:tabular-nums; } .lvG .gl { stroke:#ffffff17; stroke-width:1; } .lvG .ln { fill:none; stroke:#35b4ff; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; } .lvG .dot { fill:#35b4ff; stroke:#0b0c0e; stroke-width:2; } .lvG .hx { stroke:#ffffff55; stroke-width:1; } .lvG .none { fill:#ffffff08; stroke:none; }
-  .lvTip { position:absolute; top:0; padding:4px 9px; border-radius:6px; background:#262b31; color:#f3f5f6; font-size:15px; white-space:nowrap; pointer-events:none; box-shadow:0 2px 8px #000a; } .lvTip[hidden] { display:none; }
-  .lvS { display:flex; align-items:center; gap:14px; } .lvS i { flex:none; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 22%, #0b0c0e); box-shadow:inset 0 0 0 2px var(--c); color:var(--c); } .lvS i svg { width:58%; height:58%; fill:none; stroke:currentColor; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round; } .lvS strong { display:block; font-size:28px; line-height:1.2; } .lvS span { display:block; font-size:16px; color:#c3c8ce; line-height:1.4; word-break:keep-all; }
-  .lvL { list-style:none; margin:0; padding:10px 0 0; border-top:1px solid #ffffff17; flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; font-size:16px; line-height:1.4; } .lvL li.h { color:#9aa2ab; font-size:.9em; } .lvL li { display:flex; gap:12px; padding:3px 0; color:#c3c8ce; word-break:keep-all; } .lvL time { flex:none; color:#9aa2ab; font-variant-numeric:tabular-nums; } .lvL .now { color:#fff; } .lvL .now.bad time { color:#ff8a7e; } .lvL .now.ok time { color:#ffd257; }
-  @media (min-width:1200px) {
-    #cards.onair .bc.lv:not(.pgm) { display:flex; grid-column:2; gap:8px; }
-    .lvw .lvB, .lvh .lvB { flex-direction:row; gap:26px; } .lvw .lvN { flex:none; width:210px; flex-direction:column; flex-wrap:nowrap; justify-content:center; align-items:flex-start; gap:7px; } .lvw .lvN strong { font-size:72px; margin-bottom:4px; } .lvw .lvN strong.no { font-size:21px; }
-    .lvG { min-height:0; } .lvh .lvS { flex:0 0 42%; } .lvh .lvL { border-top:0; border-left:1px solid #ffffff17; padding:0 0 0 24px; align-self:stretch; }
+  #cards#cards .bc.lv { display:flex; flex-direction:column; gap:8px; padding:14px 18px; min-width:0; container-type:inline-size; }
+  .lv .lvT { display:flex; align-items:baseline; gap:10px; font-size:19px; font-weight:700; white-space:nowrap; } .lv .lvT small { margin-left:auto; font-size:15px; font-weight:400; color:#9aa2ab; }
+  .lv .lvB { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:10px 0; }
+  .lvN strong { display:block; font-size:clamp(84px, 32cqw, 190px); line-height:1; font-weight:700; letter-spacing:-.02em; color:#f3f8fc; white-space:nowrap; } .lvN.w5 strong { font-size:clamp(64px, 24cqw, 150px); } .lvN strong small { font-size:.3em; margin-left:.12em; letter-spacing:0; color:#c3c8ce; } .lvN strong.no { font-size:22px; line-height:1.4; letter-spacing:0; color:#c3c8ce; white-space:normal; word-break:keep-all; }
+  .lvN span { display:block; margin-top:14px; font-size:19px; color:#c3c8ce; } .lvN span b { color:#f1f3f5; font-weight:600; }
+  .lvS { display:flex; flex-direction:column; align-items:center; gap:12px; } .lvS i { flex:none; width:clamp(72px, 24cqw, 128px); aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 22%, #0b0c0e); box-shadow:inset 0 0 0 3px var(--c); color:var(--c); } .lvS i svg { width:58%; height:58%; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+  .lvS strong { display:block; font-size:clamp(34px, 11cqw, 58px); line-height:1.15; } .lvS span { display:block; margin-top:4px; font-size:18px; color:#c3c8ce; line-height:1.4; word-break:keep-all; }
+  @media (max-width:699px) { .lvS span { font-size:17px; } }
+  .tvM { position:absolute; --a:42px; --b:200px; --e:84px; --d:min(132px, 100% - 55px); inset:0; z-index:1; touch-action:pan-y; clip-path:polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(50% - var(--a)) calc(50% - var(--a)), calc(50% + var(--a)) calc(50% - var(--a)), calc(50% + var(--a)) calc(50% + var(--a)), calc(50% - var(--a)) calc(50% + var(--a)), calc(50% - var(--a)) calc(50% - var(--a)), 0 0, calc(100% - var(--b)) 0, 100% 0, 100% 54px, calc(100% - var(--b)) 54px, calc(100% - var(--b)) 0, 0 0, calc(100% - var(--e)) calc(100% - var(--d)), 100% calc(100% - var(--d)), 100% 100%, calc(100% - var(--e)) 100%, calc(100% - var(--e)) calc(100% - var(--d)), 0 0); } @container (max-width:310px) { .tvM { --a:33px; --b:152px; --e:58px; } }
+  /* 방송 화면은 늘 16:9라 양옆에 검정이 없음 */
+  #cards#cards.lv3 .pgm { container-type:inline-size; } #cards#cards.lv3 .pgm .pic { flex:0 1 56.25cqw; min-height:0; width:auto; max-width:100%; height:auto; aspect-ratio:16/9; align-self:center; position:relative; } #cards#cards.lv3 .pgm iframe { position:absolute; inset:0; width:100%; height:100%; }
+  /* 아이패드 세로: 방송 화면을 위에 크게, 숫자와 상태는 아래 두 칸 */
+  @media (min-width:700px) and (max-width:999px) and (min-height:500px) {
+    #cards#cards.lv3 { grid-template-rows:minmax(0,1fr) 140px; grid-auto-rows:auto; row-gap:12px; } #cards#cards.lv3 .pgm { grid-column:1 / -1; } #cards#cards.lv3 .pgm .in { flex:none; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 14px; align-items:center; } #cards#cards.lv3 .pgm .sub { display:none; } #cards#cards.lv3 .pgm .bt { grid-area:1 / 2 / 3 / 3; padding:0; margin:0; flex-wrap:nowrap; } #cards#cards.lv3 .pgm .bt > * { min-width:120px; margin:0; } #cards#cards.lv3 .pgm .hd .pvb { margin-left:0; }
+    #cards#cards .bc.lv { padding:9px 14px; gap:0; } .lv .lvB { gap:4px; padding:0; } .lvN strong { font-size:66px; } .lvN.w5 strong { font-size:58px; } .lvN span { margin-top:2px; font-size:16px; } .lvS { flex-direction:row; gap:14px; text-align:left; } .lvS i { width:56px; } .lvS strong { font-size:28px; } .lvS span { font-size:15px; margin-top:2px; }
   }
-  @media (min-width:1700px) { .lv .lvT { font-size:21px; } .lvw .lvN { width:250px; } .lvw .lvN strong { font-size:92px; } .lvN span, .lvL { font-size:18px; } .lvG text { font-size:15px; } .lvS i { width:64px; height:64px; } .lvS strong { font-size:36px; } .lvS span { font-size:18px; } }
-  @media (min-width:700px) and (max-width:999px) and (min-height:500px) { #cards.onair .lvh { order:1; } #cards.onair .lvw { order:2; grid-column:1 / -1; } }
-  /* 아이패드 가로: 오른쪽 위아래 낮은 두 칸이라 숫자와 그래프, 상태와 기록을 옆으로 나란히 */
-  @media (min-width:1000px) and (max-width:1399px) and (pointer:coarse) {
-    #cards#cards.onair .bc.lv { gap:4px; padding:10px 14px; } .lv .lvB.lvB { flex-direction:row; gap:14px; } .lvw .lvN.lvN { flex:none; width:128px; flex-direction:column; flex-wrap:nowrap; justify-content:center; align-items:flex-start; gap:4px; } .lvw .lvN strong { font-size:46px; margin-bottom:2px; } .lvw .lvN strong.no { font-size:16px; } .lvN.lvN span { font-size:14.5px; } .lvG.lvG { min-height:0; }
-    .lvh .lvS.lvS { flex:0 0 42%; gap:10px; } .lvS.lvS i { width:38px; height:38px; } .lvS.lvS strong { font-size:22px; } .lvS.lvS span { font-size:14px; } .lvh .lvL.lvL { font-size:14.5px; border-top:0; border-left:1px solid #ffffff17; padding:0 0 0 14px; } .lvL.lvL li { gap:8px; padding:2px 0; }
-  }
-  /* 아이패드 세로: 방송 화면은 16:9를 지켜 양옆 검정이 없게 하고, 높이는 아래 그래프가 줄임 */
-  @media (min-width:700px) and (max-width:999px) and (min-height:900px) and (pointer:coarse) { #cards#cards.onair { grid-template-rows:auto minmax(0,1fr); grid-auto-rows:auto; } #cards#cards.onair .pgm .pic { flex:none; aspect-ratio:16/9; } }
-  @media (min-width:700px) and (max-height:499px) and (pointer:coarse) { #cards#cards.onair .pgm .pic { flex:none; position:relative; height:auto; aspect-ratio:16/9; } #cards#cards.onair .pgm iframe { position:absolute; inset:0; } }
+  @media (min-width:700px) and (max-width:799px) and (min-height:500px) { .lvS { gap:10px; } .lvS i { width:46px; } .lvS span { font-size:14px; letter-spacing:-.04em; } }
+  @media (min-width:700px) and (max-height:499px) and (pointer:coarse) { #cards#cards .bc.lv { padding:9px 11px; gap:4px; } .lv .lvT { font-size:15px; } .lv .lvT small { font-size:12px; } .lvN strong { font-size:72px; } .lvN.w5 strong { font-size:56px; } .lvN span { font-size:16px; margin-top:8px; } .lv .lvB { gap:8px; padding:4px 0; } .lvS { gap:7px; } .lvS i { width:54px; } .lvS strong { font-size:27px; } .lvS span { font-size:14.5px; } }
+  @media (min-width:1000px) and (max-width:1399px) and (pointer:coarse) { #cards#cards.lv3 .pgm .sub { display:none; } }
+  /* 낮은 아이패드 가로: 카드 높이가 짧으므로 조금 작게 */
+  @media (min-width:1000px) and (max-width:1199px) and (max-height:899px) and (pointer:coarse) { #cards#cards .bc.lv { padding:11px 13px; } .lv .lvB { gap:8px; padding:4px 0; } .lvS { gap:8px; } .lvS i { width:64px; } .lvS strong { font-size:32px; } .lvS span { font-size:16px; } }
 /*LVEND*/
 </style>
 </head>
@@ -2430,6 +2426,16 @@ function tvWatch(v) {
   tvW = { v, src: v.src, st: null, t: -1, at: Date.now(), heard: false, played: false, hold: false, nudged: 0, tries: 0, last: 0, shown: Date.now() };
   v.addEventListener('load', () => { if (tvW && tvW.v === v) { let n = 0; const go = () => { if (!tvW || tvW.v !== v || ++n > 10) return; tvSay({ event: 'listening' }); if (!tvW.heard) setTimeout(go, 500); }; tvW.heard = false; go(); } });
 }
+// 방송 화면 덮개: 유튜브 재생기는 화면 아무 데나 눌러도 멈추므로 투명한 판으로 덮고, 단추 자리(가운데 재생, 오른쪽 위 소리와 설정, 오른쪽 아래 전체 화면)만 뚫어 둠
+// 설정 메뉴는 덮인 자리에 펼쳐지므로 오른쪽 위를 누른 뒤에는 잠깐 걷음. 재생이 시작되기 전에는 덮지 않음
+let tvUp = 0;
+function tvMask(v) {
+  const m = document.createElement('div'); m.className = 'tvM'; m.hidden = true; m.setAttribute('aria-hidden', 'true');
+  m.onpointermove = m.onpointerleave = e => { const q = m.getBoundingClientRect(); m.x = q.right - e.clientX; m.y = e.clientY - q.top; if (e.type === 'pointermove' && document.activeElement === v) v.blur(); };  // 나간 자리로 어느 구멍인지 앎
+  tvW.m2 = m; tvUp = 0; return m;
+}
+const tvCover = () => { const w = tvW; if (w && w.m2) w.m2.hidden = !w.played || ![1, 2, 3].includes(w.st) || Date.now() < tvUp; };
+addEventListener('blur', () => setTimeout(() => { const w = tvW, m = w && w.m2; if (!m || document.activeElement !== w.v || !(m.x < 200 && m.y < 54)) return; tvUp = Date.now() + 8000; tvCover(); setTimeout(tvCover, 8050); }));
 // 방송 소리: 재생기는 늘 소리 없이 시작함(자동 재생 조건). 방송 화면 안에서 켠 소리와 크기를 기억해 두었다가, 멈춰서 다시 연결되면 되돌려 놓음
 const snd = { on: false, v: 100, at: 0, wait: false };
 const sndDo = (func, ...args) => tvSay({ event: 'command', func, args });
@@ -2452,7 +2458,7 @@ addEventListener('message', e => {
     w.st = i.playerState; if (w.st === 1) { w.played = true; w.hold = false; w.nudged = 0; }
     if (w.st === 2) w.hold = !document.hidden && document.activeElement === w.v && Date.now() - w.shown > 3000;  // 화면을 보면서 재생기를 눌러 멈춘 경우
   }
-  sndIn(w, i);
+  tvCover(); sndIn(w, i);
 });
 document.addEventListener('visibilitychange', () => { if (tvW && !document.hidden) tvW.shown = tvW.at = Date.now(); });
 function tvCheck() {
@@ -2469,13 +2475,13 @@ function tvCheck() {
 }
 setInterval(tvCheck, 3000);
 const ingText = (e, t) => { e.replaceChildren(...t.split(/(자동 세팅 확인 중|자동으로 옮기는 중입니다)/).map((x, i) => { if (i % 2 === 0) return x; const g = document.createElement('span'); g.className = 'ing'; g.textContent = x; blinkSync(g); return g; })); return e; };  // 작업 중인 말만 깜박이게 나눔
-// ── 방송 중 시청자와 송출 상태 ── 유튜브가 지난 기록은 주지 않아서, 앱이 열려 있는 동안 30초마다 읽어 이 기기에 모음. 한 번에 유튜브 사용량 2
+// ── 방송 중 시청자와 송출 상태 ── 유튜브가 지난 기록은 주지 않아서, 앱이 열려 있는 동안 30초마다 읽어 10분 전과 비교함. 한 번에 유튜브 사용량 2
 const LV_KO = {  // 유튜브가 알려 주는 송출 문제를 쉬운 말로
-  videoIngestionStarved: '영상 신호가 모자라 시청자 화면이 끊길 수 있습니다', bitrateLow: '영상 전송 속도가 권장보다 낮습니다', bitrateHigh: '영상 전송 속도가 권장보다 높습니다', noVideoStream: '영상이 들어오지 않습니다', noAudioStream: '소리가 들어오지 않습니다',
+  videoIngestionStarved: '영상 신호가 모자라 끊길 수 있습니다', bitrateLow: '영상 전송 속도가 권장보다 낮습니다', bitrateHigh: '영상 전송 속도가 권장보다 높습니다', noVideoStream: '영상이 들어오지 않습니다', noAudioStream: '소리가 들어오지 않습니다',
   audioBitrateHigh: '소리 전송 속도가 권장보다 높습니다', audioBitrateLow: '소리 전송 속도가 권장보다 낮습니다', audioCodec: '소리 형식이 맞지 않습니다', audioSampleRate: '소리 샘플 속도가 맞지 않습니다', audioTooManyChannels: '소리 채널이 너무 많습니다', multipleAudioStreams: '소리가 두 개 이상 들어옵니다', multipleVideoStreams: '영상이 두 개 이상 들어옵니다',
-  frameRateHigh: '초당 화면 수가 너무 높습니다', gopSizeLong: '키프레임 간격이 길어 화면이 끊길 수 있습니다', gopSizeOver: '키프레임 간격이 길어 화면이 끊길 수 있습니다', gopSizeShort: '키프레임 간격이 짧아 화질이 떨어질 수 있습니다', openGop: '인코더의 GOP 설정이 맞지 않습니다', badContainer: '영상 형식이 맞지 않습니다', videoCodec: '영상 코덱이 맞지 않습니다', videoResolutionUnsupported: '지원하지 않는 해상도입니다', videoResolutionSuboptimal: '해상도가 권장과 다릅니다',
+  frameRateHigh: '초당 화면 수가 너무 높습니다', gopSizeLong: '키프레임 간격이 길어 끊길 수 있습니다', gopSizeOver: '키프레임 간격이 길어 끊길 수 있습니다', gopSizeShort: '키프레임 간격이 짧아 화질이 떨어질 수 있습니다', openGop: '인코더의 GOP 설정이 맞지 않습니다', badContainer: '영상 형식이 맞지 않습니다', videoCodec: '영상 코덱이 맞지 않습니다', videoResolutionUnsupported: '지원하지 않는 해상도입니다', videoResolutionSuboptimal: '해상도가 권장과 다릅니다',
 };
-const LV_ST = { good: ['M5 12.5l4.500 4.500L19 7.500', '좋음', '영상과 소리가 정상으로 들어오고 있습니다'], ok: ['M12 5v8M12 18.500v.01', '주의', '방송은 나가고 있지만 확인이 필요합니다'], bad: ['M6 6l12 12M18 6L6 18', '오류', '시청자 화면에 문제가 있을 수 있습니다'], off: ['M6 6l12 12M18 6L6 18', '신호 끊김', '유튜브에 송출 신호가 들어오지 않습니다'], wait: ['M6 12v.01M12 12v.01M18 12v.01', '확인 중', '유튜브에서 상태를 받는 중입니다'], lost: ['M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18.500v.01', '확인 못 함', '유튜브에서 상태를 받지 못하고 있습니다'] };
+const LV_ST = { good: ['M5 12.5l4.500 4.500L19 7.500', '좋음', '영상과 소리가 정상입니다'], ok: ['M12 5v8M12 18.500v.01', '주의', '방송은 나가고 있지만 확인이 필요합니다'], bad: ['M6 6l12 12M18 6L6 18', '오류', '시청자 화면에 문제가 있을 수 있습니다'], off: ['M6 6l12 12M18 6L6 18', '신호 끊김', '유튜브에 송출 신호가 들어오지 않습니다'], wait: ['M6 12v.01M12 12v.01M18 12v.01', '확인 중', '유튜브에서 상태를 받는 중입니다'], lost: ['M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18.500v.01', '확인 못 함', '유튜브에서 상태를 받지 못하고 있습니다'] };
 let lv = null, lvEl = null, lvBusy = 0;
 function lvFor(b) {  // 방송이 바뀌면 새로 모음
   if (lv && lv.id === b.id) return lv;
@@ -2490,7 +2496,7 @@ async function lvPoll() {
   if (v.status === 'fulfilled') { const x = ((v.value.items || [])[0] || {}).liveStreamingDetails || {}; d.vAt = now; d.n = x.concurrentViewers === undefined ? null : +x.concurrentViewers; if (d.n !== null) d.pts.push([now, d.n]); }
   const st = s.status === 'fulfilled' && ((s.value.items || [])[0] || {}).status;
   if (st) {
-    const h = st.healthStatus || {}, is = (h.configurationIssues || []).filter(i => i.severity !== 'info');
+    const h = st.healthStatus || {}, is = (h.configurationIssues || []).filter(i => i.severity !== 'info').sort((a, b) => (b.severity === 'error') - (a.severity === 'error'));
     d.sAt = now; d.st = st.streamStatus !== 'active' ? 'off' : ['good', 'ok', 'bad'].includes(h.status) ? h.status : 'wait';
     const tx = d.st === 'off' ? ['송출 신호가 끊겼습니다'] : [...new Set(is.map(i => LV_KO[i.type] || i.description || i.reason || i.type))];
     d.log.forEach(l => { if (!l.e && !tx.includes(l.x)) l.e = now; });
@@ -2505,9 +2511,7 @@ function lvCards() {
   const b = home.live[0]; lvFor(b);
   if (!lvEl) {
     const mk = (c, h) => { const e = document.createElement('article'); e.className = 'bc lv ' + c; e.innerHTML = h; return e; };
-    lvEl = [mk('lvw', '<div class="lvT">지금 보는 사람<small></small></div><div class="lvB"><div class="lvN"></div><div class="lvG"><svg role="img" aria-label="시청자 수 변화 그래프"></svg><div class="lvTip" hidden></div></div></div>'), mk('lvh', '<div class="lvT">송출 상태<small></small></div><div class="lvB"><div class="lvS"><i aria-hidden="true"></i><div><strong></strong><span></span></div></div><ul class="lvL"></ul></div>')];
-    const g = lvEl[0].querySelector('.lvG'); new ResizeObserver(() => lvGraph()).observe(g);
-    g.addEventListener('pointermove', e => lvHover(e)); g.addEventListener('pointerdown', e => lvHover(e)); g.addEventListener('pointerleave', () => lvHover(null));
+    lvEl = [mk('lvw', '<div class="lvT">지금 보는 사람<small></small></div><div class="lvB"><div class="lvN"></div></div>'), mk('lvh', '<div class="lvT">송출 상태<small></small></div><div class="lvB"><div class="lvS"><i aria-hidden="true"></i><div><strong></strong><span></span></div></div></div>')];
   }
   lvDraw(); lvPoll().catch(() => {}); return lvEl;
 }
@@ -2519,38 +2523,17 @@ function lvDraw() {
   if (!fresh || d.n === null) { num.className = 'no'; num.textContent = !d.vAt && !(now - d.t0 > 60000) ? '불러오는 중입니다' : fresh ? '보는 사람이 없거나 유튜브가 수를 주지 않습니다' : '시청자 수를 받지 못하고 있습니다'; }
   else num.append(d.n.toLocaleString(), mk('small', '', '명'));
   if (d.pts.length) {
-    const top = d.pts.reduce((a, p) => p[1] > a[1] ? p : a), m = mk('span', '', '최고 '); m.append(mk('b', '', top[1].toLocaleString() + '명'), ' ' + hhmm(new Date(top[0]))); out.push(m);
     const old = d.pts.filter(p => now - p[0] >= 570000 && now - p[0] < 780000).pop();
     if (old && fresh && d.n !== null) { const c = d.n - old[1], x = mk('span', '', '10분 전보다 '); x.append(mk('b', '', c ? (c > 0 ? '+' : '−') + Math.abs(c) + '명' : '그대로')); out.push(x); }
   }
-  w.querySelector('.lvN').replaceChildren(...out); lvGraph();
+  const N = w.querySelector('.lvN'); N.className = 'lvN' + (d.n > 9999 ? ' w5' : ''); N.replaceChildren(...out);
   const st = !d.sAt && !(now - d.t0 > 60000) ? 'wait' : !d.sAt || now - d.sAt > 120000 ? 'lost' : d.st, t = LV_ST[st];
-  h.className = 'bc lv lvh ' + (st === 'off' ? 'bad' : st); h.querySelector('i').innerHTML = `<svg viewBox="0 0 24 24"><path d="${t[0]}"/></svg>`; h.querySelector('strong').textContent = t[1]; h.querySelector('.lvS span').textContent = t[2];
-  const L = [...d.log].sort((a, b) => !b.e - !a.e || b.t - a.t).map(l => { const li = mk('li', l.e ? '' : 'now ' + l.k), m = Math.max(1, Math.round(((l.e || now) - l.t) / 60000)); li.append(mk('time', '', hhmm(new Date(l.t))), mk('span', '', l.x + (l.e ? ` (${m}분 뒤 풀림)` : ''))); return li; });
-  h.querySelector('.lvL').replaceChildren(mk('li', 'h', '이번 방송 기록'), ...(L.length ? L : [mk('li', '', d.sAt ? '이번 방송에서 확인된 문제가 없습니다' : '')]));
-}
-let lvG = null;
-function lvGraph() {
-  const box = lvEl && lvEl[0].querySelector('.lvG'), svg = box && box.querySelector('svg'); if (!svg || !lv) return;
-  const W = box.clientWidth, H = box.clientHeight, P = lv.pts; if (!W || !H) return;
-  const b = home && home.live[0], now = Date.now(), t0 = Math.min(+new Date((b && b.snippet.actualStartTime) || now), P.length ? P[0][0] : now), t1 = Math.max(now, t0 + 600000);
-  const vs = P.map(p => p[1]), lo0 = vs.length ? Math.min(...vs) : 0, hi0 = vs.length ? Math.max(...vs) : 10, step = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(s => Math.ceil(hi0 / s) - Math.floor(lo0 / s) <= 3) || 10000;
-  const lo = Math.floor(lo0 / step) * step, hi = Math.max(lo + step * 2, Math.ceil(hi0 / step) * step), fs = parseFloat(getComputedStyle(svg).fontSize) && (innerWidth >= 1700 ? 15 : 13), L = String(hi).length * fs * .6 + 12, R = W - 8, T = 8, B = H - fs - 9;
-  const X = t => L + (t - t0) / (t1 - t0) * (R - L), Y = v => B - (v - lo) / (hi - lo) * (B - T); let h = '';
-  for (let v = lo; v <= hi; v += step) h += `<line class="gl" x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + fs * .35}" text-anchor="end">${v}</text>`;
-  const min = (t1 - t0) / 60000, gap = [2, 5, 10, 15, 30, 60].find(g => min / g <= Math.max(2, (R - L) / 90)) || 120;
-  for (let t = Math.ceil((t0 + 324e5) / (gap * 60000)) * gap * 60000 - 324e5; t <= t1; t += gap * 60000) if (X(t) > L + 14 && X(t) < R - 14) h += `<text x="${X(t)}" y="${H - 2}" text-anchor="middle">${hhmm(new Date(t))}</text>`;
-  if (P.length && P[0][0] - t0 > 120000) { const x = X(P[0][0]); h += `<rect class="none" x="${L}" y="${T}" width="${x - L}" height="${B - T}"/>` + (x - L > 90 ? `<text x="${(L + x) / 2}" y="${(T + B) / 2 + 4}" text-anchor="middle">앱을 열기 전</text>` : ''); }
-  let p = ''; P.forEach((q, i) => { p += (i && q[0] - P[i - 1][0] < 180000 ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1); });  // 앱이 가려져 못 읽은 동안은 선을 잇지 않음
-  if (P.length) { const q = P[P.length - 1]; h += `<path class="ln" d="${p}"/><circle class="dot" cx="${X(q[0])}" cy="${Y(q[1])}" r="5"/>`; }
-  svg.innerHTML = h + '<g class="hv"></g>'; lvG = { X, Y, T, B, W };
-}
-function lvHover(e) {
-  const box = lvEl[0].querySelector('.lvG'), tip = box.querySelector('.lvTip'), hv = box.querySelector('.hv'); if (!hv) return;
-  if (!e || !lv.pts.length || !lvG) { tip.hidden = true; hv.innerHTML = ''; return; }
-  const r = box.getBoundingClientRect(), x = (e.clientX - r.left) * lvG.W / r.width, q = lv.pts.reduce((a, p) => Math.abs(lvG.X(p[0]) - x) < Math.abs(lvG.X(a[0]) - x) ? p : a), px = lvG.X(q[0]);
-  hv.innerHTML = `<line class="hx" x1="${px}" x2="${px}" y1="${lvG.T}" y2="${lvG.B}"/><circle class="dot" cx="${px}" cy="${lvG.Y(q[1])}" r="5"/>`;
-  tip.hidden = false; tip.textContent = `${hhmm(new Date(q[0]))}  ${q[1].toLocaleString()}명`; tip.style.left = Math.max(0, Math.min(lvG.W - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
+  h.className = 'bc lv lvh ' + (st === 'off' ? 'bad' : st); h.querySelector('i').innerHTML = `<svg viewBox="0 0 24 24"><path d="${t[0]}"/></svg>`; 
+  // 지금 있는 문제를 두 가지까지 그대로 적고, 없으면 상태 설명. 앞서 있었다가 풀린 문제는 한 줄로
+  const cur = d.log.filter(l => !l.e), old = d.log[d.log.length - 1], tx = st === 'ok' || st === 'bad' ? cur.slice(0, 2).map(l => l.x) : [];
+  if (cur.length > 2 && tx.length) tx.push(`그 밖에 ${cur.length - 2}가지`);
+  if (!tx.length) { tx.push(t[2]); if (st === 'good' && old && old.e) tx.push(`${hhmm(new Date(old.t))}에 ${Math.max(1, Math.round((old.e - old.t) / 60000))}분 동안 문제가 있었습니다`); }
+  h.querySelector('.lvS div').replaceChildren(mk('strong', '', t[1]), ...tx.map(x => mk('span', '', x)));
 }
 // ── 시청자 끝 ──
 let tvKeep = null;  // 방송 화면. 다시 그릴 때 생방송이 처음부터 다시 시작되지 않게 그대로 둠
@@ -2559,7 +2542,7 @@ function renderHome() {
   cutShow(); cutScan().catch(() => {});
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const cards = homeCards(), turn = ++homeTurn, onAir = cards.some(c => c.k === 'pgm'), shown = onAir ? cards.filter(c => c.k === 'pgm') : cards;  // 방송 중에는 예정 방송 카드 대신 시청자와 송출 상태를 보여 줌
-  $('cards').className = (onAir || cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (onAir ? ' onair' : ''); $('cards').style.setProperty('--n', onAir ? 2 : cards.length);
+  $('cards').className = (onAir || cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (onAir ? ' lv3' : ''); $('cards').style.setProperty('--n', onAir ? 2 : cards.length);
   const side = shown.length, room = 3, keepX = $('cards').scrollLeft; $('cards').classList.toggle('more', side > room);
   const els = shown.map(c => {
     const tvId = c.k === 'pgm' && [c.b.id, c.b.snippet.title, c.b.status.privacyStatus].join('|'); if (tvId && tvKeep && tvKeep.id === tvId && tvKeep.el.isConnected) return tvKeep.el;
@@ -2568,7 +2551,7 @@ function renderHome() {
     const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
     const mineTh = !b || c.quick || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
-    if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
+    if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v, tvMask(v)); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     const bd = mk('span', 'bd', c.bd); if (c.k === 'pgm') blinkSync(bd); hd.append(bd, mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
     const big = (no, text, busy, fn) => { const x = mk('button', 'primary now'); x.type = 'button'; x.disabled = !!busy; if (busy) { x.textContent = busy; x.classList.add('ing'); blinkSync(x); } else x.append(...(no ? [mk('b', '', no)] : []), text); x.onclick = fn; return x; };
