@@ -662,14 +662,12 @@
   /* 낮은 아이패드 가로: 카드 높이가 짧으므로 조금 작게 */
   @media (min-width:1000px) and (max-width:1199px) and (max-height:899px) and (pointer:coarse) { #cards#cards .bc.lv { padding:11px 13px; } .lv .lvB { gap:8px; padding:4px 0; } .lvS { gap:8px; } .lvS i { width:64px; } .lvS strong { font-size:32px; } .lvS span { font-size:16px; } }
   .bc .pic.tv { position:relative; }
-  @media (min-width:1000px) {
-    #cards#cards.lvn { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); } #cards#cards.lvn > .bc { grid-row:1 / -1; }
-    #cards#cards.lvn .bc.lv { grid-column:3; grid-row:auto; container-type:size; gap:0; padding:12px 16px; } #cards#cards.lvn .lv .lvB { gap:0; padding:0; }
-    #cards#cards.lvn .lvN strong { font-size:clamp(38px, 27cqh, 64px); font-weight:600; letter-spacing:-.01em; color:#dfe5ea; } #cards#cards.lvn .lvN strong small { font-size:.45em; font-weight:500; color:#9aa2ab; } #cards#cards.lvn .lvN strong.no { font-size:19px; } #cards#cards.lvn .lvN span { margin-top:min(8px, 3cqh); font-size:clamp(14.5px, 7.5cqh, 18px); }
-    #cards#cards.lvn .lvS { flex-direction:row; gap:clamp(12px, 5cqw, 28px); text-align:left; } #cards#cards.lvn .lvS i { width:clamp(38px, 27cqh, 64px); box-shadow:inset 0 0 0 2px var(--c); } #cards#cards.lvn .lvS strong { font-size:clamp(23px, 14cqh, 34px); } #cards#cards.lvn .lvS span { font-size:clamp(14.5px, 7.5cqh, 18px); margin-top:2px; line-height:1.35; }
+  @media (min-width:1000px) {  /* 셋째 칸을 좌우로 갈라 숫자와 상태 */
+    #cards#cards.lvn { grid-template-columns:repeat(2,calc((100% - 44px) / 3)) repeat(2,minmax(0,1fr)); column-gap:22px; } #cards#cards.lvn .bc.lv { padding:14px 12px; gap:0; }
+    #cards#cards.lvn .lvT { flex-direction:column; align-items:center; gap:2px; font-size:clamp(16px, 9.5cqw, 20px); } #cards#cards.lvn .lvT small { margin:0; font-size:14px; }
+    #cards#cards.lvn .lvB { padding:0 0 8px; } #cards#cards.lvn .lvN strong { font-size:clamp(40px, 25cqw, 64px); } #cards#cards.lvn .lvN.w5 strong { font-size:clamp(28px, 19cqw, 56px); } #cards#cards.lvn .lvN strong.no { font-size:17px; } #cards#cards.lvn .lvN span { margin-top:10px; font-size:clamp(14.5px, 6cqw, 18px); }
+    #cards#cards.lvn .lvS { gap:10px; } #cards#cards.lvn .lvS i { width:clamp(46px, 25cqw, 68px); box-shadow:inset 0 0 0 2px var(--c); } #cards#cards.lvn .lvS strong { font-size:clamp(23px, 13cqw, 34px); } #cards#cards.lvn .lvS span { font-size:clamp(14px, 6cqw, 18px); letter-spacing:-.03em; line-height:1.35; margin-top:5px; }
   }
-  @media (min-width:1000px) and (max-width:1149px) { #cards#cards.lvn .bc.lv { padding:9px 11px; } }
-  @media (min-width:1000px) { @container (max-width:335px) { #cards#cards.lvn .lvS { gap:9px; } #cards#cards.lvn .lvS i { width:36px; } #cards#cards.lvn .lvS strong { font-size:24px; } #cards#cards.lvn .lvS span { font-size:13.5px; letter-spacing:-.045em; } } }
   /* 낮은 아이패드 가로(사파리 주소줄이 있을 때): 글과 단추 간격을 줄여 방송 화면이 칸 폭을 다 쓰게 함 */
   @media (min-width:1000px) and (max-width:1399px) and (max-height:800px) and (pointer:coarse) { #cards#cards.lv3 :is(.pgm, .nx, .tmp) .in { padding-top:4px; } #cards#cards.lv3 :is(.pgm, .nx, .tmp) h3 { margin:2px 0 0; } #cards#cards.lv3 .bt { padding-top:4px; } #cards#cards.lv3 .bt > * { min-height:31px; margin-bottom:0; padding-top:2px; padding-bottom:2px; } #cards#cards.lv3 .nx .sub, #cards#cards.lv3 .tmp .sub { display:none; } }
 /*LVEND*/
@@ -2493,7 +2491,7 @@ const LV_KO = {  // 유튜브가 알려 주는 송출 문제를 쉬운 말로
   frameRateHigh: '초당 화면 수가 너무 높습니다', gopSizeLong: '키프레임 간격이 길어 끊길 수 있습니다', gopSizeOver: '키프레임 간격이 길어 끊길 수 있습니다', gopSizeShort: '키프레임 간격이 짧아 화질이 떨어질 수 있습니다', openGop: '인코더의 GOP 설정이 맞지 않습니다', badContainer: '영상 형식이 맞지 않습니다', videoCodec: '영상 코덱이 맞지 않습니다', videoResolutionUnsupported: '지원하지 않는 해상도입니다', videoResolutionSuboptimal: '해상도가 권장과 다릅니다',
 };
 const LV_ST = { good: ['M5 12.5l4.500 4.500L19 7.500', '좋음', '영상과 소리가 정상입니다'], ok: ['M12 5v8M12 18.500v.01', '주의', '방송은 나가고 있지만 확인이 필요합니다'], bad: ['M6 6l12 12M18 6L6 18', '오류', '시청자 화면에 문제가 있을 수 있습니다'], off: ['M6 6l12 12M18 6L6 18', '신호 끊김', '유튜브에 송출 신호가 들어오지 않습니다'], wait: ['M6 12v.01M12 12v.01M18 12v.01', '확인 중', '유튜브에서 상태를 받는 중입니다'], lost: ['M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18.500v.01', '확인 못 함', '유튜브에서 상태를 받지 못하고 있습니다'] };
-let lv = null, lvEl = null, lvBusy = 0; const lvWide = matchMedia('(min-width:1000px)'); lvWide.addEventListener('change', () => { if (home) renderHome(); });  // 넓은 화면은 첫 칸 방송 화면, 둘째 칸 다음 방송 썸네일, 셋째 칸에 숫자와 상태를 위아래로
+let lv = null, lvEl = null, lvBusy = 0; const lvWide = matchMedia('(min-width:1000px)'); lvWide.addEventListener('change', () => { if (home) renderHome(); });  // 넓은 화면은 첫 칸 방송 화면, 둘째 칸 다음 방송 썸네일, 셋째 칸을 좌우로 갈라 숫자와 상태
 function lvFor(b) {  // 방송이 바뀌면 새로 모음
   if (lv && lv.id === b.id) return lv;
   let o = null; try { o = JSON.parse(localStorage.getItem('yt_lv') || 'null'); } catch {}
@@ -2537,7 +2535,7 @@ function lvDraw() {
     const old = d.pts.filter(p => now - p[0] >= 570000 && now - p[0] < 780000).pop();
     if (old && fresh && d.n !== null) { const c = d.n - old[1], x = mk('span', '', '10분 전보다 '); x.append(mk('b', '', c ? (c > 0 ? '+' : '−') + Math.abs(c) + '명' : '그대로')); out.push(x); }
   }
-  const N = w.querySelector('.lvN'); N.replaceChildren(...out);
+  const N = w.querySelector('.lvN'); N.classList.toggle('w5', d.n > 9999); N.replaceChildren(...out);
   const st = !d.sAt && !(now - d.t0 > 60000) ? 'wait' : !d.sAt || now - d.sAt > 120000 ? 'lost' : d.st, t = LV_ST[st];
   h.className = 'bc lv lvh ' + (st === 'off' ? 'bad' : st); h.querySelector('i').innerHTML = `<svg viewBox="0 0 24 24"><path d="${t[0]}"/></svg>`; 
   // 지금 있는 문제를 두 가지까지 그대로 적고, 없으면 상태 설명. 앞서 있었다가 풀린 문제는 한 줄로
