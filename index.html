@@ -600,22 +600,22 @@
   @media (min-width:700px) and (max-height:499px) and (pointer:coarse) { body #topBar:not(#_) { padding-left:max(20px, env(safe-area-inset-left)); padding-right:max(20px, env(safe-area-inset-right)); } #topBar:not(#_) :is(#cd, #clock) svg { height:33px; } #pane { --sl:max(20px, env(safe-area-inset-left)); --sr:max(20px, env(safe-area-inset-right)); } #pane #cards { margin-left:-4px; margin-right:-4px; } }
   /* 아이패드 가로, 방송 중: 맥처럼 왼쪽에 큰 방송 화면, 오른쪽에 카드 둘을 위아래로. 나머지는 옆으로 넘김 */
 @media (min-width:1000px) and (max-width:1399px) and (min-height:600px) and (orientation:landscape) and (pointer:coarse){
- #cards#cards.onair{--lw:calc((100vw - 56px) * .54);height:auto;flex:0 1 calc(var(--lw) * .5625 + 58px);scroll-padding-left:calc(var(--lw) + 28px);gap:12px 16px;grid-template-columns:var(--lw) minmax(0,1fr);grid-template-rows:repeat(var(--n),minmax(0,1fr))}
+ #cards#cards.onair{--lm:calc((100vw - 56px) * .54);--lw:min(var(--lm), var(--lf, 9999px));height:auto;flex:0 1 calc(var(--lm) * .5625 + 58px);scroll-padding-left:calc(var(--lw) + 28px);gap:12px 16px;grid-template-columns:var(--lw) minmax(0,1fr);grid-template-rows:repeat(var(--n),minmax(0,1fr))}
  #cards#cards.more.onair{grid-template-columns:var(--lw);grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:calc(100% - var(--lw) - 16px)}
  #cards#cards.onair .pgm{grid-column:1;grid-row:1 / -1;display:flex;flex-direction:column} #cards#cards.more.onair .pgm{position:sticky;left:0;z-index:2}
  #cards#cards.onair .pgm .pic{flex:1 1 0;min-height:0;aspect-ratio:auto} #cards#cards.onair .pgm .in{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:6px 3px 0}
- #cards#cards.onair .pgm .sub{display:none} #cards#cards.onair .pgm h3{margin:3px 0 0} #cards#cards.onair .pgm .bt{grid-area:1 / 2 / 3 / 3;padding:0;margin:0;flex-wrap:nowrap} #cards#cards.onair .pgm .bt > *{min-width:98px;margin:0;font-size:15px}
+ #cards#cards.onair .pgm .sub{display:none} #cards#cards.onair .pgm h3{margin:3px 0 0} #cards#cards.onair .pgm .bt{grid-area:1 / 2 / 3 / 3;padding:0;margin:0;flex-wrap:nowrap} #cards#cards.onair .pgm .bt > *{min-width:0;margin:0;padding:3px 9px;font-size:14px;letter-spacing:-.03em} #cards#cards.onair .pgm .bt{gap:6px} #cards#cards.onair .pgm .in{column-gap:8px}
  #cards#cards.onair .lv{grid-column:2}
  #cards#cards.onair h3{white-space:nowrap;overflow:hidden}
- #cards#cards.onair .bc:not(.pgm):not(.lv){grid-column:2;display:grid;grid-template-columns:54% minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px} #cards#cards.more.onair .bc:not(.pgm){grid-column:auto}
+ #cards#cards.onair .bc:not(.pgm):not(.lv){grid-column:2;display:grid;grid-template-columns:var(--rf, 54%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px} #cards#cards.more.onair .bc:not(.pgm){grid-column:auto}
  #cards#cards.onair .bc:not(.pgm) .pic{width:100%;height:auto;aspect-ratio:16/9;max-height:100%;align-self:center} #cards#cards.onair .bc:not(.pgm) .in{padding:2px 2px 0 0;min-width:0;display:flex;flex-direction:column}
  #cards#cards.onair .hd{font-size:15px;gap:6px;white-space:nowrap;letter-spacing:-.02em} #cards#cards.onair .bd{font-size:13px;padding-left:6px;padding-right:6px} #cards#cards.onair .pvb{font-size:12.5px;margin-left:0}
  #cards#cards.onair .bc:not(.pgm) .bt{margin-top:auto;padding-top:4px;gap:6px;flex-wrap:nowrap} #cards#cards.onair .bc:not(.pgm) .bt > *{min-height:38px;font-size:14px;padding:3px;white-space:nowrap;letter-spacing:-.03em}
 }
-@media (min-width:1200px) and (max-width:1399px) and (min-height:600px) and (max-height:900px) and (orientation:landscape) and (pointer:coarse){
- #cards#cards.onair{margin-bottom:8px;flex-shrink:0;height:min(calc(var(--lw) * .5625 + 58px), 100dvh - 474px)} body[data-tab=home]{height:100dvh}
+@media (min-width:1200px) and (max-width:1399px) and (min-height:600px) and (orientation:landscape) and (pointer:coarse){
+ #cards#cards.onair{margin-bottom:8px;flex-shrink:0;height:min(calc(var(--lm) * .5625 + 58px), 100dvh - 474px)} body[data-tab=home]{height:100dvh}
 }
-@media (min-width:1000px) and (max-width:1149px) and (min-height:600px) and (orientation:landscape) and (pointer:coarse){ #cards#cards.onair .bc:not(.pgm):not(.lv){grid-template-columns:50% minmax(0,1fr);gap:10px} #cards#cards.onair .bc:not(.pgm) .hd{font-size:14px;gap:4px} }
+@media (min-width:1000px) and (max-width:1149px) and (min-height:600px) and (orientation:landscape) and (pointer:coarse){ #cards#cards.onair .bc:not(.pgm):not(.lv){gap:10px} #cards#cards.onair .bc:not(.pgm) .hd{font-size:14px;gap:4px} }
   /* 아이폰 가로: 위쪽 줄은 낮은 두 줄(제목, ON AIR, 시계 / 메뉴, 전광판), 카드는 셋을 옆으로, 편성표는 7칸 */
 @media (min-width:700px) and (max-height:499px) and (pointer:coarse){
  #topBar#topBar#topBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:46px 38px;gap:7px 14px;padding-top:8px;padding-bottom:7px;align-items:center}
@@ -636,6 +636,8 @@
  #week .we.we{display:block;min-height:0;margin-top:5px;padding:4px 5px;font-size:12.5px;line-height:1.3;letter-spacing:-.04em} #week .we b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #week .we i{font-size:12px;white-space:nowrap} #week .we:not(.off):not(.past):not(.liv) i{display:none}
  #week .we:is(.off,.past,.liv){display:grid;grid-template-columns:1fr auto;gap:0 4px} #week .we:is(.off,.past,.liv) b{grid-column:1/3;grid-row:2} #week .we:is(.off,.past,.liv) i{grid-area:1/2} #week .we.sp b,#week .we.liv b{font-size:11.5px;letter-spacing:-.06em} #week .we.liv i{font-size:11px;padding-left:4px;padding-right:4px}
 }
+  /* 아이패드: 썸네일 칸이 16:9보다 넓어지면 양옆 검정 대신 같은 그림을 흐리게 채움 */
+@media (min-width:700px) and (min-height:600px) and (pointer:coarse){ #cards .bc .pic.ph{position:relative} #cards .bc .pic.ph::before{content:'';position:absolute;inset:-18px;background:var(--ph) center/cover;filter:blur(14px) brightness(.72)} }
   /* 잘린 이름 흐르기. 오른쪽 끝은 살짝 흐리게 */
 .flows:not(#_#_#_) { text-overflow:clip; -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 12px), #0000); mask-image:linear-gradient(90deg, #000 calc(100% - 12px), #0000); }
 .flow { display:inline-block; white-space:nowrap; will-change:transform; } .flow::after { content:attr(data-t); position:absolute; left:calc(100% + 36px); top:0; } .flow { position:relative; }
@@ -2570,7 +2572,7 @@ function renderHome() {
     const tvId = c.k === 'pgm' && [c.b.id, c.b.snippet.title, c.b.status.privacyStatus].join('|'); if (tvId && tvKeep && tvKeep.id === tvId && tvKeep.el.isConnected) return tvKeep.el;
     const el = mk('article', 'bc ' + (c.k || (c.b ? '' : 'later')) + (c.fill ? ' fill' : '')), pic = mk('div', 'pic'), box = mk('div', 'in'), hd = mk('div', 'hd'), bt = mk('div', 'bt'), b = c.b;
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없습니다';
-    const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
+    const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
     const mineTh = !b || c.quick || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v); pic.classList.add('tv'); }
@@ -2675,6 +2677,15 @@ const flow = e => {
 };
 let flowQ = 0; const flowAll = () => { cancelAnimationFrame(flowQ); flowQ = requestAnimationFrame(() => document.querySelectorAll('#cards .bc :is(h3, .sub), #weekBody .we b').forEach(flow)); };
 ['cards', 'weekBody'].forEach(i => { new MutationObserver(flowAll).observe($(i), { childList:true }); new ResizeObserver(flowAll).observe($(i)); }); document.fonts.ready.then(flowAll); document.fonts.addEventListener('loadingdone', flowAll); flowCalm.addEventListener('change', flowAll);
+// 아이패드 가로, 방송 중: 남은 높이에 맞춰 방송 화면과 오른쪽 썸네일의 폭을 16:9로 정함 (양옆에 검정이 생기지 않게)
+function fitTv() {
+  const c = $('cards'), cs = getComputedStyle(c), pg = c.querySelector('.pgm'), pic = pg && pg.querySelector('.pic'); if (!pic || !c.clientWidth || !cs.getPropertyValue('--lm').trim()) return;
+  const n = x => parseFloat(x) || 0, H = c.clientHeight - n(cs.paddingTop) - n(cs.paddingBottom), W = c.clientWidth - n(cs.paddingLeft) - n(cs.paddingRight), set = (k, v) => { v = Math.floor(v) + 'px'; if (c.style.getPropertyValue(k) !== v) c.style.setProperty(k, v); };
+  const lf = (H - (pg.offsetHeight - pic.offsetHeight)) * 16 / 9 + pg.offsetWidth - pic.offsetWidth; set('--lf', lf);
+  const o = c.querySelector('.bc:not(.pgm):not(.lv)'); if (!o) return; const os = getComputedStyle(o), px = n(os.paddingLeft) + n(os.paddingRight), py = n(os.paddingTop) + n(os.paddingBottom);
+  const w = W - pg.offsetWidth - n(cs.columnGap) - px; set('--rf', Math.min(w * (innerWidth < 1150 ? .5 : .54), (o.offsetHeight - py) * 16 / 9));
+}
+new ResizeObserver(() => requestAnimationFrame(fitTv)).observe($('cards')); new MutationObserver(fitTv).observe($('cards'), { childList:true }); document.fonts.ready.then(fitTv);
 let fitT = []; const fitLater = () => { fitTitle(); fitT.forEach(clearTimeout); fitT = [150, 500, 1200].map(ms => setTimeout(fitTitle, ms)); };
 addEventListener('resize', fitLater); addEventListener('orientationchange', fitLater); new ResizeObserver(() => requestAnimationFrame(fitTitle)).observe($('topBar')); document.fonts.ready.then(fitTitle);
 renderHome(); setInterval(() => { if (!document.hidden && !$('cards').querySelector('button:disabled')) renderHome(); }, 300000);
