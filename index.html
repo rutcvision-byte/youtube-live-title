@@ -1048,7 +1048,7 @@ function tkAuto() {
   return { cls: 'fail', parts: ['경고: ' + ([name, why].filter(Boolean).join(', ') || '자동화 확인 필요'), ...(tkBase && (tkBase.cls === 'fail' || tkBase.work) ? tkBase.parts : [])] };
 }
 function tkShow() {
-  const v = window.mvTk && mvTk() || tkNote || tkMissed() || tkAuto() || tkBase; if (!v) return;
+  const v = window.mvTk && !(tkNote && tkNote.cls === 'fail') && mvTk() || tkNote || tkMissed() || tkAuto() || tkBase; if (!v) return;
   const as = $('autoStat'), t = v.parts.join(GAP), cls = v.cls + (tkNote ? ' note' : ''); as.hidden = false; if (as.className !== cls) as.className = cls;
   if (t === tkText) return; tkText = t;  // 같은 문구면 그대로 둬서 흐르던 자리에서 끊기지 않음
   as.setAttribute('aria-label', '전광판: ' + v.parts.join('. ')); as.replaceChildren();
@@ -2927,6 +2927,7 @@ const MV = [
   }
   // 소리: 고른 화면만 켜고 나머지는 모두 끔. 크기는 셋 다 최대로 같게 두어야 귀로 비교할 수 있음
   function sound(k, own) {
+    meterDead = false;
     queueMicrotask(meterSync);  // own: 화면 안의 단추로 이미 켜진 소리
      snd = k; sndAt = Date.now(); tiles.forEach(t => { if (t.c.k === k) { if (own) return draw(t); cmd(t, 'setVolume', 100); cmd(t, 'unMute'); t.free = false; } else cmd(t, 'mute'); draw(t); }); }
   const pick = t => { if (t.a && t.from) sound(snd === t.c.k ? null : t.c.k); };
@@ -2982,10 +2983,10 @@ const MV = [
   };
   // 좌우 소리 막대: 맥 전용 앱만. 앱이 맥에서 나는 소리를 재서 알려 줌(0~1). 소리를 켠 화면이 있을 때만 잼
   const meter = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.meter;
-  let metering = false, mvNote = 0;
-  const meterSync = () => { const want = !!(meter && open && snd); tiles.forEach(t => { t.el.querySelector('.mvM').hidden = !(meter && snd === t.c.k); }); if (want !== metering) { metering = want; meter.postMessage(want ? 'on' : 'off'); } };
+  let metering = false, meterDead = false;  // 권한이 없으면 소리를 다시 켤 때까지 다시 시도하지 않음
+  const meterSync = () => { const want = !!(meter && open && snd && !meterDead); tiles.forEach(t => { t.el.querySelector('.mvM').hidden = !(meter && snd === t.c.k); }); if (want !== metering) { metering = want; meter.postMessage(want ? 'on' : 'off'); } };
   window.weeaMeter = (l, r) => { const t = tiles.find(x => x.c.k === snd); if (!t) return; const b = t.el.querySelectorAll('.mvM i'); [l, r].forEach((v, i) => b[i].style.setProperty('--v', Math.round(Math.max(0, Math.min(1, v)) * 100) + '%')); };
-  window.weeaMeterFail = () => { metering = false; status('소리 막대를 쓰려면 맥 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 녹음에서 Immanuel Studio를 켜고 앱을 다시 열어야 합니다.', 'err'); };
+  window.weeaMeterFail = () => { metering = false; meterDead = true; status('소리 막대를 쓰려면 맥 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 녹음에서 Immanuel Studio를 켜고 앱을 다시 열어야 합니다.', 'err'); };
   function top() {
     meterSync(); if (!open) return; const on = tiles.some(good); if (on !== airWas) { airWas = on; setAir(on, true); }
     const k = JSON.stringify(mvTk()); if (k !== tkWas) { tkWas = k; tkShow(); }
