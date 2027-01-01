@@ -441,21 +441,63 @@ def load_special(up):
     for b in up:
         first = (b['snippet'].get('description') or '').split('\n')[0]
         start = parse_t(b['snippet'].get('scheduledStartTime'))
+        if b['id'] in STATE['boxes'] and sid_of(b) and b['status']['privacyStatus'] == 'public' and start and b['id'] not in STATE['made_sp']:
+            # 앱의 "방송 만들기"로 등록용 예약이 그대로 방송이 된 것. 제목과 썸네일이 이미 들어 있으므로 준비가 끝난 것으로 적음
+            start = start.astimezone(KST)
+            key = f'{start.date()}-{special_name(start)}'
+            log('  앱에서 만든 방송:', title_of(b))
+            STATE['made_sp'][b['id']] = start.isoformat()
+            STATE['slots'][key] = b['id']
+            STATE['special'][key] = {'title': title_of(b), 'start': start.isoformat(), 'pl': '', 'thumb': False}
+            found.append({**STATE['special'][key], 'start': start, 'box': None})
+            continue
         if b['status']['privacyStatus'] != 'private' or not first.startswith(BOX) or not start or sid_of(b):
             continue
         try:
             o = json.loads(first[len(BOX):] or '{}')
         except ValueError:
             o = {}
+        STATE['boxes'][b['id']] = start.isoformat()
         e = {'title': title_of(b), 'start': start.astimezone(KST), 'pl': o.get('pl') or '', 'thumb': bool(o.get('thumb')), 'box': b}
         found = [x for x in found if (x['title'], x['start']) != (e['title'], e['start'])] + [e]
     for e in found:
-        name = f"임시 예배 {e['start']:%H:%M} ({e['start'].day}일)"  # 다른 날 같은 시각의 예배와 구분
+        name = special_name(e['start'])  # 다른 날 같은 시각의 예배와 구분
         if abs(e['start'] - NOW) > timedelta(days=PLAN_DAYS + 1) or name in SPECIAL:
             continue
         SPECIAL[name] = e
         START_AT[name] = (e['start'].hour, e['start'].minute)
         MANUAL_GRACE[name] = timedelta(minutes=5)  # 4K 장비로 직접 시작
+
+
+def special_name(start):
+    return f'임시 예배 {start:%H:%M} ({start.day}일)'
+
+
+def set_auto_start(b, on):
+    cd = b['contentDetails']
+    keep = {k: cd[k] for k in ('enableAutoStop', 'enableDvr', 'enableEmbed', 'recordFromStart', 'enableClosedCaptions', 'latencyPreference', 'projection') if k in cd}
+    mon = cd.get('monitorStream', {})
+    write('PUT', '/liveBroadcasts?part=id,contentDetails', {'id': b['id'], 'contentDetails': {**keep, 'enableAutoStart': on,
+          'monitorStream': {'enableMonitorStream': bool(mon.get('enableMonitorStream')), 'broadcastStreamDelayMs': mon.get('broadcastStreamDelayMs', 0)}}})
+    cd['enableAutoStart'] = on
+
+
+def hold_copies(done, live, up):
+    """앱에서 만든 특별 방송이 나갈 때까지, 나중에 유튜브가 같은 스트림 키에 만든 다음 방송은 자동 시작을 잠시 끔(둘이 함께 시작되지 않게). 특별 방송이 끝나면 다시 켬"""
+    ids = {b['id'] for b in done if ended(b)}
+    wait = {v for v, t in STATE['made_sp'].items() if v not in ids and (any(b['id'] == v for b in live) or NOW < datetime.fromisoformat(t) + timedelta(hours=3))}
+    wait = {v for v in wait if any(b['id'] == v for b in live + up) or api('GET', f'/liveBroadcasts?part=id&id={v}').get('items')}  # 막 시작하는 방송은 잠깐 어느 목록에도 없음. 지운 방송은 뺌
+    sids = {sid_of(b) for b in live + up if b['id'] in wait} | {regular_sid(done)} if wait else set()
+    for b in up:
+        if b['id'] in wait or b['id'] in STATE['made_sp']:
+            continue
+        if sid_of(b) in sids and not b['snippet'].get('scheduledStartTime') and b['contentDetails'].get('enableAutoStart'):
+            log('  특별 방송이 끝날 때까지 다음 방송의 자동 시작을 끔')
+            STATE['held'][b['id']] = NOW.isoformat()  # 끄다가 끊겨도 나중에 꼭 다시 켜도록 먼저 적음
+            attempt('hold-' + b['id'], NOW, '다음 방송 자동 시작 잠시 끄기', lambda: set_auto_start(b, False), None, '방송 2개 겹침', timedelta(0), '확인 필요')
+        elif b['id'] in STATE['held'] and not wait and not any(sid_of(x) == sid_of(b) for x in live):
+            if attempt('held-' + b['id'], NOW, '다음 방송 자동 시작 다시 켜기', lambda: set_auto_start(b, True), None, '다음 방송 자동 시작', timedelta(0)):
+                STATE['held'].pop(b['id'], None)
 
 
 def special_due(name):
@@ -521,10 +563,7 @@ def arm_special(up):
             before = [x for x in up if x is not b and sid_of(x) == sid_of(b) and x['contentDetails'].get('enableAutoStart')]
             if before:
                 raise Pending('같은 스트림 키에 예정 방송이 둘 이상임')
-            keep = {k: cd[k] for k in ('enableAutoStop', 'enableDvr', 'enableEmbed', 'recordFromStart', 'enableClosedCaptions', 'latencyPreference', 'projection') if k in cd}
-            mon = cd.get('monitorStream', {})
-            write('PUT', '/liveBroadcasts?part=id,contentDetails', {'id': b['id'], 'contentDetails': {**keep, 'enableAutoStart': True,
-                  'monitorStream': {'enableMonitorStream': bool(mon.get('enableMonitorStream')), 'broadcastStreamDelayMs': mon.get('broadcastStreamDelayMs', 0)}}})
+            set_auto_start(b, True)
         attempt(key, start - timedelta(hours=2), '임시 예배 자동 시작 켜기', fn, None, '임시 예배 자동 시작', timedelta(0))
 
 
@@ -718,6 +757,7 @@ def check_service(done, live, up):
                     raise Pending('설정한 뒤에 제목이 바뀌었음')
             if NOW < start and not on:
                 rest = [b for b in up if sid_of(b) == sid and (not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= start + GRACE)]
+                rest = [b for b in rest if b['contentDetails'].get('enableAutoStart') is not False or b['id'] not in STATE['held']]  # 자동 시작을 꺼 둔 것은 함께 시작되지 않음
                 if len(rest) > 1:
                     raise Pending('같은 스트림 키에 예정 방송이 둘 이상임')
         if not attempt('check-' + key, slot[0], f'{date_str(d)} {svc} 확인', look, None, short(svc), timedelta(0), '확인 필요'):
@@ -1089,7 +1129,7 @@ def load_state():
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
     STATE.pop('jochan_at', None)  # 방송 시작 알림에만 쓰던 값
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'special', 'events', 'problems', 'blips', 'settled'):
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'special', 'events', 'problems', 'blips', 'settled', 'boxes', 'made_sp', 'held'):
         STATE.setdefault(k, {})
 
 
@@ -1099,7 +1139,7 @@ def save_state():
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
     STATE['blips'] = {i: t for i, t in STATE['blips'].items() if NOW - datetime.fromisoformat(t) < timedelta(days=1)}
     STATE['special'] = {k: e for k, e in STATE['special'].items() if NOW - datetime.fromisoformat(e['start']) < timedelta(days=2)}
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'settled'):
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'settled', 'boxes', 'made_sp', 'held'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -1146,11 +1186,12 @@ def run():
         show_broadcasts(done, live, up)
     if os.environ.get('RESET_NEXT') == '1':
         return reset_next(done, up)
-    load_special(up)
+    load_special(up + live + done)
     move_regular(done, live)
     prepare_next(done, live, up)
     finish_special()
     arm_special(up)
+    hold_copies(done, live, up)
     check_service(done, live, up)
     check_nas()
     now = NOW.astimezone(KST)
