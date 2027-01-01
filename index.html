@@ -702,7 +702,9 @@ h1 { display:flex !important; align-items:center; } #topBar h1 { gap:6px 16px !i
 body.weea #mvG { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; padding:4px 1px; } @media (min-width:1200px) { body.weea #mvG { gap:22px; } }
 @media (min-width:700px) and (max-width:999px) { body.weea #mvG { grid-template-columns:repeat(2,minmax(0,1fr)); } } @media (max-width:699px) { body.weea #mvG { grid-template-columns:minmax(0,1fr); } }
 body.weea #week#week .we b { white-space:normal; min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
-.mvM { position:absolute; z-index:2; top:8px; bottom:8px; right:8px; display:flex; gap:5px; padding:6px 6px 20px; border-radius:7px; background:#000b; pointer-events:none; } .mvM i { position:relative; display:block; width:12px; height:100%; border-radius:3px; overflow:hidden; background:linear-gradient(0deg,#2ecc71 0 70%,#ffc93f 70% 90%,#ff5a4c 90%); } .mvM i::before { content:''; position:absolute; left:0; right:0; top:0; height:calc(100% - var(--v, 0%)); background:#23272b; } .mvM b { position:absolute; bottom:3px; width:12px; font-size:12px; font-weight:700; text-align:center; color:#c9ced4; } .mvM b:first-of-type { left:6px; } .mvM b:last-of-type { left:23px; } .mvM[hidden] { display:none; }
+.mvM { position:absolute; z-index:2; top:8px; bottom:8px; right:8px; display:flex; gap:4px; padding:5px; border-radius:7px; background:#000c; pointer-events:none; } .mvM[hidden] { display:none; }
+.mvC { width:28px; display:flex; flex-direction:column; align-items:center; gap:3px; font-variant-numeric:tabular-nums; } .mvC em { font-style:normal; font-size:12px; font-weight:700; line-height:14px; white-space:nowrap; } .mvC .hi { color:#fff; } .mvC .lo { color:#7fc8ff; } .mvC b { font-size:12px; line-height:14px; color:#c9ced4; }
+.mvC i { flex:1; min-height:0; width:16px; display:flex; flex-direction:column-reverse; gap:2px; } .mvC u { flex:1; min-height:0; border-radius:1px; background:#262b30; } .mvC u.a { background:#2ecc71; } .mvC u.a.y { background:#ffc93f; } .mvC u.a.r { background:#ff5a4c; } .mvC u.pk { background:#fff; }
 body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } body.weea .wkH { display:flex; align-items:center; }
 .mvT { --c:#4a4f56; min-width:0; background:#0b0c0e; border-radius:8px; overflow:hidden; box-shadow:0 0 0 1px var(--c); }
 .mvT.bad { --c:#ff5a4c; } .mvT.snd { box-shadow:0 0 0 3px #ffc93f, 0 0 20px #f0a81c55; }
@@ -2960,9 +2962,11 @@ const MV = [
     top(); cdTick(now);
   }
   setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { if (open && !document.hidden) tiles.forEach(t => { t.at = Date.now(); }); });
+  // 소리 막대 한 줄: 2dB씩 30칸. 위 숫자는 가장 컸던 값(그 칸은 흰색으로 남음), 아래 숫자는 가장 작았던 값(dB)
+  const mvCh = n => `<div class="mvC"><em class="hi">–</em><i>${Array.from({ length: 30 }, (_, k) => `<u class="${k >= 27 ? 'r' : k >= 21 ? 'y' : ''}"></u>`).join('')}</i><em class="lo">–</em><b>${n}</b></div>`;
   function add(c) {
     const el = document.createElement('div'), t = { c, el, a: addr(c), at: Date.now(), mv: 0, n: 0 };
-    el.innerHTML = '<div class="mvV"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe><div class="no"></div><div class="mvM" hidden><i></i><i></i><b>L</b><b>R</b></div><button type="button" class="hit" hidden></button></div><div class="mvL"><b></b><span class="s"></span><span class="v"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>소리</span><button type="button" class="small re"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/></svg></button></div>';
+    el.innerHTML = '<div class="mvV"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe><div class="no"></div><div class="mvM" hidden>' + mvCh('L') + mvCh('R') + '</div><button type="button" class="hit" hidden></button></div><div class="mvL"><b></b><span class="s"></span><span class="v"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>소리</span><button type="button" class="small re"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/></svg></button></div>';
     t.f = el.querySelector('iframe'); t.f.title = c.n + ' 방송'; el.querySelector('.mvL b').textContent = c.n;
     const h = el.querySelector('.hit'), re = el.querySelector('.re'); h.setAttribute('aria-label', c.n + ' 소리 듣기'); h.onclick = () => pick(t); re.setAttribute('aria-label', c.n + ' 다시 연결'); re.title = '다시 연결'; re.onclick = e => { e.stopPropagation(); t.n = 0; load(t); }; el.querySelector('.mvL').onclick = () => pick(t);
     tiles.push(t); G.append(el); draw(t); load(t);
@@ -2984,8 +2988,22 @@ const MV = [
   // 좌우 소리 막대: 맥 전용 앱만. 앱이 맥에서 나는 소리를 재서 알려 줌(0~1). 소리를 켠 화면이 있을 때만 잼
   const meter = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.meter;
   let metering = false, meterDead = false;  // 권한이 없으면 소리를 다시 켤 때까지 다시 시도하지 않음
-  const meterSync = () => { const want = !!(meter && open && snd && !meterDead); tiles.forEach(t => { t.el.querySelector('.mvM').hidden = !(meter && snd === t.c.k); }); if (want !== metering) { metering = want; meter.postMessage(want ? 'on' : 'off'); } };
-  window.weeaMeter = (l, r) => { const t = tiles.find(x => x.c.k === snd); if (!t) return; const b = t.el.querySelectorAll('.mvM i'); [l, r].forEach((v, i) => b[i].style.setProperty('--v', Math.round(Math.max(0, Math.min(1, v)) * 100) + '%')); };
+  // 잰 값은 그 화면에 그대로 남겨 두어 다른 화면과 견줌. 같은 화면의 소리를 다시 켜면 처음부터 다시 잼
+  let mOn = null, mAt = 0;
+  const meterPaint = (t, v) => t.el.querySelectorAll('.mvC').forEach((col, i) => {
+    const m = t.m[i], seg = x => Math.ceil(x * 30) - 1, db = x => x === null ? '–' : String(Math.round(x * 60 - 60));
+    if (v) { const x = Math.max(0, Math.min(1, v[i])); m.now = x; if (x > 0) { m.hi = Math.max(m.hi || 0, x); m.lo = m.lo === null ? x : Math.min(m.lo, x); } }
+    col.querySelectorAll('u').forEach((u, k) => { u.classList.toggle('a', k <= seg(m.now)); u.classList.toggle('pk', m.hi !== null && k === seg(m.hi)); });
+    col.querySelector('.hi').textContent = db(m.hi); col.querySelector('.lo').textContent = db(m.lo);
+  });
+  const meterSync = () => {
+    const want = !!(meter && open && snd && !meterDead);
+    if (snd !== mOn) { mOn = snd; const t = tiles.find(x => x.c.k === snd); if (t) { mAt = Date.now(); t.m = [0, 1].map(() => ({ now: 0, hi: null, lo: null })); meterPaint(t); } }
+    tiles.forEach(t => { t.el.querySelector('.mvM').hidden = !(meter && t.m && (snd === t.c.k || t.m.some(m => m.hi !== null))); });
+    if (want !== metering) { metering = want; meter.postMessage(want ? 'on' : 'off'); }
+  };
+  // 화면을 바꾼 직후에는 앞 화면 소리가 잠깐 섞여 들어와 0.4초는 버림
+  window.weeaMeter = (l, r) => { const t = tiles.find(x => x.c.k === snd); if (t && t.m && mOn === snd && Date.now() - mAt >= 400) meterPaint(t, [l, r]); };
   window.weeaMeterFail = () => { metering = false; meterDead = true; status('소리 막대를 쓰려면 맥 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 녹음에서 Immanuel Studio를 켜고 앱을 다시 열어야 합니다.', 'err'); };
   function top() {
     meterSync(); if (!open) return; const on = tiles.some(good); if (on !== airWas) { airWas = on; setAir(on, true); }

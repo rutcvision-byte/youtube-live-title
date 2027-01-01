@@ -39,7 +39,7 @@ final class Meter: NSObject, SCStreamOutput, SCStreamDelegate {
     var failed: (() -> Void)?
     private var stream: SCStream?
     private var want = false, starting = false, asked = false
-    private var last = 0.0
+    private var last = 0.0, peak: [Float] = [0, 0]  // peak: 지난번에 알린 뒤로 가장 컸던 값. queue에서만 씀
     private let queue = DispatchQueue(label: "local.immanuel.studio.meter")
 
     func start() {
@@ -76,7 +76,6 @@ final class Meter: NSObject, SCStreamOutput, SCStreamDelegate {
     func stream(_ s: SCStream, didStopWithError error: Error) { DispatchQueue.main.async { self.stream = nil } }
     func stream(_ s: SCStream, didOutputSampleBuffer b: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .audio, b.isValid else { return }
-        var peak: [Float] = [0, 0]
         try? b.withAudioBufferList { list, _ in
             for (ch, buf) in list.enumerated() where ch < 2 {
                 guard let d = buf.mData else { continue }
@@ -87,7 +86,7 @@ final class Meter: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         let now = CACurrentMediaTime()
         guard now - last > 0.06 else { return }
-        last = now
+        last = now; defer { peak = [0, 0] }
         // -60dB에서 0dB까지를 0에서 1로
         let v = peak.map { $0 > 0 ? max(0, min(1, (20 * log10($0) + 60) / 60)) : 0 }
         DispatchQueue.main.async { self.level?(v[0], v[1]) }
