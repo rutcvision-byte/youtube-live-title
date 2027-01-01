@@ -37,7 +37,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           save() {
-            for f in jochan.txt next.txt state.txt alerts.txt auto_state.json jochan_ids.txt monitor.json; do [ -f "$f" ] && git add "$f"; done
+            for f in jochan.txt next.txt state.txt alerts.txt auto_state.json jochan_ids.txt monitor.json names.json; do [ -f "$f" ] && git add "$f"; done
             git diff --cached --quiet || git commit -m "Update status files"
             [ -n "$(git log '@{u}..' --oneline)" ] || return 0
             for i in 1 2 3; do git pull --rebase -q && git push && return 0; git rebase --abort 2>/dev/null; sleep 5; done
