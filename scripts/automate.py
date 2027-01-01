@@ -7,6 +7,7 @@
 2. 다음 방송 제목·썸네일 (이미 있는 예정 방송을 바꿈. 성공 알림*)
    - 예정 방송이 없으면 새로 만들지 않고(예약 시각이 보이므로) 생길 때까지 다시 확인. 안 되면 3분(구역공과는 15분, 예정 방송이 없을 때는 1시간) 뒤 알림. 임시 예배는 시작 2시간 전부터, 앞 방송이 끝난 지 3시간이 안 됐으면 더 기다렸다가 알림(warn_from). 끝난 방송이 그대로 복사된 예정 방송은 일부 공개라도 바꿔 씀
    - 시작 전에 제목·공개 범위가 바뀌었거나(방송 중에 바꾼 제목은 알리지 않음) 같은 스트림 키에 예정 방송이 둘이면 알림. 시작 시각 4분 뒤에도 송출이 없으면 알림 (송출 시작은 유튜브가 알려 주므로 알리지 않음)
+   - 주일 10:10: 방송 중인 구역공과의 제목을 끊지 않고 "주일 1부"로 바꿈 (썸네일 그대로, 성공 알림)
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
    - 앱에서 등록한 임시 예배(공개): 그날 앞 예배가 끝난 뒤 예정 방송에 제목·썸네일을 넣고 재생목록에 먼저 넣음. 등록 내용은 유튜브의 비공개 예약에 있고, 옮긴 뒤 그 예약은 지움
@@ -33,7 +34,9 @@ JOCHAN_PLAYLIST = os.environ.get('JOCHAN_PLAYLIST', '조찬당회 메시지')
 SUNDAY_PLAYLIST = os.environ.get('SUNDAY_PLAYLIST', '예배 실황 다시보기')
 JOCHAN_PRIVACY = os.environ.get('JOCHAN_PRIVACY', 'unlisted')
 REGULAR = ('주일 새벽기도', '새벽기도', '수요예배', '금요기도회')
-PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 사용자가 제목을 주일 1부로 바꿈
+PART1_RE = re.compile(r'구역공과|주일\s*1부')  # 구역공과 방송은 끊기지 않고 이어져 10:10에 제목만 주일 1부로 바뀜
+PART1_AT, PART1_END = (10, 10), (12, 0)  # 이 사이에 방송 중인 구역공과 제목을 주일 1부로 바꿈
+PART1_WAIT = timedelta(minutes=35)  # 이 안에 돈 실행은 10:10까지 기다림 (NAS 신호는 30분마다라 10:10에 맞춰 오지 않음)
 PART2_RE = re.compile(r'주일\s*2부')  # 2부는 사용자가 제목을 바꾸고 직접 시작
 MOVE_AT = {'새벽기도': (6, 30), '주일 새벽기도': (6, 30), '수요예배': (21, 0), '금요기도회': (22, 30)}
 SET_AT = {'수요예배': (17, 0), '금요기도회': (17, 0), '구역공과': (6, 30)}  # 그날 예배 제목·썸네일
@@ -319,7 +322,7 @@ def md(d):  # 12. 24. (목)
     return f'{d.month}. {d.day}. ({WD[d.weekday()]})'
 
 
-SHORT_WHY = (('방송이 아직 끝나지', '방송이 아직 안 끝남'), ('방송 중이라', '방송 중이라 기다림'), ('지난 정규 방송', '지난 방송을 못 찾음'),
+SHORT_WHY = (('방송 중인 구역공과가', '방송 중인 구역공과 없음'), ('방송이 아직 끝나지', '방송이 아직 안 끝남'), ('방송 중이라', '방송 중이라 기다림'), ('지난 정규 방송', '지난 방송을 못 찾음'),
              ('송출이 시작되지', '송출이 아직 없음'), ('제목이 바뀌었', '제목이 예배와 다름'), ('공개 방송이 아님', '공개 방송이 아님'), ('예정 방송이 둘', '예정 방송이 2개'),
              ('1부인지 2부인지', '제목에 1부·2부 없음'), ('NAS 신호', 'NAS 확인 필요'),
              ('이미지가 없음', '썸네일 이미지 없음'), ('서울·부산', '달력에서 지역 모름'), ('같은 제목의 방송', '같은 제목 방송이 2개'),
@@ -373,7 +376,7 @@ def attempt(key, due, label, fn, task=None, name=None, grace=GRACE, suffix='안 
         return False
     STATE['problems'].pop(key, None)
     STATE['blips'].pop(key, None)
-    if key.startswith(('move-', 'replay-', 'jochan-end-')):  # 방송마다 한 번이면 끝나는 정리
+    if key.startswith(('move-', 'replay-', 'jochan-end-', 'part1-')):  # 방송마다 한 번이면 끝나는 정리
         STATE['settled'][key] = NOW.isoformat()
     if task:
         RESULTS.setdefault(task, [True, None, '', False])  # 같은 일에 방송이 둘이면 하나라도 안 된 쪽을 남김
@@ -787,6 +790,36 @@ def show(title, kind, why):
 
 
 # ---------- 3, 4. 주일 ----------
+def part1_due():
+    """오늘 구역공과 제목을 주일 1부로 바꿀 시각. 주일이 아니거나, 쉬는 날이거나, 이미 끝냈거나, 12:00이 지났으면 None"""
+    d = NOW.astimezone(KST).date()
+    if d.weekday() == 6 and NOW < at(d, *PART1_END) and f'part1-{d}' not in STATE['settled'] and f'{d} 구역공과' not in skipped():
+        return at(d, *PART1_AT)
+
+
+def switch_part1(done, live):
+    """끊지 않고 이어지는 구역공과 방송의 제목만 주일 1부로. 한 번 바꾼 뒤에 사용자가 고친 제목은 건드리지 않음"""
+    due = part1_due()
+    if not due or NOW < due:
+        return
+    d = due.date()
+
+    def switch():
+        sid = regular_sid(done)
+        on = [b for b in live if sid_of(b) == sid and mine(b)]
+        if not on and not any(day_of(b) == d and re.search(r'주일\s*1부', title_of(b)) for b in done if sid_of(b) == sid):
+            raise Pending('방송 중인 구역공과가 없음')
+        for b in on:
+            old = title_of(b)
+            if '구역공과' not in old or re.search(r'주일\s*1부', old):  # 이미 바꿨거나 직접 붙인 다른 이름
+                continue
+            title = old.replace('구역공과', '주일 1부')
+            rename(b['id'], title)
+            b['snippet']['title'] = title
+            event('part1-' + b['id'], '✅ 주일 1부 제목 바꿈', f'{md(d)} 구역공과에서 바꿈')
+    attempt(f'part1-{d}', due, '주일 1부 제목 바꾸기', switch, (d, 'part1'), '주일 1부 제목', URGENT_GRACE, '안 바뀜')
+
+
 def sunday_live_thumb(live, up, done):
     today = NOW.astimezone(KST).date()
     p = weekly_image('실시간', today)
@@ -1046,6 +1079,8 @@ def plan(d):
         out['move-evening'] = ('%02d:%02d' % MOVE_AT[svc], f'{svc} 재생목록 이동')
     if sun:
         out['live-thumb'] = ('06:30', '주일 생방송 썸네일')
+        if f'{d} 구역공과' not in skipped():
+            out['part1'] = ('%02d:%02d' % PART1_AT, '주일 1부로 제목 바꾸기')
         if sunday_loc(d) == '부산':
             out['jochan-end'] = ('09:10', '조찬당회 비공개·재생목록 정리')
         out['replay-1'] = ('17:00', '주일 1부 다시보기 정리')
@@ -1203,7 +1238,9 @@ def run():
         show_broadcasts(done, live, up)
     if os.environ.get('RESET_NEXT') == '1':
         return reset_next(done, up)
-    note_names(live)
+    note_names(live)  # 바꾸기 전 이름을 먼저 적고,
+    switch_part1(done, live)
+    note_names(live)  # 바뀐 이름도 바로 적음 (앱 편성표)
     load_special(up + live + done)
     move_regular(done, live)
     prepare_next(done, live, up)
@@ -1229,6 +1266,11 @@ def ask_retry():
     if svc:
         age = NOW - datetime.fromisoformat(STATE['service_since'][svc[0]])
         waits.append(20 if age < URGENT_GRACE else 60 if svc[1] in EVENING or age < COPY_WAIT + GRACE else 300)  # 새벽기도는 밤새 기다릴 수 있어 2시간 뒤부터 5분마다 (유튜브 하루 사용량 때문)
+    due = part1_due()
+    if due and timedelta(0) < due - NOW <= PART1_WAIT:
+        waits.append(int((due - NOW).total_seconds()) + 1)
+    elif due and NOW >= due:
+        waits.append(60)
     if sun:
         age = NOW - datetime.fromisoformat(STATE['jochan_since'].setdefault(str(sun), NOW.isoformat()))
         if age < JOCHAN_RETRY:
