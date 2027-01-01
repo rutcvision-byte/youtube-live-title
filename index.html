@@ -693,7 +693,8 @@
   @keyframes eyeG { from { transform:scaleX(0); opacity:1; } 80% { transform:none; opacity:1; } to { transform:none; opacity:0; } } @keyframes eyeF { from { opacity:1; } to { opacity:0; } }
   #eyeW { position:absolute; left:0; right:0; top:42%; transform:translateY(-50%); text-align:center; font:900 40vw/1 EyeW,"Apple SD Gothic Neo",sans-serif; color:#a9cfff; } #eye[data-l="1"] #eyeW { color:#ffbd54; } #eye[data-l="2"] #eyeW { color:#ff5a54; }
   #eyeH { position:absolute; left:50%; bottom:max(10px, env(safe-area-inset-bottom) - 6px); width:64px; height:52px; margin:0 0 0 -32px; padding:0; display:grid; place-items:center; background:none !important; border:0; box-shadow:none !important; } #eyeH::before, #eyeH::after { display:none !important; } #eyeH svg { width:22px; height:22px; fill:none; stroke:#8b939d; stroke-width:1.7; stroke-linejoin:round; }
-  @media (orientation:landscape) { #eyeT { font-size:34px; top:max(18px, env(safe-area-inset-top)); } #eyeR { left:56%; right:max(16px, env(safe-area-inset-right)); bottom:64px; gap:2px; } #eyeR div { height:44px; font-size:22px; } #eyeW { right:44%; top:56%; font-size:20vw; } }
+  /* 가로: 왼쪽은 큰 글씨, 오른쪽은 제목과 줄 */
+  @media (orientation:landscape) { #eye { padding-left:max(20px, env(safe-area-inset-left)); } #eyeT { left:53%; right:max(20px, env(safe-area-inset-right)); top:max(7.5%, 22px); font-size:40px; } #eyeR { left:53%; right:max(20px, env(safe-area-inset-right)); top:calc(max(7.5%, 22px) + 54px); bottom:calc(46px + max(8px, env(safe-area-inset-bottom) - 8px)); gap:0; align-content:space-evenly; } #eyeR div { height:min(48px, 11.5vh); font-size:26px; } #eyeR i { bottom:3px; } #eyeW { right:47%; top:50%; font-size:22vw; } #eyeH { left:calc(53% + (47% - max(20px, env(safe-area-inset-right))) / 2); bottom:max(4px, env(safe-area-inset-bottom) - 12px); height:46px; } }
   @media (prefers-reduced-motion:reduce) { #eyeR div, #eyeR i { animation:none !important; } }
 </style>
 </head>
@@ -878,7 +879,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-01-1';
+const VERSION = '2027-01-01-2';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2764,7 +2765,7 @@ function eReady(c, named) {
   const pre = named ? eName(c) + ' ' : '', soon = c.t - Date.now() < 1800000 && c.t < 8e15, wait = (x, bad) => [x, soon ? 1 : 3];
   if (c.box) {
     const m = c.sub.match(/(오늘|내일|\S+\)) (\d\d):(\d\d)에 자동 세팅/), th = /"thumb":\s*1/.test(c.b.snippet.description || '');
-    return [[pre + '예약 완료', 0], m ? [(m[1] === '오늘' ? '' : m[1] + ' ') + eHm(new Date(2000, 0, 1, m[2], m[3])) + ' 자동 세팅', 3] : wait('자동 세팅 기다리는 중'), th ? ['썸네일 준비됨', 0] : ['썸네일 없음', 1]];
+    return [[pre + '등록 완료', 0], m ? [(m[1] === '오늘' ? '' : m[1] + ' ') + eHm(new Date(2000, 0, 1, m[2], m[3])) + ' 자동 세팅', 3] : wait('자동 세팅 기다리는 중'), th ? ['썸네일 준비됨', 0] : ['썸네일 없음', 1]];
   }
   if (!c.b) return [wait(pre + '예약 전'), wait('썸네일 세팅 전')];
   const r = [pre + '예약 완료', 0];
@@ -2867,8 +2868,9 @@ function eFit() {  // 이름이 길어도 한 줄. 넘치면 글씨를 줄임
 }
 function eSize() {
   W = eEl.clientWidth; H = eEl.clientHeight; if (!W) return; D = Math.min(2, devicePixelRatio || 1); if (gl) { cv.width = W * D; cv.height = H * D; }
-  const land = W > H, tb = $('eyeT').getBoundingClientRect().bottom, rt = $('eyeR').children.length ? $('eyeR').getBoundingClientRect().top : H * .7, a = tb + (land ? 14 : 26), z = land ? H - 64 : rt - 18;
-  box = { cx: land ? W * .29 : W / 2, cy: (a + z) / 2, w: land ? W * .44 : W, h: Math.max(60, z - a), ry: land ? H * 2 : rt };
+  const land = W > H, tb = $('eyeT').getBoundingClientRect().bottom, rt = $('eyeR').children.length ? $('eyeR').getBoundingClientRect().top : H * .7, a = tb + 26, z = rt - 18;
+  box = { cx: W / 2, cy: (a + z) / 2, w: W, h: Math.max(60, z - a), ry: rt };
+  if (land) { const l = parseFloat(getComputedStyle(eEl).paddingLeft), x = $('eyeT').getBoundingClientRect().left - 14; box = { cx: (l + x) / 2, cy: H / 2, w: (x - l) * 1.12, h: H - 64, ry: H * 2 }; }  // 가로: 왼쪽 절반을 큰 글씨로 채움
 }
 function eTex(word) {  // 글자 모양. 빨강 칸은 또렷한 모양, 초록 칸은 번진 모양
   const key = [word, W, H, Math.round(box.cy), Math.round(box.h)].join(); let t = tex.get(key); if (t) return t;
