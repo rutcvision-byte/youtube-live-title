@@ -692,7 +692,7 @@
   .cArr { display:none !important; } #cDots:not(:empty) { display:flex; justify-content:center; gap:8px; margin:0 0 18px; } #cDots i { width:7px; height:7px; border-radius:50%; background:#4a5058; } #cDots i.on { background:#e6e9ec; }
 }
 #cards#cards .bc.yet h3 { color:#a4abb3; }
-/* ── WEEA 다국어 화면: 위쪽 줄과 편성표 자리는 그대로 두고 내용만 바꿈 ── */
+/* ── WEEA LIVE 화면: 위쪽 줄과 편성표 자리는 그대로 두고 내용만 바꿈 ── */
 h1 { display:flex !important; align-items:center; } #topBar h1 { gap:6px 16px !important; }
 #topBar[id] #mvGo:not(#_):not(#_) { flex:none; width:auto; min-height:0; margin:0; padding:6px 2px 2px; background:none !important; box-shadow:none !important; border:0; filter:none; transform:none; color:#c9ced4; opacity:.4; font-family:Roboto,"Apple SD Gothic Neo",sans-serif; font-size:clamp(14px,1.25vw,24px); font-weight:700; line-height:1.2; white-space:nowrap; cursor:pointer; }
 @media (hover:hover) { #topBar[id] #mvGo:not(#_):not(#_):hover { opacity:.85; } }
@@ -716,7 +716,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b><button type="button" id="mvGo">WEEA 다국어</button></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b><button type="button" id="mvGo">WEEA LIVE</button></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="pane">
 
@@ -2862,7 +2862,7 @@ $('addPreset').onclick = () => {
   const p = getPresets(); if (!p.includes(t)) { p.push(t); setPresets(p); status('프리셋에 추가했습니다.', 'ok'); }
 };
 renderPresets();
-// ── WEEA 다국어 화면 ── 언어별 유튜브 생방송을 나란히 보고, 누른 화면의 소리만 들음
+// ── WEEA LIVE 화면 ── 언어별 유튜브 생방송을 나란히 보고, 누른 화면의 소리만 들음
 // u: 채널 주소(모든 기기 공통 기본값). "채널 주소"에서 넣은 것은 그 기기에만 저장되고 이것보다 먼저 씀. c: 그 주소의 채널 번호(로그인 없이도 생방송을 찾게 미리 적어 둠)
 // 예배 때만 나가는 채널들이라 "방송 없음"은 문제로 보지 않음(회색). 빨강은 나가는 방송이 화면에서 멈췄을 때만
 const MV = [
@@ -3037,7 +3037,7 @@ const MV = [
   window.mvRefresh = () => { tiles.forEach(t => { if (!good(t)) { t.n = 0; load(t); } }); hqLoad(); };
   window.mvShow = on => {
     if (on === open) return; open = on; document.body.classList.toggle('weea', on);
-    document.querySelector('h1 b').lastChild.textContent = on ? 'WEEA 다국어' : 'Immanuel Studio'; $('mvGo').textContent = on ? 'Immanuel Studio' : 'WEEA 다국어';
+    document.querySelector('h1 b').lastChild.textContent = on ? 'WEEA LIVE' : 'Immanuel Studio'; $('mvGo').textContent = on ? 'Immanuel Studio' : 'WEEA LIVE';
     $('hdLogo').src = on ? 'logo-weea.png' : 'logo.png'; $('wkT').textContent = on ? '본부 7일 일정' : '7일 편성표'; tkText = ''; tkWas = ''; airWas = false;
     if (on) { back = window.studioSnd(); if (back) sndDo('mute'); setAir(false, true); MV.forEach(add); hqDraw(); hqLoad(); tkShow(); }
     else {
