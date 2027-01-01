@@ -10,7 +10,7 @@
    - 수 17:00 수요예배, 금 17:00 금요기도회, 주일 06:30 구역공과: 직접 만든 예배 제목은 그대로 둠 (끝난 방송 제목이 그대로 넘어온 것은 바꿈)
    - 매일 23:00(금 제외) 다음 날 새벽기도: 직접 만든 제목도 덮어씀
    - 앱에서 등록한 임시 예배(공개): 그날 앞 예배가 끝난 뒤 예정 방송에 제목·썸네일을 넣고 재생목록에 먼저 넣음. 등록 내용은 유튜브의 비공개 예약에 있고, 옮긴 뒤 그 예약은 지움
-   - 앱에서 등록한 임시 예배(일부 공개·비공개): 시작 3시간 전에 자동 시작을 켬 (조찬당회 키를 같이 쓰므로 미리 켜 두면 조찬당회 때 함께 시작될 수 있음)
+   - 앱에서 등록한 임시 예배(일부 공개·비공개): 시작 4시간 전에 자동 시작을 켬 (조찬당회 키를 같이 쓰므로 미리 켜 두면 조찬당회 때 함께 시작될 수 있음)
    - skip.txt에 적은 쉬는 예배는 설정도 경고도 하지 않음
 3. 주일 생방송(구역공과·1부·2부)은 그날 모두 같은 "실시간" 썸네일
 4. 주일 17:00 → 1부·2부 다시보기 제목, 썸네일, "예배 실황 다시보기" 재생목록 (성공 알림*)
@@ -55,6 +55,7 @@ TOKEN = None
 STATE = {}
 SPECIAL = {}  # 앱에서 등록한 공개 임시 예배: "임시 예배 19:00 (31일)" → {title, start, pl, thumb, box(등록 내용을 담은 비공개 예약)}
 BOX = '[임시 예배 등록]'  # 앱이 비공개 예약 설명 첫 줄에 적는 표시. 뒤에 {"pl": 재생목록 id, "thumb": 1}
+REG = '[특별 방송 등록]'  # 앱이 공개 특별 방송의 등록 내용을 담는 비공개 재생목록의 설명 첫 줄. 뒤에 {"t": 예배 시각, "nt": 시각 미정이면 1, "pl", "thumb", "made": 앱에서 만든 방송 id, "vid": 자동화가 내용을 넣은 방송 id}. 방송이 끝나면 지움(그 전까지는 앱에서 시각을 고칠 수 있음). 유튜브 예약은 만들지 않음 (2026-12-31 사용자 결정)
 EXTRA_TAG = '임시예배등록'  # 앱이 만든 일부 공개·비공개 예약의 태그
 RESULTS = {}  # 이번 실행 결과: (날짜, 할 일 id) → [됐는지, 예외, 메모, 1시간 넘게 늦었는지]
 
@@ -312,6 +313,8 @@ def event(key, title, body='', kind=None):
 
 # 아이폰 잠금 화면에서 제목 한 줄, 내용 한 줄로 잘리지 않게 짧게 씀. 자세한 이유는 앱의 "자동화 현황판"에 나옴
 def short(svc):
+    if SPECIAL.get(svc, {}).get('nt'):
+        return f"특별 방송 ({SPECIAL[svc]['start'].day}일)"  # 안에 적힌 시각은 순서를 정하려고 넣은 것이라 알림에 쓰지 않음
     return svc.replace('주일 새벽기도', '주일 새벽')
 
 
@@ -426,14 +429,31 @@ def slots(today):
             out.append((at(d, *SET_AT[day[0]]), at(d, *day[1]), day[0], d, False))
     for name, e in SPECIAL.items():
         if abs((e['start'].date() - today).days) <= 1:
-            out.append((special_due(name), e['start'] + GRACE, name, e['start'].date(), True))
+            out.append((special_due(name), special_end(name), name, e['start'].date(), True))
     off = skipped()
     return sorted(s for s in out if f'{s[3]} {s[2]}' not in off)
 
 
 # ---------- 임시 예배 (앱에서 등록) ----------
+def registered():
+    """앱이 등록 내용을 담아 둔 비공개 재생목록들. 옛 방식(비공개 예약)과 같은 모양으로 바꿔 줌"""
+    for p in playlists():
+        sn = p['snippet']
+        first = sn.get('description', '').split('\n')[0]
+        if not first.startswith(REG):
+            continue
+        try:
+            o = json.loads(first[len(REG):])
+            start = datetime.fromisoformat(o['t'])
+        except (ValueError, KeyError, TypeError):
+            log('  읽을 수 없는 특별 방송 등록이 있음')
+            continue
+        yield {'title': sn['title'].strip(), 'start': start.astimezone(KST), 'nt': bool(o.get('nt')), 'pl': o.get('pl') or '', 'thumb': bool(o.get('thumb')), 'made': o.get('made') or '', 'vid': o.get('vid') or '',
+               'box': {'id': p['id'], 'reg': o, 'snippet': sn}}
+
+
 def load_special(up):
-    """등록된 공개 임시 예배를 읽음. 앱은 비공개 예약(스트림 키 없음)을 하나 만들어 제목, 시작 시각, 썸네일을 담아 둠"""
+    """등록된 공개 임시 예배를 읽음. 앱은 비공개 재생목록에 제목, 예배 시각(안 정했으면 순서만), 썸네일을 담아 둠. 전에 비공개 예약(스트림 키 없음)에 담은 것도 읽음"""
     SPECIAL.clear()
     found = []
     for e in STATE['special'].values():
@@ -460,6 +480,18 @@ def load_special(up):
         STATE['boxes'][b['id']] = start.isoformat()
         e = {'title': title_of(b), 'start': start.astimezone(KST), 'pl': o.get('pl') or '', 'thumb': bool(o.get('thumb')), 'box': b}
         found = [x for x in found if (x['title'], x['start']) != (e['title'], e['start'])] + [e]
+    for e in registered():
+        rid, key = e['box']['id'], f"{e['start'].date()}-{special_name(e['start'])}"
+        was = STATE['regs'].get(rid)
+        if was and was != key:  # 앱에서 날짜나 시각을 고침. 이미 한 일의 기록을 새 이름으로 옮김
+            for s in (STATE['slots'], STATE['started']):
+                if was in s:
+                    s[key] = s.pop(was)
+            for k in ('next-', 'check-', 'start-', 'special-'):
+                STATE['problems'].pop(k + was, None)
+                STATE['blips'].pop(k + was, None)
+        STATE['regs'][rid] = key
+        found = [x for x in found if (x['title'], x['start']) != (e['title'], e['start'])] + [e]
     for e in found:
         name = special_name(e['start'])  # 다른 날 같은 시각의 예배와 구분
         if abs(e['start'] - NOW) > timedelta(days=PLAN_DAYS + 1) or name in SPECIAL:
@@ -467,6 +499,13 @@ def load_special(up):
         SPECIAL[name] = e
         START_AT[name] = (e['start'].hour, e['start'].minute)
         MANUAL_GRACE[name] = timedelta(minutes=5)  # 4K 장비로 직접 시작
+    for name, e in SPECIAL.items():
+        made = e.get('made')
+        if made and (made in STATE['made_sp'] or any(b['id'] == made for b in up)):  # 앱의 "방송 만들기"로 만든 것. 제목은 들어 있고 썸네일은 finish_special이 넣음
+            if made not in STATE['made_sp']:
+                log('  앱에서 만든 방송:', e['title'])
+                STATE['slots'][f"{e['start'].date()}-{name}"] = made
+            STATE['made_sp'][made] = (special_end(name) - timedelta(hours=3) if e['nt'] else e['start']).isoformat()  # hold_copies는 이 시각 3시간 뒤까지 기다림
 
 
 def special_name(start):
@@ -501,7 +540,7 @@ def hold_copies(done, live, up):
 
 
 def special_due(name):
-    """그날 앞 예배가 끝난 뒤. 앞에 다른 임시 예배가 있으면 그 예배 시작 30분 뒤"""
+    """그날 앞 예배가 끝나는 대로. 앞에 다른 임시 예배가 있으면 그 예배 시작 30분 뒤. 적힌 것은 예배 시각이고 송출은 더 일찍 직접 켜므로 그 시각에서 거꾸로 세지 않음"""
     start = SPECIAL[name]['start']
     d, out = start.date(), []
     svc = {2: '수요예배', 4: '금요기도회'}.get(d.weekday())
@@ -510,38 +549,73 @@ def special_due(name):
     if d.weekday() == 6:  # 구역공과·1부·2부가 끝난 뒤
         out.append(at(d, 16, 30))
     out += [e['start'] + timedelta(minutes=30) for e in SPECIAL.values() if e['start'].date() == d and e['start'] < start]
-    return min(max(out + [at(d, 6, 30)]), start - timedelta(minutes=30))
+    return max(out + [at(d, 6, 30)])
+
+
+def special_end(name):
+    """설정을 시도하는 끝. 시각 미정이면 그날 다음 예배를 설정할 때까지"""
+    e = SPECIAL[name]
+    if not e.get('nt'):
+        return max(e['start'], special_due(name)) + GRACE
+    d, svc = e['start'].date(), {2: '수요예배', 4: '금요기도회'}.get(e['start'].weekday())
+    if svc and f'{d} {svc}' not in skipped() and e['start'] < at(d, *START_AT[svc]):
+        return at(d, *SET_AT[svc])
+    return at(d, 23, 59)
 
 
 def warn_from(slot, end=None):
     """예정 방송이 아직 없을 때 언제부터 알릴지. 유튜브가 다음 방송을 만드는 데 몇 시간 걸릴 수 있어(2027-01-01은 2시간 넘게) 사람이 할 일이 생기는 때까지는 기다림.
-    임시 예배는 시작 2시간 전, 정규 예배는 설정 시각부터. 앞 방송이 끝난 지(end) 3시간이 안 됐으면 더 기다리되 시작 1시간 전(새벽기도는 자기 전인 23:40)은 넘기지 않음"""
+    임시 예배는 송출을 1~2시간 먼저 켜므로 예배 3시간 전, 정규 예배는 설정 시각부터. 앞 방송이 끝난 지(end) 3시간이 안 됐으면 더 기다리되 시작 1시간 전(새벽기도는 자기 전인 23:40)은 넘기지 않음"""
     due, _, svc, d, _ = slot
     if svc == '구역공과':
         return due + COPY_WAIT
     start = at(d, *START_AT[svc])
+    if svc in SPECIAL:
+        return max(due + timedelta(minutes=40), min(start - timedelta(hours=2), max(start - timedelta(hours=3), end + COPY_MAX if end else due)))
     last = due + timedelta(minutes=40) if '새벽' in svc else start - timedelta(hours=1)
-    return min(last, max(start - timedelta(hours=2) if svc in SPECIAL else due, end + COPY_MAX if end else due))
+    return min(last, max(due, end + COPY_MAX if end else due))
 
 
-def finish_special():
-    """제목을 옮긴 뒤: 썸네일, 재생목록, 등록용 비공개 예약 지우기"""
+def box_image(b):
+    """등록할 때 담은 썸네일. 재생목록 표지는 정사각형만 되어 앱이 위아래를 검게 채워 올림 → 가운데 16:9만 잘라 씀"""
+    th = b['snippet'].get('thumbnails', {})
+    k = next((k for k in ('maxres', 'standard', 'high') if k in th), None)
+    if not k:
+        raise Pending('썸네일 이미지가 없음')
+    img = http('GET', th[k]['url'], raw=True)
+    if not b.get('reg'):
+        return img
+    a, z = (os.path.join(tempfile.gettempdir(), n) for n in ('cover.jpg', 'cover16.jpg'))
+    open(a, 'wb').write(img)
+    for cmd in (['magick'], ['convert']):
+        try:
+            subprocess.run(cmd + [a, '-gravity', 'center', '-crop', '16:9', '+repage', '-resize', '1280x720!', '-quality', '90', z], check=True, capture_output=True)
+            return open(z, 'rb').read()
+        except Exception:
+            continue
+    raise Pending('썸네일 이미지를 자르지 못함')
+
+
+def finish_special(done):
+    """제목을 옮긴 뒤: 썸네일, 재생목록. 등록 내용을 담아 둔 재생목록에는 넣은 방송을 적어 두고 방송이 끝나면 지움"""
     for name, e in SPECIAL.items():
         b, key = e['box'], f"{e['start'].date()}-{name}"
         vid = STATE['slots'].get(key)
         if not b or not vid:
             continue
+        if b.get('reg') and e['vid'] == vid:
+            if any(x['id'] == STATE['started'].get(key) and ended(x) for x in done) or NOW >= at(e['start'].date() + timedelta(days=1), 6):
+                attempt('unreg-' + b['id'], NOW, '끝난 특별 방송의 등록 내용 지우기', lambda: (write('DELETE', f"/playlists?id={b['id']}"), STATE['regs'].pop(b['id'], None)))
+            continue
 
         def fn():
             if e['thumb'] and STATE['thumbs'].get(vid) != '임시 ' + key:
-                th = b['snippet'].get('thumbnails', {})
-                k = next((k for k in ('maxres', 'standard', 'high') if k in th), None)
-                if not k:
-                    raise Pending('썸네일 이미지가 없음')
-                set_thumb(vid, http('GET', th[k]['url'], raw=True))
+                set_thumb(vid, box_image(b))
                 STATE['thumbs'][vid] = '임시 ' + key
             if e['pl']:
                 add_to_playlist(e['pl'], vid, e['title'])
+            if b.get('reg'):
+                return write('PUT', '/playlists?part=snippet', {'id': b['id'], 'snippet': {'title': b['snippet']['title'], 'description': REG + ' ' + json.dumps({**b['reg'], 'vid': vid}, ensure_ascii=False)}})
             STATE['special'][key] = {'title': e['title'], 'start': e['start'].isoformat(), 'pl': e['pl'], 'thumb': e['thumb']}
             log('  등록용 비공개 예약 지우기')
             write('DELETE', f"/liveBroadcasts?id={b['id']}")
@@ -549,10 +623,10 @@ def finish_special():
 
 
 def arm_special(up):
-    """앱이 만든 일부 공개·비공개 예약은 시작 3시간 전에 자동 시작을 켬"""
+    """앱이 만든 일부 공개·비공개 예약은 시작 4시간 전에 자동 시작을 켬(송출은 예배보다 1~2시간 먼저 켬)"""
     for b in up:
         start, cd = parse_t(b['snippet'].get('scheduledStartTime')), b['contentDetails']
-        if b['status']['privacyStatus'] == 'public' or not start or not sid_of(b) or cd.get('enableAutoStart') or not start - timedelta(hours=3) <= NOW < start + GRACE:
+        if b['status']['privacyStatus'] == 'public' or not start or not sid_of(b) or cd.get('enableAutoStart') or not start - timedelta(hours=4) <= NOW < start + GRACE:
             continue
         key = 'arm-' + hashlib.sha256(b['id'].encode()).hexdigest()[:10]
 
@@ -564,11 +638,15 @@ def arm_special(up):
             if before:
                 raise Pending('같은 스트림 키에 예정 방송이 둘 이상임')
             set_auto_start(b, True)
-        attempt(key, start - timedelta(hours=2), '임시 예배 자동 시작 켜기', fn, None, '임시 예배 자동 시작', timedelta(0))
+        attempt(key, start - timedelta(hours=3), '임시 예배 자동 시작 켜기', fn, None, '임시 예배 자동 시작', timedelta(0))
+
+
+def special_task(e):
+    return f"special-{e['start']:%H%M}" + ('n' if e.get('nt') else '')  # n: 시각 미정. 숫자는 순서를 정하려고 앱이 넣은 임시 시각이라 화면에 쓰지 않음
 
 
 def task_id(s):
-    return f"special-{SPECIAL[s[2]]['start']:%H%M}" if s[2] in SPECIAL else 'next' if s[4] else 'service'
+    return special_task(SPECIAL[s[2]]) if s[2] in SPECIAL else 'next' if s[4] else 'service'
 
 
 def carried(b, done):
@@ -638,9 +716,17 @@ def set_next(slot, done, live, up):
     if now_live:
         if key in STATE['slots'] or title_of(now_live[0]) == title or now_live[0]['id'] == STATE['kept'].get(key):
             return title_of(now_live[0])
-        if NOW < at(d, *START_AT[svc]) - (timedelta(0) if svc in SPECIAL else timedelta(hours=1)):  # 앞 방송이 나가는 중에는 할 수 있는 일이 없음
+        if SPECIAL.get(svc, {}).get('nt') or NOW < at(d, *START_AT[svc]) - (timedelta(0) if svc in SPECIAL else timedelta(hours=1)):  # 앞 방송이 나가는 중에는 할 수 있는 일이 없음
             raise Waiting('앞 방송이 끝나기를 기다림')
         raise Pending('방송 중이라 기다림: ' + title_of(now_live[0])[:60])
+    if svc in SPECIAL:
+        if any(b['id'] == STATE['started'].get(key) and ended(b) for b in done):
+            return title  # 방송까지 끝남. 유튜브가 복사해 만든 다음 방송은 건드리지 않음
+        start = SPECIAL[svc]['start']
+        for n, e in SPECIAL.items():
+            k = f"{e['start'].date()}-{n}"
+            if e['start'].date() == d and e['start'] < start and k in STATE['slots'] and k not in STATE['started'] and NOW < min(start - timedelta(hours=1), e['start'] + timedelta(hours=2)):
+                raise Waiting('앞 특별 방송을 기다림')  # 아직 안 나간 앞 방송의 제목을 덮어쓰지 않음
     limit = at(d, 5, 10) + GRACE if overwrite and svc not in SPECIAL else at(d, 23)
     same = [b for b in up if sid_of(b) == sid]
     for b in up:
@@ -657,7 +743,7 @@ def set_next(slot, done, live, up):
             return title  # 방송까지 끝남
         # 새로 만들지 않음: 유튜브에 직접 만들면 채널 화면에 예약 시각이 보임 (2026-12-27 사용자 결정)
         last_end = max((ended(b) for b in done if sid_of(b) == sid and ended(b)), default=None)
-        if key not in STATE['slots'] and (svc in SPECIAL or not same) and NOW < warn_from(slot, last_end):  # 정규 예배에 못 쓰는 예정 방송이 있으면 기다려도 안 되므로 바로 알림
+        if key not in STATE['slots'] and (svc in SPECIAL or not same) and (SPECIAL.get(svc, {}).get('nt') or NOW < warn_from(slot, last_end)):  # 정규 예배에 못 쓰는 예정 방송이 있으면 기다려도 안 되므로 바로 알림
             raise Waiting('유튜브가 만드는 다음 방송을 기다림')
         why = '바꿀 수 있는 예정 방송이 없어요. 확인해 주세요.' if same else '예정 방송이 없어요. 확인해 주세요.'
         if up:
@@ -673,7 +759,8 @@ def set_next(slot, done, live, up):
     old = title_of(b)
     dated = re.findall(r'(\d{4})\.\s*(\d+)\.\s*(\d+)\.', old)
     # 지난 방송 제목이 남아 있는 것 (같은 날 낮에 끝난 방송 포함)
-    stale = (dated and (str(d.year), str(d.month), str(d.day)) not in dated) or plain_title(b) in map(plain_title, done)
+    used = {STATE['slots'].get(f"{e['start'].date()}-{n}") for n, e in SPECIAL.items() if e['start'] < at(d, *START_AT[svc])}  # 앞서 있을 특별 방송을 넣었지만 송출하지 않은 것
+    stale = b['id'] in used or (dated and (str(d.year), str(d.month), str(d.day)) not in dated) or plain_title(b) in map(plain_title, done)
     if not overwrite and old != title and not regular_of(old) and not stale:
         log('  직접 만든 제목이라 그대로 둠:', old)
         STATE['kept'][key] = b['id']
@@ -699,6 +786,8 @@ def prepare_next(done, live, up):
     cur = [s for s in all_slots if s[0] <= NOW < s[1]]
     if cur:
         s, got = cur[-1], []
+        if s[2] not in SPECIAL:  # 밤에 하는 특별 방송이 아직이면 그것부터. 다음 날 새벽기도 제목으로 덮어쓰지 않음
+            s = next((x for x in reversed(cur) if x[2] in SPECIAL and f'{x[3]}-{x[2]}' not in STATE['started']), s)
         task = (s[0].date(), task_id(s))
         key = f'{s[3]}-{s[2]}'
         since = datetime.fromisoformat(STATE['service_since'].get(key, NOW.isoformat()))
@@ -737,12 +826,17 @@ def check_service(done, live, up):
     """준비가 끝난 뒤의 확인: 예정 방송이 둘인지, 제목·공개 범위가 바뀌었는지, 제시각에 송출이 시작됐는지"""
     sid = regular_sid(done)
     for start, svc, d, slot in starts():
-        if not slot[0] <= NOW < start + timedelta(hours=3):
+        nt = SPECIAL.get(svc, {}).get('nt')  # 시각 미정이면 송출이 없어도 알리지 않음
+        if not slot[0] <= NOW < max(start + timedelta(hours=3), slot[1] if nt else start):
             continue
         key = f'{d}-{svc}'
         on = [b for b in live if sid_of(b) == sid] + [b for b in done if sid_of(b) == sid and b['snippet'].get('actualStartTime')
                                                        and start - CHECK_BEFORE <= parse_t(b['snippet']['actualStartTime'])]
-        on = on if NOW >= start - WATCH_BEFORE else []
+        on = on if NOW >= start - WATCH_BEFORE and not nt else []
+        if svc in SPECIAL:  # 미리 켜고 일찍 끝내도 송출한 것으로 봄. 10분이 안 되는 것은 시험으로 보고 뺌
+            own, long = STATE['slots'].get(key), timedelta(minutes=10)
+            began = lambda b: parse_t(b['snippet'].get('actualStartTime')) or NOW
+            on = on or [b for b in live if b['id'] == own and NOW - began(b) >= long] + [b for b in done if b['id'] == own and ended(b) and ended(b) - began(b) >= long]
         bad = []
 
         def look():
@@ -755,7 +849,7 @@ def check_service(done, live, up):
                 mine_live = b in live and vid in [x['id'] for x in on]  # 준비한 방송이 나간 뒤에 바뀐 제목은 사용자가 직접 바꾼 것(1강→2강, 구역공과→주일 1부)이라 알리지 않음. 엉뚱한 방송이 나가면 알림
                 if not is_service(title_of(b), svc, d) and not retouched(title_of(b), svc, d) and not ended(b) and not mine_live:
                     raise Pending('설정한 뒤에 제목이 바뀌었음')
-            if NOW < start and not on:
+            if (NOW < start or nt) and not on:
                 rest = [b for b in up if sid_of(b) == sid and (not b['snippet'].get('scheduledStartTime') or parse_t(b['snippet']['scheduledStartTime']) <= start + GRACE)]
                 rest = [b for b in rest if b['contentDetails'].get('enableAutoStart') is not False or b['id'] not in STATE['held']]  # 자동 시작을 꺼 둔 것은 함께 시작되지 않음
                 if len(rest) > 1:
@@ -764,7 +858,7 @@ def check_service(done, live, up):
             bad.append('check-' + key)
         if on:
             STATE['started'][key] = on[0]['id']
-        if NOW >= start:
+        if NOW >= start and not nt:
             def started():
                 if key not in STATE['started']:
                     raise Pending('송출이 시작되지 않음')
@@ -777,7 +871,7 @@ def check_service(done, live, up):
 
 def start_waiting():
     """곧 시작하거나 시작했어야 하는데 아직 송출이 확인되지 않은 예배가 있는지"""
-    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] for t, svc, d, _ in starts())
+    return any(t - WATCH_BEFORE <= NOW < t + timedelta(minutes=30) and f'{d}-{svc}' not in STATE['started'] and not SPECIAL.get(svc, {}).get('nt') for t, svc, d, _ in starts())
 
 
 def show(title, kind, why):
@@ -1055,7 +1149,7 @@ def plan(d):
         out['jochan-thumb'] = ('22:00', '조찬당회 썸네일')
     for name, e in SPECIAL.items():
         if e['start'].date() == d:
-            out[f"special-{e['start']:%H%M}"] = (f'{special_due(name):%H:%M}', f"특별 방송 {e['start']:%H:%M} 제목·썸네일 설정")  # 하루에 여럿이면 한 줄씩. 앱(monAll)이 이 id로 이름을 찾음
+            out[special_task(e)] = (f'{special_due(name):%H:%M}', '특별 방송 제목·썸네일 설정' if e.get('nt') else f"특별 방송 {e['start']:%H:%M} 제목·썸네일 설정")  # 하루에 여럿이면 한 줄씩. 앱(monAll)이 이 id로 이름을 찾음
     if w != 4:
         out['next'] = ('23:00', '다음 날 새벽기도 제목·썸네일 설정')
     return out
@@ -1129,7 +1223,7 @@ def load_state():
     STATE.clear()
     STATE.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
     STATE.pop('jochan_at', None)  # 방송 시작 알림에만 쓰던 값
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'special', 'events', 'problems', 'blips', 'settled', 'boxes', 'made_sp', 'held'):
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'service_since', 'special', 'events', 'problems', 'blips', 'settled', 'boxes', 'made_sp', 'held', 'regs'):
         STATE.setdefault(k, {})
 
 
@@ -1139,7 +1233,7 @@ def save_state():
         STATE[k] = {i: v for i, v in STATE[k].items() if NOW - datetime.fromisoformat(v['t']) < timedelta(days=1)}
     STATE['blips'] = {i: t for i, t in STATE['blips'].items() if NOW - datetime.fromisoformat(t) < timedelta(days=1)}
     STATE['special'] = {k: e for k, e in STATE['special'].items() if NOW - datetime.fromisoformat(e['start']) < timedelta(days=2)}
-    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'settled', 'boxes', 'made_sp', 'held'):
+    for k in ('slots', 'thumbs', 'kept', 'started', 'jochan', 'jochan_since', 'settled', 'boxes', 'made_sp', 'held', 'regs'):
         STATE[k] = dict(list(STATE[k].items())[-60:])
     rows = [(i, v) for i, v in STATE['events'].items()] + [('w-' + i, v) for i, v in STATE['problems'].items()]
     clean = lambda s: s.replace('\t', ' ').replace('\\', '/').replace('\n', '\\n')
@@ -1207,7 +1301,7 @@ def run():
     load_special(up + live + done)
     move_regular(done, live)
     prepare_next(done, live, up)
-    finish_special()
+    finish_special(done)
     arm_special(up)
     hold_copies(done, live, up)
     check_service(done, live, up)

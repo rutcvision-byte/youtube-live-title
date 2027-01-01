@@ -786,8 +786,9 @@
   <div id="spForm" hidden>
     <div class="spTwo">
       <div><label for="spDate">날짜</label><input id="spDate" type="date"></div>
-      <div><label for="spTime">시작 시각</label><input id="spTime" type="time"></div>
+      <div><label for="spTime">예배 시각</label><input id="spTime" type="time"></div>
     </div>
+    <div id="spOrdB" hidden><label id="spOrdL" style="margin-top:14px">순서</label><div class="chips" id="spOrd" role="group" aria-labelledby="spOrdL"></div></div>
     <label for="spTitle" style="margin-top:14px">제목 (직접 고쳐도 됩니다)</label>
     <textarea id="spTitle" rows="2" maxlength="100"></textarea>
     <label style="margin-top:14px" id="spPrivL">공개 범위</label>
@@ -881,7 +882,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-01-3';
+const VERSION = '2027-01-01-4';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1103,24 +1104,25 @@ function spDue(t, all) {  // 특별 방송의 제목·썸네일을 자동으로 
   if (svc && !spSkip.includes(d + ' ' + svc) && at(...START[svc]) < t) due.push(at(...MOVE_AT[svc]));
   if (t.getDay() === 0) due.push(at(16, 30));
   all.forEach(o => { if (ymd(o) === d && o < t) due.push(new Date(+o + 1800000)); });
-  return new Date(Math.min(Math.max(...due), +t - 1800000));
+  return new Date(Math.max(...due));
 }
 function monAll() {
   const out = {}; Object.keys(monDays).forEach(d => { out[d] = { ...monDays[d] }; });
   if (!home) return out;
   const isSp = id => /^special(-|$)/.test(id), idOf = t => 'special-' + hhmm(t).replace(':', ''), times = spTimes(), names = {};
   Object.entries(times).forEach(([title, t]) => { t = new Date(t); names[ymd(t) + idOf(t)] = title; });
-  const on = home.up.concat(home.live, home.done || []).map(b => b.snippet.title.trim()), box = home.sp.filter(b => !on.includes(b.snippet.title.trim())).map(b => ({ title: b.snippet.title.trim(), t: new Date(b.snippet.scheduledStartTime) }));
-  const moved = on.filter(x => times[x]).map(x => new Date(times[x])), all = box.map(x => x.t).concat(moved), keep = new Set(moved.map(t => ymd(t) + idOf(t)));
-  box.forEach(x => { names[ymd(x.t) + idOf(x.t)] = x.title; });
+  const on = home.up.concat(home.live, home.done || []).map(b => b.snippet.title.trim()), box = home.sp.filter(b => !spIn(b) && !on.includes(b.snippet.title.trim())).map(b => ({ title: b.snippet.title.trim(), t: new Date(b.snippet.scheduledStartTime), nt: spNt(b), end: spTill(b), id: idOf(new Date(b.snippet.scheduledStartTime)) + (spNt(b) ? 'n' : '') }));
+  const set = home.sp.filter(spIn).map(b => { const t = new Date(b.snippet.scheduledStartTime), k = ymd(t) + idOf(t) + (spNt(b) ? 'n' : ''); names[k] = b.snippet.title.trim(); return k; });  // 이미 방송에 넣은 등록
+  const moved = on.filter(x => times[x]).map(x => new Date(times[x])), all = box.map(x => x.t).concat(moved), keep = new Set(moved.map(t => ymd(t) + idOf(t)).concat(set));
+  box.forEach(x => { names[ymd(x.t) + x.id] = x.title; });
   // 아직 예정인데 등록이 없어진(취소했거나 시각을 바꾼) 줄은 뺌
   Object.keys(out).forEach(d => Object.keys(out[d]).forEach(id => { if (isSp(id) && out[d][id].s === 'wait' && !keep.has(d + id)) delete out[d][id]; }));
-  box.filter(x => +x.t > Date.now()).forEach(({ t }) => {
-    const d = ymd(t), id = idOf(t);
+  box.filter(x => x.end > Date.now()).forEach(({ t, id }) => {
+    const d = ymd(t);
     out[d] = out[d] || {}; out[d][id] = out[d][id] || { s: 'wait', at: hhmm(spDue(t, all)) };
   });
   Object.keys(out).forEach(d => Object.keys(out[d]).forEach(id => {
-    const n = isSp(id) && names[d + id]; if (n) out[d][id] = { ...out[d][id], label: shortTitle({ snippet: { title: n } }) + ' 제목·썸네일 설정', start: id.slice(8, 10) + ':' + id.slice(10) };
+    const n = isSp(id) && names[d + id]; if (n) out[d][id] = { ...out[d][id], label: shortTitle({ snippet: { title: n } }) + ' 제목·썸네일 설정', ...(id.endsWith('n') ? {} : { start: id.slice(8, 10) + ':' + id.slice(10) }) };  // n: 시각 미정
   }));
   return out;
 }
@@ -1487,12 +1489,12 @@ async function loadLive(keepId) {
   prepareNext().catch(e => { $('nextInfo').textContent = '지난 방송 정보를 못 불러왔습니다: ' + e.message; });
   status('방송을 찾는 중...');
   const q = s => api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=' + (s === 'completed' ? 20 : 10));
-  const [a, u, c, nm] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({})), fetch('names.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)]);
+  const [a, u, c, regs, nm] = await Promise.all([q('active'), q('upcoming'), q('completed').catch(() => ({})), spRegs(), fetch('names.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)]);
   if (nm) nameLog = nm; (a.items || []).forEach(nameSeen);
   // 끝난 방송 목록만 못 받으면 마지막으로 받은 것을 씀. 비워 두면 끝난 방송 카드가 사라졌다가 새로고침 때 다시 나옴
   if (c.items) { try { localStorage.setItem('yt_done', JSON.stringify([...c.items].sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || '')).slice(0, 12))); } catch {} }
   else { c.items = home && home.done; if (!c.items || !c.items.length) try { c.items = JSON.parse(localStorage.getItem('yt_done') || '[]'); } catch { c.items = []; } }
-  lastSig = liveSig(a, u); const boxes = (u.items || []).filter(spBox);
+  lastSig = liveSig(a, u); const boxes = (u.items || []).filter(spBox).concat(regs);
   // 평소 쓰는 스트림 키 = 가장 최근에 끝난 방송에 연결된 키
   const lastDone = (c.items || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId)
     .sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || ''))[0];
@@ -1917,7 +1919,7 @@ async function allPlaylists() {
 }
 async function loadPlaylists() {
   if (plLoaded) return;
-  const items = (await allPlaylists()).filter(p => !NT_RE.test(p.snippet.description || ''));
+  const items = (await allPlaylists()).filter(p => !NT_RE.test(p.snippet.description || '') && !spReg(p));
   const sel = $('plSel'); sel.innerHTML = '<option value="">추가 안 함</option>';
   const recent = plRecent(), rk = id => { const i = recent.indexOf(id); return i < 0 ? 1e9 : i; };
   items.sort((a, b) => rk(a.id) - rk(b.id) || (b.snippet.publishedAt || '').localeCompare(a.snippet.publishedAt || ''));
@@ -2073,10 +2075,47 @@ async function renderDefThumb() {
 }
 
 // ---------- 임시 예배 등록 ----------
-// 공개: 메인에 예약 시각이 보이지 않게 비공개 예약(스트림 키 없음)에 내용만 담아 두고, 그날 자동화가 시각 없는 예정 방송으로 옮김 (automate.py의 load_special)
+// 공개: 유튜브 예약은 만들지 않음. 비공개 재생목록 하나에 내용만 담아 두고(제목 = 방송 제목, 설명 = 아래 JSON, 표지 = 썸네일), 그날 자동화가 예정 방송에 넣음 (automate.py의 registered)
+//   {t: 예배 시각, nt: 시각 미정이면 1(t는 순서만 나타냄), pl: 재생목록, thumb, img: 표지 id, made: 앱에서 만든 방송, vid: 자동화가 내용을 넣은 방송}. 방송이 끝나면 자동화가 지움
 // 일부 공개·비공개: 조찬당회 키로 바로 만들어 링크를 보여 줌. 자동 시작은 그날 자동화가 켬 (arm_special)
-const SP_BOX = '[임시 예배 등록]', SP_TAG = '임시예배등록';
-function spBox(b) { return b.status && b.status.privacyStatus === 'private' && (b.snippet.description || '').startsWith(SP_BOX); }
+const SP_BOX = '[임시 예배 등록]', SP_TAG = '임시예배등록', SP_REG = '[특별 방송 등록]';  // SP_BOX: 전에 쓰던 비공개 예약
+function spReg(p) {  // 등록 내용이 담긴 재생목록을 예약과 같은 모양으로. 아니면 null
+  const s = p.snippet, l = (s.description || '').split('\n')[0]; if (!l.startsWith(SP_REG)) return null;
+  let o; try { o = JSON.parse(l.slice(SP_REG.length)); } catch { return null; }
+  return o && o.t && !isNaN(new Date(o.t)) ? { id: p.id, reg: o, snippet: { title: s.title, description: l, scheduledStartTime: o.t, thumbnails: s.thumbnails }, status: { privacyStatus: 'private' }, contentDetails: {} } : null;
+}
+const spLoc = {};  // 방금 만들거나 고치거나 지운 등록. 유튜브 목록에는 늦게 나타날 수 있어 3분 동안은 이것을 씀
+async function spRegs() {
+  let l; try { l = (await allPlaylists()).filter(p => spReg(p)); try { localStorage.setItem('yt_regs', JSON.stringify(l)); } catch {} } catch { try { l = JSON.parse(localStorage.getItem('yt_regs') || '[]'); } catch { l = []; } }
+  Object.keys(spLoc).forEach(k => { if (Date.now() - spLoc[k].at > 180000) delete spLoc[k]; });
+  return l.map(spReg).filter(b => !spLoc[b.id]).concat(Object.values(spLoc).map(x => x.b).filter(Boolean));
+}
+async function spPut(title, o, old) {  // 등록 내용 저장. old가 있으면 그 등록을 고침
+  const snippet = { title, description: SP_REG + ' ' + JSON.stringify(o) };
+  const p = await api('/playlists?part=snippet' + (old ? '' : ',status'), old ? { method: 'PUT', body: JSON.stringify({ id: old.id, snippet }) } : { method: 'POST', body: JSON.stringify({ snippet, status: { privacyStatus: 'private' } }) });
+  const b = spReg({ id: old ? old.id : p.id, snippet: { ...snippet, thumbnails: (old && old.snippet.thumbnails) || {} } }); spLoc[b.id] = { at: Date.now(), b }; return b;
+}
+async function spFresh(b) {  // 저장하기 전에 다시 읽음(다른 기기나 자동화가 그사이 바꾼 것을 덮어쓰지 않게)
+  const x = (await spRegs()).find(x => x.id === b.id); if (!x) throw new Error('그사이 방송이 끝났거나 취소된 등록입니다. 새로고침해 주시기 바랍니다.'); return x;
+}
+async function spCover(jpg, b) {  // 썸네일을 재생목록 표지로 담아 둠. 표지는 정사각형만 되어 위아래를 검게 채움(자동화가 가운데만 잘라 씀)
+  const c = document.createElement('canvas'), im = await createImageBitmap(jpg); c.width = c.height = 1280; const g = c.getContext('2d'); g.fillRect(0, 0, 1280, 1280); g.drawImage(im, 0, 280, 1280, 720);
+  const sq = await new Promise(f => c.toBlob(f, 'image/jpeg', .9)), id = b.reg.img, cut = 'app' + Date.now();
+  const body = new Blob([`--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ ...(id ? { id } : {}), snippet: { playlistId: b.id, type: 'hero', width: 1280, height: 1280 } })}\r\n--${cut}\r\nContent-Type: image/jpeg\r\n\r\n`, sq, `\r\n--${cut}--`]);
+  const res = await fetch('https://www.googleapis.com/upload/youtube/v3/playlistImages?part=snippet&uploadType=multipart', { method: id ? 'PUT' : 'POST', headers: { Authorization: 'Bearer ' + await getToken(), 'Content-Type': 'multipart/related; boundary=' + cut }, body }), d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error('썸네일: ' + ((d.error && d.error.message) || ('HTTP ' + res.status)));
+  spPics[b.id] = URL.createObjectURL(jpg); return d.id || id || '';
+}
+const spNt = b => !!(b.reg && b.reg.nt);
+// 그날 저녁 예배(쉬지 않는 수요예배, 금요기도회)
+const spEve = d => { const s = { 3: '수요예배', 5: '금요기도회' }[new Date(d + 'T12:00').getDay()]; return s && !spSkip.includes(d + ' ' + s) ? s : ''; };
+const spAfter = b => { const t = new Date(b.snippet.scheduledStartTime), s = spEve(ymd(t)); return !!s && t.getHours() * 60 + t.getMinutes() > START[s][0] * 60 + START[s][1]; };
+// 시각 미정은 그날 다음 예배를 설정할 때까지, 나머지는 예배 시각까지 기다리는 등록 (automate.py의 special_end)
+function spTill(b) { const t = new Date(b.snippet.scheduledStartTime); if (!spNt(b)) return +t; t.setHours(...(spEve(ymd(t)) && !spAfter(b) ? [17, 0] : [23, 59])); return +t; }
+const spAll = () => home ? home.up.concat(home.live, home.done || []) : [];
+const spIn = b => !!(b.reg && (b.reg.vid || (b.reg.made && spAll().some(x => x.id === b.reg.made))));  // 이미 방송에 넣은 등록
+const spRegOf = b => ((home && home.sp) || []).find(x => x.reg && ((x.reg.vid || x.reg.made) === b.id || x.snippet.title.trim() === b.snippet.title.trim()));
+function spBox(b) { return !!b.reg || b.status && b.status.privacyStatus === 'private' && (b.snippet.description || '').startsWith(SP_BOX); }
 function spParse(line, now = new Date()) {
   let s = ' ' + line.replace(/\s+/g, ' ').trim() + ' ', m, date = null, time = '', priv = '', guess = false;
   const take = re => { m = s.match(re); if (m) s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); return m; };
@@ -2106,35 +2145,44 @@ function spParse(line, now = new Date()) {
 }
 let spPv = '', spBusy = false, spLink = '';
 const spDay = d => `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
-// 수정할 때 날짜나 시작 시각을 비우면 등록된 값을 그대로 씀. 유튜브 예약과 자동 설정에는 시각이 꼭 있어야 함
-const spWas = () => spEdit && spBox(spEdit) ? new Date(+new Date(spEdit.snippet.scheduledStartTime) + 9 * 3600000).toISOString() : '';
-const spD = () => $('spDate').value || spWas().slice(0, 10), spT = () => $('spTime').value || spWas().slice(11, 16);
-function spWhen() { const d = spD(), t = spT(); return d && t ? new Date(d + 'T' + t + ':00+09:00') : null; }
+// 공개는 예배 시각을 비워 둘 수 있음(시각 미정). 순서를 알아야 하므로 안에는 임시 시각을 넣음: 보통 12:00, 저녁 예배 뒤는 밤, 주일은 17:30
+let spAft = false;
+const spOldT = () => spEdit && spBox(spEdit) && !spEdit.reg ? hhmm(new Date(spEdit.snippet.scheduledStartTime)) : '';  // 전에 만든 비공개 예약은 시각이 꼭 있어야 해서 비우면 등록된 값을 그대로 씀
+const spD = () => $('spDate').value || (spEdit && spBox(spEdit) ? ymd(new Date(spEdit.snippet.scheduledStartTime)) : ''), spT = () => $('spTime').value || spOldT();
+function spFree(d) {
+  const w = new Date(d + 'T12:00').getDay(); let m = w === 0 ? 1050 : spAft && spEve(d) ? (w === 5 ? 1380 : 1320) : 720;
+  const used = ((home && home.sp) || []).filter(b => b !== spEdit && !(spEdit && b === spRegOf(spEdit))).map(b => new Date(b.snippet.scheduledStartTime)).filter(t => ymd(t) === d).map(t => t.getHours() * 60 + t.getMinutes());
+  while (used.includes(m)) m++; return pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+}
+function spWhen() { const d = spD(), t = spT() || (d && spPv === 'public' ? spFree(d) : ''); return d && t ? new Date(d + 'T' + t + ':00+09:00') : null; }
 // 공개 예배가 정규 예배와 겹치는지. 같은 스트림 키라 앞 예배가 끝나야 준비할 수 있음
 function spClash(d, t) {
   const w = new Date(d + 'T12:00').getDay(), m = +t.slice(0, 2) * 60 + +t.slice(3);
   if (m < 450) return '07:30 전에는 새벽기도와 겹쳐서 자동으로 준비할 수 없습니다.';
-  if (m >= 1350) return '22:30 뒤에는 다음 날 새벽기도 준비와 겹칩니다.';
+  if (w !== 5 && m >= 1350) return '22:30 뒤에는 다음 날 새벽기도 준비와 겹칩니다.';
   if (w === 0 && m < 1050) return '주일 17:30 전에는 구역공과, 1부, 2부와 겹칩니다.';
-  const svc = w === 3 && m >= 960 && m < 1320 ? '수요예배' : w === 5 && m >= 960 ? '금요기도회' : '';
+  const svc = w === 3 && m >= 960 && m < 1320 ? '수요예배' : w === 5 && m >= 960 && m < 1350 ? '금요기도회' : '';
   if (svc && !spSkip.includes(d + ' ' + svc)) return svc + ' 시간과 겹칩니다.';
   return '';
 }
 function spNote() {
   const box = $('spPriv'); box.innerHTML = '';
   ['public', 'unlisted', 'private'].forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = PRIV[k]; b.className = 'pv-' + k + (k === spPv ? ' on' : ''); b.setAttribute('aria-pressed', k === spPv); b.onclick = () => { spPv = k; spPlaylists(true); spNote(); }; box.append(b); });
-  const need = [], w = spWhen(), hint = [];
+  const need = [], w = spWhen(), hint = [], nt = spPv === 'public' && !spT(), eve = nt && spD() && !$('spTime').disabled ? spEve(spD()) : '';
+  $('spOrdB').hidden = !eve; if (eve) $('spOrd').replaceChildren(...[[false, eve + ' 전'], [true, eve + ' 뒤']].map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = v === spAft ? 'on' : ''; b.setAttribute('aria-pressed', v === spAft); b.onclick = () => { spAft = v; spNote(); }; return b; }));
+  const ntSay = '예배 시각은 비워 두면 시각 미정으로 저장하고, 송출이 없어도 경고를 보내지 않습니다.';
   if (spEdit && !spBox(spEdit)) {
-    const no = !$('spTitle').value.trim(), gone = spPlHad && $('spPl').value !== spPlHad;
-    $('spNote').textContent = no ? '제목 칸을 채워 주시기 바랍니다.' : '이미 방송에 설정되어 날짜와 시각은 바꿀 수 없습니다. 저장하면 유튜브에 바로 반영됩니다.' + ($('spThumb').files[0] ? '' : ' 사진을 고르지 않으면 지금 썸네일을 그대로 씁니다.') + (gone ? ' 이미 들어 있는 재생목록에서는 빼지 않습니다.' : '');
-    $('spNote').style.color = no ? '#ffb340' : ''; $('spSave').disabled = no || spBusy; return;
+    const no = !$('spTitle').value.trim(), gone = spPlHad && $('spPl').value !== spPlHad, can = !$('spTime').disabled, hit = can && spT() ? spClash(spD(), spT()) : '';
+    $('spNote').textContent = no ? '제목 칸을 채워 주시기 바랍니다.' : hit ? hit : `이미 방송에 설정되어 ${can ? '날짜는' : '날짜와 시각은'} 바꿀 수 없습니다. 저장하면 유튜브에 바로 반영됩니다.` + (can && nt ? ' ' + ntSay : '') + ($('spThumb').files[0] ? '' : ' 사진을 고르지 않으면 지금 썸네일을 그대로 씁니다.') + (gone ? ' 이미 들어 있는 재생목록에서는 빼지 않습니다.' : '');
+    $('spNote').style.color = no || hit ? '#ffb340' : ''; $('spSave').disabled = no || !!hit || spBusy; return;
   }
-  if (!spD()) need.push('날짜'); if (!spT()) need.push('시작 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
-  let bad = need.length ? need.join(', ') + ' 칸을 채워 주시기 바랍니다.' : w <= new Date() ? '이미 지난 시각입니다.' : '';
-  if (!bad && spPv === 'public') bad = spClash(spD(), spT());
-  if (spEdit && !($('spDate').value && $('spTime').value)) hint.push(`비워 둔 칸은 등록된 값을 그대로 씁니다. 시작 시각은 ${dayWord(w)} ${hhmm(w)}입니다.`);
+  if (!spD()) need.push('날짜'); if (!spT() && spPv && spPv !== 'public') need.push('예배 시각'); if (!$('spTitle').value.trim()) need.push('제목'); if (!spPv) need.push('공개 범위');
+  let bad = need.length ? need.join(', ') + ' 칸을 채워 주시기 바랍니다.' : nt ? (spD() < ymd(new Date()) ? '이미 지난 날짜입니다.' : '') : w <= new Date() ? '이미 지난 시각입니다.' : '';
+  if (!bad && spPv === 'public' && !nt) bad = spClash(spD(), spT());
+  if (nt && !bad) hint.push(ntSay);
+  if (spEdit && !$('spDate').value) hint.push('비워 둔 날짜는 등록된 날짜를 그대로 씁니다.'); if (spOldT() && !$('spTime').value) hint.push(`비워 둔 시각은 등록된 ${spOldT()}을 그대로 씁니다.`);
   if (spGuess) hint.push('오전과 오후가 맞는지 확인해 주시기 바랍니다.');
-  if (spPv === 'public') hint.push((w && !isNaN(w) ? (x => `${dayWord(x)} ${hhmm(x)}에 제목과 썸네일을 자동으로 설정합니다.`)(spDue(w, ((home && home.sp) || []).filter(b => b !== spEdit).map(b => new Date(b.snippet.scheduledStartTime)))) : '방송 당일에 제목과 썸네일을 자동으로 설정합니다.') + ' 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
+  if (spPv === 'public') hint.push((w && !isNaN(w) ? (x => `앞 예배가 끝나면 ${+x > Date.now() ? dayWord(x) + ' ' + hhmm(x) + '부터' : '곧'} 제목과 썸네일을 자동으로 설정합니다.`)(spDue(w, ((home && home.sp) || []).filter(b => b !== spEdit).map(b => new Date(b.snippet.scheduledStartTime)))) : '방송 당일에 제목과 썸네일을 자동으로 설정합니다.') + ' 링크도 그때 나옵니다. 장비의 스트림 키는 평소 것을 쓰시기 바랍니다.');
   if (spPv === 'unlisted' || spPv === 'private') hint.push('바로 만들어 링크를 보여 드립니다. 송출할 때 장비를 조찬당회 스트림 키로 바꿔 주시기 바랍니다.');
   if (spPv === 'private') hint.push('비공개 링크는 초대한 계정만 볼 수 있습니다.');
   if (spEdit && spOldPic(spEdit)) { if (!$('spThumb').files[0]) hint.push('사진을 고르지 않으면 지금 썸네일을 그대로 씁니다.'); }
@@ -2150,7 +2198,7 @@ $('spFill').onclick = () => {
   $('spDate').value = p.date ? ymd(p.date) : ''; $('spTime').value = p.time; spPv = p.priv; spGuess = p.guess;
   $('spTitle').value = (p.date ? spDay(p.date) + ' ' : '') + p.name;
   if (!p.name) $('spTitle').value = '';
-  spPlaylists(true); spNote();
+  spAft = false; spPlaylists(true); spNote();
 };
 $('spDate').onchange = () => {  // 제목 앞 날짜도 함께 바꿈
   const v = $('spDate').value; if (v) $('spTitle').value = spDay(parseYmd(v)) + ' ' + $('spTitle').value.replace(/^\s*\d{4}\.\s*\d+\.\s*\d+\.\s*/, '');
@@ -2175,19 +2223,19 @@ async function spKey() {  // 조찬당회 전용 스트림 키
   }
   return null;
 }
-// 등록한 특별 방송 수정. 자동화는 비공개 예약에 담긴 제목, 시각, 재생목록, 썸네일을 그날 읽으므로 그 예약만 고치면 됨
+// 등록한 특별 방송 수정. 자동화는 비공개 재생목록에 담긴 제목, 시각, 재생목록, 썸네일을 그날 읽으므로 그것만 고치면 됨
 var spEdit = null; const spPics = {};  // spPics: 방금 올린 썸네일(유튜브 주소는 잠시 옛 그림을 줌)
-const spOpt = b => { try { return JSON.parse((b.snippet.description || '').split('\n')[0].slice(SP_BOX.length)) || {}; } catch { return {}; } };
+const spOpt = b => { if (b.reg) return b.reg; try { return JSON.parse((b.snippet.description || '').split('\n')[0].slice(SP_BOX.length)) || {}; } catch { return {}; } };
 const spOldPic = b => { const x = b.snippet.thumbnails || {}, y = x.maxres || x.standard || x.high || x.medium; return spPics[b.id] || ((spOpt(b).thumb || !spBox(b)) && y ? y.url : ''); };
 function spMode(b) {  // b가 있으면 그 등록을 고치는 화면, 없으면 새로 등록하는 화면
   spEdit = b; $('spCard').classList.toggle('ed', !!b); $('spHead').textContent = b ? '특별 방송 내용 수정' : '특별 방송 등록'; $('spSave').textContent = b ? '수정 저장' : '등록하기'; $('spSave').classList.toggle('kP', !b); $('spSave').classList.toggle('kC', !!b);
-  $('spDate').disabled = $('spTime').disabled = !!b && !spBox(b);  // 이미 유튜브 방송에 설정된 것은 시각을 바꿀 수 없음
+  $('spDate').disabled = !!b && !spBox(b); $('spTime').disabled = $('spDate').disabled && !spRegOf(b); spAft = false;  // 이미 유튜브 방송에 설정된 것은 날짜를 바꿀 수 없음. 시각은 등록 내용이 남아 있는 동안(방송이 끝날 때까지) 바꿀 수 있음
   $('spForm').hidden = !b; $('spThumb').value = ''; $('spPrev').hidden = true; $('spMsg').textContent = ''; $('spCopy').hidden = true; spGuess = false;
 }
 function spOpen(b) {
   status(''); go('add'); spMode(b);
-  const set = !spBox(b), at = (set && spTimes()[b.snippet.title.trim()]) || b.snippet.scheduledStartTime, t = at ? new Date(+new Date(at) + 9 * 3600000).toISOString() : '', old = spOldPic(b), day = readTitle(b.snippet.title).d;
-  $('spDate').value = t ? t.slice(0, 10) : day ? ymd(day) : ''; $('spTime').value = t.slice(11, 16); $('spTitle').value = b.snippet.title; spPv = 'public';
+  const set = !spBox(b), rg = set ? spRegOf(b) : b.reg && b, at = rg ? rg.reg.t : (set && spTimes()[b.snippet.title.trim()]) || b.snippet.scheduledStartTime, t = at ? new Date(+new Date(at) + 9 * 3600000).toISOString() : '', old = spOldPic(b), day = readTitle(b.snippet.title).d;
+  $('spDate').value = t ? t.slice(0, 10) : day ? ymd(day) : ''; $('spTime').value = rg && spNt(rg) ? '' : t.slice(11, 16); spAft = !!rg && spNt(rg) && spAfter(rg); $('spTitle').value = b.snippet.title; spPv = 'public';
   spPlaylists(true); $('spPl').value = spOpt(b).pl || ''; if ($('spPl').selectedIndex < 0) $('spPl').value = '';
   if (set) { spPlHad = ''; regPl().then(pl => inPl(pl, b.id).then(v => { if (spEdit !== b) return; const now = $('spPl').value; spPlaylists(true); $('spPl').value = now || (v ? pl : ''); if (v) spPlHad = pl; spNote(); })).catch(() => {}); }
   if (old) { $('spPrev').src = old; $('spPrev').hidden = false; }
@@ -2209,6 +2257,7 @@ async function spUpdateSet() {  // 자동화가 이미 방송에 넣은 특별 �
       const at = spTimes()[old]; if (at) spTimes({ [title]: at });  // 카드의 시각은 제목으로 찾음
       localStorage.removeItem('yt_draft_' + b.id);
     }
+    const rg = spRegOf(b); if (rg) try { const x = await spFresh(rg), o = { ...x.reg, t: spWhen().toISOString(), nt: spT() ? 0 : 1 }; if (title !== x.snippet.title || +new Date(o.t) !== +new Date(x.reg.t) || o.nt !== (x.reg.nt ? 1 : 0)) await spPut(title, o, x); } catch (e) { warn.push('예배 시각: ' + e.message); }
     if (jpg) try { await uploadThumb(jpg, b.id); spPics[b.id] = URL.createObjectURL(jpg); } catch (e) { warn.push(e.message); }
     if (pl) try { if (!await inPl(pl, b.id)) await api('/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: pl, resourceId: { kind: 'youtube#video', videoId: b.id } } }) }); } catch (e) { warn.push('재생목록: ' + e.message); }
     done = true;
@@ -2218,6 +2267,9 @@ async function spUpdateSet() {  // 자동화가 이미 방송에 넣은 특별 �
   go('home'); await loadLive().catch(() => {});
   status('✅ 수정했습니다: ' + title + (warn.length ? '\n⚠️ ' + warn.join('\n') : ''), warn.length ? 'err' : 'ok');
 }
+function spDup(title, when, id) {  // 이미 있는 등록과 겹치는지
+  ((home && home.sp) || []).filter(x => x.id !== id).forEach(x => { const t = new Date(x.snippet.scheduledStartTime); if (+t === +when) throw new Error('같은 시각에 등록한 특별 방송이 이미 있습니다.'); if (ymd(t) === ymd(when) && x.snippet.title.trim() === title) throw new Error('같은 날짜와 제목의 등록이 이미 있습니다.'); });
+}
 async function spUpdate() {
   if (!spBox(spEdit)) return spUpdateSet();
   const b = spEdit, title = $('spTitle').value.trim().replace(/[<>]/g, ''), when = spWhen(), pl = $('spPl').value, file = $('spThumb').files[0];
@@ -2225,12 +2277,18 @@ async function spUpdate() {
   spBusy = true; spNote(); say('저장하는 중...'); let warn = '', done = false;
   try {
     const jpg = file ? await toJpeg(file) : null;
+    if (b.reg) {
+      const cur = await spFresh(b); if (cur.reg.vid) throw new Error('그사이 자동화가 방송에 넣었습니다. 새로고침한 뒤 방송 카드의 "내용 수정"을 쓰시기 바랍니다.');
+      spDup(title, when, b.id); const o = { ...cur.reg, t: when.toISOString(), nt: spT() ? 0 : 1, pl }; await spPut(title, o, cur);
+      if (jpg) try { const img = await spCover(jpg, cur); await spPut(title, { ...o, thumb: 1, img }, cur); } catch (e) { warn = e.message; }
+    } else {
     const up = (await api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=upcoming&broadcastType=all&maxResults=50')).items || [], cur = up.find(x => x.id === b.id);
     if (!cur || !spBox(cur) || up.some(x => x.id !== b.id && !spBox(x) && x.snippet.title.trim() === cur.snippet.title.trim())) throw new Error('그사이 자동화가 방송에 옮겼거나 취소된 등록입니다. 새로고침한 뒤 방송 카드의 "내용 수정"을 쓰시기 바랍니다.');
     if (up.some(x => x.id !== b.id && spBox(x) && +new Date(x.snippet.scheduledStartTime) === +when)) throw new Error('같은 시각에 등록한 특별 방송이 이미 있습니다.');
     let thumb = spOpt(cur).thumb ? 1 : 0;
     if (jpg) try { await uploadThumb(jpg, b.id); thumb = 1; spPics[b.id] = URL.createObjectURL(jpg); } catch (e) { warn = e.message; }
     await api('/liveBroadcasts?part=snippet', { method: 'PUT', body: JSON.stringify({ id: b.id, snippet: { title, description: SP_BOX + ' ' + JSON.stringify({ pl, thumb }), scheduledStartTime: when.toISOString() } }) });
+    }
     done = true;
   } catch (e) { say('수정하지 못했습니다: ' + e.message, true); }
   spBusy = false; spNote();
@@ -2239,55 +2297,63 @@ async function spUpdate() {
   status((warn ? '제목과 시각만 수정했습니다: ' + title + '\n⚠️ ' + warn : '✅ 수정했습니다: ' + title), warn ? 'err' : 'ok');
 }
 const regName = t => /새벽기도|수요예배|금요기도회/.test(t);
-// 방송 만들기: 유튜브가 다음 방송을 아직 안 만들었을 때, 등록해 둔 비공개 예약에 평소 스트림 키를 연결해 그대로 진짜 방송으로 바꿈. 제목, 썸네일, 시각이 그대로 남음
+// 방송 만들기: 유튜브가 다음 방송을 아직 안 만들었을 때, 등록해 둔 내용으로 평소 스트림 키에 진짜 방송을 만듦. 유튜브는 새로 만들 때 시각이 꼭 있어야 해서 시각 미정이면 1시간 뒤로 넣음. 썸네일은 자동화가 넣음
+// 전에 만든 비공개 예약이면 그 예약을 그대로 방송으로 바꿈
 // 나중에 유튜브가 만든 방송과 함께 시작되지 않게 하는 일은 자동화가 함(automate.py의 hold_copies)
 let spMaking = '';
 const spKeyOf = () => { const l = ((home && home.done) || []).filter(b => b.contentDetails && b.contentDetails.boundStreamId && regName(b.snippet.title)).sort((x, y) => (y.snippet.actualEndTime || '').localeCompare(x.snippet.actualEndTime || ''))[0]; return l || null; };
 function spCanMake(b, t, due) {  // 자동 세팅 시각이 지났는데 평소 키에 예정된 방송도, 나가는 방송도 없을 때만
-  const l = spKeyOf(), now = Date.now(); if (!l || now < +due || now > +t + 3 * 3600000) return false;
+  const l = spKeyOf(), now = Date.now(); if (!l || now < +due || now > (spNt(b) ? spTill(b) : +t + 3 * 3600000)) return false;
   return !home.live.concat(home.up).some(x => x.contentDetails && x.contentDetails.boundStreamId === l.contentDetails.boundStreamId);
 }
 // 유튜브가 다음 방송을 만드는 때는 정해져 있지 않음. 앞 방송이 끝나고 보통 40분~1시간 50분 뒤라서 그 범위와, 언제까지 없으면 직접 만들지를 보여 줌
 const spRange = (due, t) => { const e = new Date(Math.min(+due + 100 * 60000, +t - 3600000)); return +e > +due + 600000 ? `${hhmm(due)}~${hhmm(e)} 사이` : hhmm(due) + '에'; };
 const spEnd = () => +new Date(spKeyOf().snippet.actualEndTime);
-const spLate = t => new Date(Math.min(+t - 3600000, Math.max(+t - 7200000, spEnd() + 3 * 3600000)));  // 자동화가 경고하는 때(automate.py의 warn_from)와 같게
-function spWaitSay(t) {
-  const now = Date.now(), e = spEnd(), a = new Date(e + 40 * 60000), z = new Date(e + 110 * 60000), dl = spLate(t);
-  if (now >= +dl) return '유튜브가 아직 방송을 안 만들었습니다. "방송 만들기"를 누르시기 바랍니다';
-  return (now < +z ? `유튜브가 보통 ${hhmm(a)}~${hhmm(z)}에 만듦` : '유튜브 방송 기다리는 중, 평소보다 늦음') + `. ${hhmm(dl)}까지 없으면 "방송 만들기"`;
+const spLate = (t, due) => new Date(Math.max(+due + 2400000, Math.min(+t - 7200000, Math.max(+t - 10800000, spEnd() + 3 * 3600000))));  // 자동화가 경고하는 때(automate.py의 warn_from)와 같게
+function spWaitSay(t, due, nt) {
+  const now = Date.now(), e = spEnd(), a = new Date(e + 40 * 60000), z = new Date(e + 110 * 60000), dl = spLate(t, due), say = now < +z ? `유튜브가 보통 ${hhmm(a)}~${hhmm(z)}에 만듦` : '유튜브 방송 기다리는 중, 평소보다 늦음';
+  if (nt) return say + '. 급하면 "방송 만들기"';
+  return now >= +dl ? '유튜브가 아직 방송을 안 만들었습니다. "방송 만들기"를 누르시기 바랍니다' : say + `. ${hhmm(dl)}까지 없으면 "방송 만들기"`;
 }
 async function spMake(b) {
   if (spMaking) return; spMaking = b.id; renderHome();
-  const title = b.snippet.title, warn = []; let bound = false, err = '', snOld = null;
+  const title = b.snippet.title, warn = []; let bound = false, err = '', snOld = null, id = b.id, reg = null, at = new Date(b.snippet.scheduledStartTime);
   const soft = async (name, fn) => { try { await fn(); } catch (e) { warn.push(name + ': ' + e.message); } };
   try {
     await getToken();
     const last = spKeyOf(), key = last && last.contentDetails.boundStreamId; if (!key) throw new Error('평소 쓰는 스트림 키를 찾지 못했습니다.');
     const list = async s => (await api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=' + s + '&broadcastType=all&maxResults=50')).items || [];
-    const [up, live] = await Promise.all([list('upcoming'), list('active')]), cur = up.find(x => x.id === b.id), on = x => x.contentDetails && x.contentDetails.boundStreamId === key;
-    if (!cur || !spBox(cur)) throw new Error('그사이 자동화가 방송에 옮겼거나 취소된 등록입니다.');
+    const [up, live] = await Promise.all([list('upcoming'), list('active')]), cur = b.reg ? reg = await spFresh(b) : up.find(x => x.id === b.id), on = x => x.contentDetails && x.contentDetails.boundStreamId === key;
+    if (!cur || !spBox(cur) || (reg && reg.reg.vid)) throw new Error('그사이 자동화가 방송에 옮겼거나 취소된 등록입니다.');
     if (live.some(on)) throw new Error('지금 나가는 방송이 있습니다. 끝난 뒤에 누르시기 바랍니다.');
     if (up.some(on)) throw new Error('그사이 유튜브가 방송을 만들었습니다. 몇 분 안에 자동으로 세팅됩니다.');
-    const pl = spOpt(cur).pl, [v, old] = await Promise.all([b.id, last.id].map(async id => ((await api('/videos?part=snippet,status&id=' + id)).items || [])[0]));
+    if (reg) {
+      if (spNt(reg) || +at < Date.now() + 600000) { at = new Date(Date.now() + 3600000); at.setMinutes(Math.ceil(at.getMinutes() / 10) * 10, 0, 0); }
+      id = ''; id = (await api('/liveBroadcasts?part=snippet,status,contentDetails', { method: 'POST', body: JSON.stringify({ snippet: { title, scheduledStartTime: at.toISOString() }, status: { privacyStatus: 'private', selfDeclaredMadeForKids: false }, contentDetails: { enableAutoStart: false, enableAutoStop: true, enableDvr: true, monitorStream: { enableMonitorStream: false } } }) })).id;
+      cur.contentDetails = (up.concat(live, home.done).find(x => x.id === last.id) || {}).contentDetails || {};
+    }
+    const pl = spOpt(cur).pl, [v, old] = await Promise.all([id, last.id].map(async i => ((await api('/videos?part=snippet,status&id=' + i)).items || [])[0]));
     if (!v) throw new Error('등록해 둔 내용을 찾지 못했습니다.');
     snOld = { title, categoryId: v.snippet.categoryId, description: v.snippet.description || '', defaultAudioLanguage: 'ko' };
-    bound = true; await api('/liveBroadcasts/bind?id=' + b.id + '&part=id,contentDetails&streamId=' + key, { method: 'POST' });
+    bound = true; await api('/liveBroadcasts/bind?id=' + id + '&part=id,contentDetails&streamId=' + key, { method: 'POST' });
     const cd = cur.contentDetails || {}, keep = {}; ['enableDvr', 'enableEmbed', 'recordFromStart', 'enableClosedCaptions', 'latencyPreference', 'projection'].forEach(k => { if (k in cd) keep[k] = cd[k]; });
-    await api('/liveBroadcasts?part=id,contentDetails', { method: 'PUT', body: JSON.stringify({ id: b.id, contentDetails: { ...keep, enableAutoStart: true, enableAutoStop: true, monitorStream: { enableMonitorStream: false, broadcastStreamDelayMs: 0 } } }) });
+    await api('/liveBroadcasts?part=id,contentDetails', { method: 'PUT', body: JSON.stringify({ id, contentDetails: { ...keep, enableAutoStart: true, enableAutoStop: true, monitorStream: { enableMonitorStream: false, broadcastStreamDelayMs: 0 } } }) });
     const sn = { ...snOld, description: old ? old.snippet.description || '' : '' }; if (old) { sn.categoryId = old.snippet.categoryId; if (old.snippet.tags) sn.tags = old.snippet.tags; }
-    await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: b.id, snippet: sn }) });
-    await soft('재생목록', async () => { if (pl && !await inPl(pl, b.id)) await api('/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: pl, resourceId: { kind: 'youtube#video', videoId: b.id } } }) }); });
-    const st = v.status; await api('/videos?part=status', { method: 'PUT', body: JSON.stringify({ id: b.id, status: { privacyStatus: 'public', embeddable: st.embeddable !== false, license: st.license || 'youtube', publicStatsViewable: st.publicStatsViewable !== false, selfDeclaredMadeForKids: false } }) });
-    spTimes({ [title.trim()]: b.snippet.scheduledStartTime });
+    await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id, snippet: sn }) });
+    await soft('재생목록', async () => { if (pl && !await inPl(pl, id)) await api('/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: pl, resourceId: { kind: 'youtube#video', videoId: id } } }) }); });
+    if (reg) await spPut(title, { ...reg.reg, made: id }, reg);  // 공개하기 전에 적어야 자동화가 다른 방송에 또 넣지 않음
+    const st = v.status; await api('/videos?part=status', { method: 'PUT', body: JSON.stringify({ id, status: { privacyStatus: 'public', embeddable: st.embeddable !== false, license: st.license || 'youtube', publicStatsViewable: st.publicStatsViewable !== false, selfDeclaredMadeForKids: false } }) });
+    if (!reg) spTimes({ [title.trim()]: b.snippet.scheduledStartTime });
   } catch (e) {
     err = e.message;
-    if (bound) try {  // 중간에 멈추면 등록 상태로 되돌려 자동화가 이어서 하거나 다시 누를 수 있게 함
+    if (reg) try { if (id) await api('/liveBroadcasts?id=' + id, { method: 'DELETE' }); if (spLoc[reg.id] && spLoc[reg.id].b.reg.made === id) await spPut(title, reg.reg, reg); } catch { err += '\n만들다 만 방송을 지우지 못했습니다. 유튜브 스튜디오에서 이 방송을 확인하시기 바랍니다.'; }
+    else if (bound) try {  // 중간에 멈추면 등록 상태로 되돌려 자동화가 이어서 하거나 다시 누를 수 있게 함
       await api('/liveBroadcasts/bind?id=' + b.id + '&part=id,contentDetails', { method: 'POST' });
       await api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id: b.id, snippet: snOld }) });
     } catch { err += '\n되돌리지도 못했습니다. 유튜브 스튜디오에서 이 방송을 확인하시기 바랍니다.'; }
   }
   spMaking = ''; await loadLive().catch(() => {}); renderHome();
-  status(err ? '방송을 만들지 못했습니다: ' + err : '✅ 방송을 만들었습니다: ' + title + '\n장비를 켜면 이 방송으로 시작합니다.' + (warn.length ? '\n⚠️ ' + warn.join('\n') : ''), err || warn.length ? 'err' : 'ok');
+  status(err ? '방송을 만들지 못했습니다: ' + err : '✅ 방송을 만들었습니다: ' + title + '\n장비를 켜면 이 방송으로 시작합니다.' + (reg ? ` 채널에는 예정 시각이 ${hhmm(at)}로 보입니다.` + (reg.reg.thumb ? ' 썸네일은 자동화가 이어서 넣습니다.' : '') : '') + (warn.length ? '\n⚠️ ' + warn.join('\n') : ''), err || warn.length ? 'err' : 'ok');
 }
 $('spSave').onclick = async () => {
   if (spBusy) return;
@@ -2299,20 +2365,21 @@ $('spSave').onclick = async () => {
   const soft = async (name, fn) => { try { await fn(); } catch (e) { warn.push(name + ': ' + e.message); } };
   try {
     const jpg = file ? await toJpeg(file) : null;
-    const up = (await api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=upcoming&broadcastType=all&maxResults=50')).items || [];
-    if (up.some(b => b.snippet.title === title && (b.snippet.scheduledStartTime || '') && +new Date(b.snippet.scheduledStartTime) === +when)) throw new Error('같은 제목과 시각의 예약이 이미 있습니다.');
-    const key = pub ? null : await spKey();
-    if (!pub && !key) throw new Error('조찬당회 스트림 키를 찾지 못했습니다.');
-    const make = desc => api('/liveBroadcasts?part=snippet,status,contentDetails', { method: 'POST', body: JSON.stringify({
-      snippet: { title, description: desc, scheduledStartTime: when.toISOString() },
-      status: { privacyStatus: pub ? 'private' : pv, selfDeclaredMadeForKids: false },
-      contentDetails: { enableAutoStart: false, enableAutoStop: true, enableDvr: true, monitorStream: { enableMonitorStream: false } } }) });
-    id = (await make(pub ? SP_BOX + ' ' + JSON.stringify({ pl, thumb: 0 }) : '')).id;
-    if (jpg) await soft('썸네일', () => uploadThumb(jpg, id));
     if (pub) {
-      if (jpg && !warn.length) await api('/liveBroadcasts?part=snippet', { method: 'PUT', body: JSON.stringify({ id, snippet: { title, description: SP_BOX + ' ' + JSON.stringify({ pl, thumb: 1 }), scheduledStartTime: when.toISOString() } }) });
+      spDup(title, when); const o = { t: when.toISOString(), nt: spT() ? 0 : 1, pl, thumb: 0 }, b = await spPut(title, o);
+      if (jpg) await soft('썸네일을 담지 못했습니다', async () => { const img = await spCover(jpg, b); await spPut(title, { ...o, thumb: 1, img }, b); });
       say(''); go('home'); okMsg = ['✅ 등록했습니다: ' + title + (warn.length ? '\n⚠️ ' + warn.join('\n') : ''), warn.length ? 'err' : 'ok'];
     } else {
+    const up = (await api('/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=upcoming&broadcastType=all&maxResults=50')).items || [];
+    if (up.some(b => b.snippet.title === title && (b.snippet.scheduledStartTime || '') && +new Date(b.snippet.scheduledStartTime) === +when)) throw new Error('같은 제목과 시각의 예약이 이미 있습니다.');
+    const key = await spKey();
+    if (!key) throw new Error('조찬당회 스트림 키를 찾지 못했습니다.');
+    const make = desc => api('/liveBroadcasts?part=snippet,status,contentDetails', { method: 'POST', body: JSON.stringify({
+      snippet: { title, description: desc, scheduledStartTime: when.toISOString() },
+      status: { privacyStatus: pv, selfDeclaredMadeForKids: false },
+      contentDetails: { enableAutoStart: false, enableAutoStop: true, enableDvr: true, monitorStream: { enableMonitorStream: false } } }) });
+    id = (await make('')).id;
+    if (jpg) await soft('썸네일', () => uploadThumb(jpg, id));
       await soft('스트림 키 연결', () => api('/liveBroadcasts/bind?id=' + id + '&part=id,contentDetails&streamId=' + key.contentDetails.boundStreamId, { method: 'POST' }));
       await soft('자동 시작 표시', () => api('/videos?part=snippet', { method: 'PUT', body: JSON.stringify({ id, snippet: { title, description: '', categoryId: '29', defaultAudioLanguage: 'ko', tags: [SP_TAG] } }) }));
       if (pl) await soft('재생목록', () => api('/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: pl, resourceId: { kind: 'youtube#video', videoId: id } } }) }));
@@ -2349,14 +2416,16 @@ function readTitle(title) {
 // 임시 예배 시각: 당일 자동화가 예정 방송으로 옮기면 예약이 지워지므로, 이 기기에 적어 둔 시각을 씀
 function spTimes(set) {
   let o = {}; try { o = JSON.parse(localStorage.getItem('yt_sp_times') || '{}'); } catch {}
-  if (set) { Object.keys(o).forEach(k => { if (+new Date(o[k]) < Date.now() - 2 * 86400000) delete o[k]; }); Object.assign(o, set); try { localStorage.setItem('yt_sp_times', JSON.stringify(o)); } catch {} }
+  if (set) { Object.keys(o).forEach(k => { if (+new Date(o[k]) < Date.now() - 2 * 86400000) delete o[k]; }); Object.assign(o, set); Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; }); try { localStorage.setItem('yt_sp_times', JSON.stringify(o)); } catch {} }
   return o;
 }
 // 설정된 특별 방송의 시각. 이 기기에 적어 둔 것이 없으면 자동화 기록(monitor.json)의 그날 특별 방송 시각을 씀. 어느 것인지 모르면 빈칸
 function spTimeOf(b, times = spTimes()) {
+  const rg = spRegOf(b); if (rg) return spNt(rg) ? '' : rg.reg.t;  // 등록 내용이 남아 있으면 어느 기기에서나 그 시각
   const s = b.snippet, d = readTitle(s.title).d, at = s.scheduledStartTime || times[s.title.trim()]; if (at || !d) return at || '';
   const day = ymd(d), known = Object.values(times).map(t => new Date(t)).filter(t => ymd(t) === day).map(hhmm);
-  const l = Object.keys((monDays && monDays[day]) || {}).map(k => (k.match(/^special-(\d\d)(\d\d)$/) || []).slice(1).join(':')).filter(t => t && !known.includes(t));
+  const keys = Object.keys((monDays && monDays[day]) || {}); if (keys.some(k => /^special-\d+n$/.test(k))) return '';  // 그날 시각 미정인 것이 있으면 어느 것인지 모름
+  const l = keys.map(k => (k.match(/^special-(\d\d)(\d\d)$/) || []).slice(1).join(':')).filter(t => t && !known.includes(t));
   return l.length === 1 ? new Date(day + 'T' + l[0] + ':00+09:00').toISOString() : '';
 }
 const dayWord = t => { const a = new Date(t), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); const n = Math.round((a - b) / 86400000); return n === 0 ? '오늘' : n === 1 ? '내일' : `${a.getMonth() + 1}/${a.getDate()}(${WD[a.getDay()]})`; };
@@ -2411,11 +2480,11 @@ const MOVE_AT = { 새벽기도: [6, 30], 수요예배: [21, 0], 금요기도회:
 const ifNot = o => { const w = setWhen(o); return w.replace('에 자동 세팅', '에 자동으로 세팅합니다'); };
 // 유튜브가 끝난 방송의 제목을 그대로 복사해 만든 다음 방송인지(아직 제목이 안 바뀐 것). 10분이 안 되는 송출은 시험으로 보고, 시작 시각이 남은 것은 진짜 예정 방송
 function isCopy(b, times = spTimes()) {
-  const t = b.snippet.title.trim(); if (+new Date(b.snippet.scheduledStartTime || times[t] || 0) > Date.now()) return false;
-  return ((home && home.done) || []).some(x => x.id !== b.id && new Date(x.snippet.actualEndTime || 0) - new Date(x.snippet.actualStartTime || 0) >= 600000 && [x.snippet.title, ...nameParts(x).map(n => n.title)].some(n => n.trim() === t));
+  const t = b.snippet.title.trim(); const at = +new Date(times[t] || 0); if (+new Date(b.snippet.scheduledStartTime || 0) > Date.now()) return false;  // 예배 시각이 남았는데 같은 제목으로 끝난 방송이 있으면, 6시간 안에 켠 것만 그 예배(미리 켜서 일찍 끝낸 것)로 봄
+  return ((home && home.done) || []).some(x => x.id !== b.id && (at < Date.now() || +new Date(x.snippet.actualStartTime || 0) > at - 6 * 3600000) && new Date(x.snippet.actualEndTime || 0) - new Date(x.snippet.actualStartTime || 0) >= 600000 && [x.snippet.title, ...nameParts(x).map(n => n.title)].some(n => n.trim() === t));
 }
 // 먼저 있을 특별 방송이 다음 방송을 쓸 차례면 그 뒤의 예배는 아직 설정하지 않음
-const spFirst = o => home.sp.some(x => { const s = +new Date(x.snippet.scheduledStartTime); return s > Date.now() && s < +o.t; }) || home.up.some(b => { const p = readTitle(b.snippet.title); return p.special && +p.d < +o.t && !isCopy(b); });
+const spFirst = o => home.sp.some(x => !spIn(x) && spTill(x) > Date.now() && +new Date(x.snippet.scheduledStartTime) < +o.t) || home.up.some(b => { const p = readTitle(b.snippet.title); return p.special && +p.d < +o.t && !isCopy(b); });
 const plMoved = {}, plAsk = {}; let moving = '', setting = '';
 const endSvc = b => Object.keys(MOVE_AT).find(n => b.snippet.title.trim().endsWith(n));
 function endedCard() {  // 방금 끝난 방송. 30분(특별 방송은 10분)보다 짧게 끊긴 것과 일부 공개는 보지 않음. 특별 방송은 재생목록 이동 없이 끝났다고만 알림
@@ -2467,13 +2536,13 @@ function resRun() {
   if (c.ok) { resSet(null); renderHome(); } else if (c.quick) setStep(c, true);
 }
 function homeCards() {
-  const { live = [], up = [], sp = [] } = home || {}, now = Date.now(), times = spTimes(Object.fromEntries(sp.map(b => [b.snippet.title.trim(), b.snippet.scheduledStartTime])));
+  const { live = [], up = [], sp = [] } = home || {}, now = Date.now(), times = spTimes(Object.fromEntries(sp.flatMap(b => { const t = spNt(b) ? '' : b.snippet.scheduledStartTime, v = b.reg && up.concat(live).find(x => x.id === (b.reg.vid || b.reg.made)); return [b, ...(v ? [v] : [])].map(x => [x.snippet.title.trim(), t]); })));
   const occ = regDays(8).flatMap(x => x.l).filter(o => !o.off && +o.t > now - (live.length ? 0 : 20 * 60000)), used = new Set(), out = [];
   let guess = false;
   live.forEach(b => { const t = b.snippet.actualStartTime; out.push({ b, k: 'pgm', bd: '송출 중', at: t ? hhmm(new Date(t)) + ' 시작' : '', sub: '지금 방송하고 있습니다', t: 0, reg: !readTitle(b.snippet.title).special }); });
   up.forEach(b => {
     const p = readTitle(b.snippet.title), st = b.snippet.scheduledStartTime, title = b.snippet.title.trim(), copy = isCopy(b, times);
-    if (p.special && !copy) { const t = times[title] || spTimeOf(b, times); out.push({ b, k: 'tmp', bd: '특별 방송', at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d), sub: '세팅 완료 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
+    if (p.special && !copy) { const t = times[title] || spTimeOf(b, times); out.push({ b, k: 'tmp', bd: '특별 방송', nt: !t, at: t ? dayWord(t) + ' ' + hhmm(new Date(t)) : dayWord(p.d) + ' 시각 미정', sub: '세팅 완료 ✓', ok: 1, t: t ? +new Date(t) : +p.d + 43200000 }); return; }
     let o = p.d && occ.find(x => x.svc === p.svc && ymd(x.t) === ymd(p.d)); const same = !!o;
     if (!o && !guess && p.svc !== '조찬') o = occ.find(x => !used.has(x));  // 아직 제목이 안 바뀐 다음 방송
     if (o && !used.has(o)) {
@@ -2486,14 +2555,14 @@ function homeCards() {
     }
     else out.push({ b, bd: '예정', at: st ? dayWord(st) + ' ' + hhmm(new Date(st)) : '시작 전', sub: '', t: st ? +new Date(st) : 8e15 });
   });
-  const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length;
+  const spN = out.filter(x => x.k === 'tmp').length + sp.filter(b => !spIn(b) && !up.some(u => u.snippet.title.trim() === b.snippet.title.trim())).length;
   let end = endedCard(); if (end && spN > 1 && plMoved[end.b.id] !== false) end = null;  // 특별 방송이 둘 이상이면 자리가 모자라 맨 뒤 카드가 밀려남. 할 일이 없는 끝난 방송은 뺌
   const lim = end ? Math.max(1, 2 - spN) : Math.max(2, 3 - spN);
   if (end) out.push(end);
   for (const o of occ) { const n = out.filter(x => x.reg).length; if (n >= lim) break; if (!used.has(o)) { used.add(o); out.push({ fill: n >= (end ? 1 : 2), o, at: dayWord(o.t) + ' ' + hhmm(o.t), title: titleOf(o.svc, o.t, '').replace('[4K LIVE] ', '').replace('()', ''), sub: setWhen(o), t: +o.t, reg: 1 }); } }
   const moved = new Set(up.map(b => b.snippet.title.trim()));
-  const boxes = sp.filter(b => !moved.has(b.snippet.title.trim())), spT = boxes.map(b => b.snippet.scheduledStartTime).concat(up.concat(live, home && home.done || []).map(b => times[b.snippet.title.trim()]).filter(Boolean)).map(t => new Date(t));
-  boxes.forEach(b => { const t = new Date(b.snippet.scheduledStartTime), due = spDue(t, spT); const make = spCanMake(b, t, due); out.push({ b, box: 1, make, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + hhmm(t), late: make && spLate(t), sub: make ? spWaitSay(t) : +t < now ? '시각이 지났습니다' : +due > now ? `예약됨 ✓ ${dayWord(due)} ${spRange(due, t)} 자동 세팅` : '예약됨 ✓ 자동 세팅 확인 중', ok: +t >= now && !make, t: +t }); });
+  const boxes = sp.filter(b => !spIn(b) && !moved.has(b.snippet.title.trim())), spT = boxes.map(b => b.snippet.scheduledStartTime).concat(up.concat(live, home && home.done || []).map(b => times[b.snippet.title.trim()]).filter(Boolean)).map(t => new Date(t));
+  boxes.forEach(b => { const t = new Date(b.snippet.scheduledStartTime), due = spDue(t, spT); const make = spCanMake(b, t, due); const nt = spNt(b), till = spTill(b); out.push({ b, box: 1, make, nt, k: 'tmp', bd: '특별 방송', at: dayWord(t) + ' ' + (nt ? '시각 미정' : hhmm(t)), late: make && (nt ? till : spLate(t, due)), sub: make ? spWaitSay(t, due, nt) : till < now ? (nt ? '날짜가 지났습니다' : '시각이 지났습니다') : +due > now ? `등록됨 ✓ ${dayWord(due)} ${spRange(due, nt ? till : t)} 자동 세팅` : '등록됨 ✓ 자동 세팅 확인 중', ok: till >= now && !make, t: +t }); });
   out.sort((a, b) => a.t - b.t);
   const n = out.find(x => x.reg && x.k !== 'pgm'); if (n) {
     n.k = 'nx'; n.bd = '예정 방송'; n.step = !!end && !end.sp;
@@ -2505,14 +2574,16 @@ function homeCards() {
 // 방송 전에는 다음 방송까지 남은 시간, 방송 중에는 시작한 뒤 지난 시간
 window.cdTick = ms => {
   const spAt = spTimes(), now = Math.floor(ms / 1000) * 1000, on = home && home.live[0], st = on && on.snippet.actualStartTime, box = $('cd');
-  const ts = regDays(8).flatMap(x => x.l).filter(o => !o.off).map(o => +o.t).concat([...((home && home.sp) || []), ...((home && home.up) || [])].map(b => +new Date(spTimeOf(b, spAt) || 0)));
+  const sps = ((home && home.sp) || []).filter(b => !spIn(b)), sa = [...sps, ...((home && home.up) || []).filter(b => !isCopy(b, spAt))].map(b => +new Date(spTimeOf(b, spAt) || 0)), ts = regDays(8).flatMap(x => x.l).filter(o => !o.off).map(o => +o.t).concat(sa);
   const next = Math.min(...ts.filter(t => t > now - 180000));  // 시작 시각이 되면 송출이 잡힐 때까지 3분은 0으로 둠
   // 시각을 모르는 특별 방송이 먼저면 그다음 예배까지 세지 않고 글로 알림. 끝난 방송의 제목이 복사된 예정 방송은 뺌
   const none = !st && ((home && home.up) || []).some(b => { const p = readTitle(b.snippet.title); return p.special && !spTimeOf(b, spAt) && +p.d < next && !isCopy(b, spAt); });
-  $('cdN').hidden = !none; if (none) { box.hidden = false; box.className = 'none'; $('cdL').textContent = '방송까지'; box.setAttribute('aria-label', '방송까지 시각 미정'); return; }
+  const ntBox = !st && sps.some(b => spNt(b) && +new Date(b.snippet.scheduledStartTime) < next && spTill(b) > now);  // 등록만 해 둔 시각 미정
+  const word = none || ntBox || sa.includes(next) ? '예배까지' : '방송까지';  // 특별 방송은 예배 시각, 정규 예배는 송출을 시작하는 시각까지 셈
+  $('cdN').hidden = !(none || ntBox); if (none || ntBox) { box.hidden = false; box.className = 'none'; $('cdL').textContent = word; box.setAttribute('aria-label', word + ' 시각 미정'); return; }
   const sec = st ? Math.max(0, Math.round(now / 1000 - Math.floor(new Date(st) / 1000))) : Math.max(0, Math.ceil((next - now) / 1000));
   if (!st && !isFinite(next)) { box.hidden = true; return; }
-  box.hidden = false; box.className = st ? 'on' : sec < 60 ? 'last' : ''; $('cdL').textContent = st ? '방송 중' : '방송까지'; cdDraw(sec);
+  box.hidden = false; box.className = st ? 'on' : sec < 60 ? 'last' : ''; $('cdL').textContent = st ? '방송 중' : word; cdDraw(sec);
   box.setAttribute('aria-label', `${$('cdL').textContent} ${Math.floor(sec / 3600)}시간 ${Math.floor(sec / 60) % 60}분`);
 };
 cdTick(Date.now());
@@ -2674,7 +2745,7 @@ function renderHome() {
         }
         if (Date.now() - from < 500) return;  // 실수로 빠르게 두 번 누른 것은 취소로 보지 않음
         calm(); x.disabled = true; x.textContent = '취소하는 중...';
-        try { await api('/liveBroadcasts?id=' + b.id, { method: 'DELETE' }); home.sp = home.sp.filter(y => y !== b); renderHome(); status('등록을 취소했습니다: ' + b.snippet.title, 'ok'); } catch (e) { x.disabled = false; calm(); status('취소 실패: ' + e.message, 'err'); }
+        try { await api((b.reg ? '/playlists?id=' : '/liveBroadcasts?id=') + b.id, { method: 'DELETE' }); if (b.reg) spLoc[b.id] = { at: Date.now() }; home.sp = home.sp.filter(y => y !== b); renderHome(); status('등록을 취소했습니다: ' + b.snippet.title, 'ok'); } catch (e) { x.disabled = false; calm(); status('취소 실패: ' + e.message, 'err'); }
       };
       const e = mk('button', 'ic kE spE', '내용 수정'); e.type = 'button'; e.onclick = () => spOpen(b);
       if (c.make || spMaking === b.id) { const g = spMaking === b.id; bt.append(big('', '방송 만들기', g && '만드는 중...', () => spMake(b))); e.disabled = x.disabled = g; }
@@ -2715,7 +2786,7 @@ function renderHome() {
   $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
     const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : 'up', s: o.off ? '없음' : over(o) || '자동' }))
-      .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d) && !(!i && endRows.some(r => sameName(r.n, shortTitle(c.b))))).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows.concat(endRows)).sort((a, b) => a.t - b.t);
+      .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d) && !(!i && endRows.some(r => sameName(r.n, shortTitle(c.b))))).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: c.box ? '등록됨' : '예약됨' })), i ? [] : liveRows.concat(endRows)).sort((a, b) => a.t - b.t);
     rows.forEach(r => { const e = mk('div', 'we ' + r.c); e.append(mk('span', '', r.at), mk('b', '', noEng(r.n)), mk('i', '', r.s)); e.title = r.n; if (r.c === 'liv') blinkSync(e.lastChild); if (!nxt && (r.c === 'up' || r.c === 'sp') && r.t > Date.now() - (r.c === 'sp' ? 120 : 20) * 60000) { nxt = true; e.classList.add('nxt'); blinkSync(e); } w.append(e); });
     if (!rows.length) w.append(mk('p', '', '방송 없음'));
     return w;
@@ -2815,10 +2886,10 @@ function eAuto() {
 }
 // 예약과 썸네일 두 줄. 줄은 [글, 종류], 종류: 0 정상, 1 주의, 2 경고, 3 아직, 4 하는 중
 function eReady(c, named) {
-  const pre = named ? eName(c) + ' ' : '', soon = c.t - Date.now() < 1800000 && c.t < 8e15, wait = (x, bad) => [x, soon ? 1 : 3];
+  const pre = named ? eName(c) + ' ' : '', soon = !c.nt && c.t - Date.now() < 1800000 && c.t < 8e15, wait = (x, bad) => [x, soon ? 1 : 3];
   if (c.box) {
     const m = c.sub.match(/(오늘|내일|\S+\)) (\d\d):(\d\d)\S*(?: 사이)? 자동 세팅/), th = /"thumb":\s*1/.test(c.b.snippet.description || '');
-    if (c.make) return [[pre + '등록 완료', 0], ...(Date.now() < +c.late ? [[eHm(c.late) + '까지 기다림', 3], ['유튜브 방송 기다리는 중', 3]] : [['방송 만들기 필요', 2], ['집을 눌러 방송 만들기', 2]])];
+    if (c.make) return [[pre + '등록 완료', 0], ...(c.nt ? [['유튜브 방송 기다리는 중', 3]] : Date.now() < +c.late ? [[eHm(c.late) + '까지 기다림', 3], ['유튜브 방송 기다리는 중', 3]] : [['방송 만들기 필요', 2], ['집을 눌러 방송 만들기', 2]])];
     return [[pre + '등록 완료', 0], m ? [(m[1] === '오늘' ? '' : m[1] + ' ') + eHm(new Date(2000, 0, 1, m[2], m[3])) + ' 자동 세팅', 3] : wait('자동 세팅 기다리는 중'), th ? ['썸네일 준비됨', 0] : ['썸네일 없음', 1]];
   }
   if (!c.b) return [wait(pre + '예약 전'), wait('썸네일 세팅 전')];
@@ -2844,7 +2915,7 @@ function eState() {
   }
   const miss = tkMissed(); if (miss) return mk('miss', '', miss.svc + ' 방송 안 됨', [['시작 신호 없음', 2], ['HELO 확인', 2]], .35);
   const cards = homeCards(), end = cards.find(c => c.k === 'end') || endedCard(), next = cards.filter(c => c.k !== 'end' && c.t < 8e15).sort((x, y) => x.t - y.t)[0];
-  const e = end && +new Date(end.b.snippet.actualEndTime), near = next && next.t - now < 1800000;
+  const e = end && +new Date(end.b.snippet.actualEndTime), near = next && !next.nt && next.t - now < 1800000;
   if (end && now - e < 3 * 3600000 && !(near && now - e > 600000)) {
     const svc = endSvc(end.b), len = Math.round((e - new Date(end.b.snippet.actualStartTime)) / 60000), rows = [len < (end.sp ? 30 : 45) ? [len + '분 만에 종료', 1] : [eHm(e) + ' 정상 종료', 0]];
     if (!end.sp) {
@@ -2856,7 +2927,7 @@ function eState() {
     return mk('end', '끝', (end.sp ? noEng(shortTitle(end.b)).trim() : svc) + ' 방송 종료', rows, 0);
   }
   if (!next) return mk('idle', '대기', '예정 방송 없음', auto ? [[auto, 2]] : [], .1);
-  const c = next, at = c.b && !c.o && !c.box ? +new Date(spTimeOf(c.b) || 0) : c.t, rows = [at ? [dayWord(at) + ' ' + eHm(at) + ' 예정', 0] : ['시각 미정', 3], ...eReady(c)];
+  const c = next, at = c.nt ? 0 : c.b && !c.o && !c.box ? +new Date(spTimeOf(c.b) || 0) : c.t, rows = [at ? [dayWord(at) + ' ' + eHm(at) + ' 예정', 0] : [(c.nt ? dayWord(c.t) + ' ' : '') + '시각 미정', 3], ...eReady(c)];
   if (auto) rows.push([auto, 2]); else if (c.o && MOVE_AT[c.o.svc.replace('주일 ', '')]) rows.push(['재생목록 이동 전', 3]);
   return mk('before', at && at - now < 3600000 ? '곧' : '대기', eName(c) + ' 방송 전', rows, .1);
 }
