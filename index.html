@@ -881,7 +881,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-01-3';
+const VERSION = '2027-01-01-4';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -939,6 +939,7 @@ function go(tab) {
   document.body.dataset.tab = tab;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => { if (b.dataset.tab === (tab === 'edit' ? 'home' : tab)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   scr().scrollTop = 0; if (window.moreUp) moreUp();
+  if (window.openDue && tab === 'home') openRef();  // 다른 화면을 보는 동안 미뤄 둔 새로고침
 }
 document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { status(''); go(b.dataset.tab); });
 // 아이폰은 아래 메뉴를 위쪽 줄 밖으로 꺼냄(안에 두면 스크롤할 때 함께 밀려 올라감). 넓은 화면은 제목 뒤 제자리
@@ -1244,6 +1245,12 @@ const formal = t => noDot(t).replace(/확인해 주세요/g, '확인하시기 �
 const noDot = t => String(t).replace(/ 제목·썸네일 설정/g, ' 세팅').replace(/제목·썸네일/g, '제목과 썸네일').replace(/다시보기·조찬당회/g, '다시보기와 조찬당회').replace(/\s*·\s*/g, ', ');
 function liveSig(a, u) { return [a, u].map(x => (x.items || []).map(b => b.id + ':' + (b.status && b.status.lifeCycleStatus) + (x === a ? (b.snippet || {}).title : '')).sort().join(',')).join('|'); }  // 방송 중 이름이 바뀌어도 화면을 고침
 let lastCheck = 0;
+// 보던 방송을 그대로 두고 다시 읽음. 쓰던 제목은 select()가 임시 저장에서 되살리고, 골라 둔 공개 범위는 여기서 되돌림
+async function loadKeep() {
+  const c = current, pv = c && c.status && bPriv !== c.status.privacyStatus ? bPriv : '';
+  await loadLive(c ? c.id : undefined);
+  if (pv && current && current.id === c.id) { bPriv = pv; renderPriv(); updateCount(); }
+}
 async function autoCheck(force) {
   if (document.hidden || !home || !token || Date.now() > tokenExp - 60000 || $('saveBtn').disabled) return;
   // 예배 시작 앞뒤(10분 전~20분 뒤)와 방송 중에는 20초마다, 그 밖에는 1분마다 (유튜브 하루 사용량을 아낌)
@@ -1254,17 +1261,50 @@ async function autoCheck(force) {
   loadAuto();
   // 설정 예약이 있는데 새 방송의 스트림 키나 제목이 늦게 채워진 경우에는 상태가 같아도 다시 읽음
   const same = liveSig(a, u) === lastSig; if (same && !(resGet() && home.up.length)) return;
-  const keep = current ? current.id : undefined, t = $('title').value, pv = bPriv;
-  await loadLive(keep);
-  if (keep && current && current.id === keep) { $('title').value = t; bPriv = pv; renderPriv(); updateCount(); }
+  await loadKeep();
   if (!same) status('방송 상태가 바뀌어서 목록을 새로 불러왔습니다.', 'ok'); else if (tkNote && tkNote.cls === 'busy') status('');
 }
 setInterval(() => autoCheck().catch(() => {}), 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(true).catch(() => {}); });
-fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
-  v = v.trim();
-  if (v && v !== VERSION && sessionStorage.getItem('yt_reloaded') !== v) { sessionStorage.setItem('yt_reloaded', v); location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
-}).catch(() => {});
+// 새 버전이 올라와 있으면 화면을 통째로 다시 엶. 글씨만 보는 화면(한눈)이었으면 다시 연 뒤에도 그 화면으로
+async function verCheck() {
+  let v = ''; try { v = (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(4000) }).then(r => r.ok ? r.text() : '')).trim(); } catch {}
+  if (!v || v === VERSION || sessionStorage.getItem('yt_reloaded') === v || openBusy()) return false;
+  sessionStorage.setItem('yt_reloaded', v); if (!$('eye').hidden) sessionStorage.setItem('yt_eye', '1');
+  location.replace(location.pathname + '?v=' + encodeURIComponent(v)); return true;
+}
+verCheck();
+// 앱을 다시 열 때마다 당겨서 새로고침한 것처럼 전부 다시 읽음(로그인이 지났으면 중계로 먼저 이어 받음).
+// 고치거나 저장하는 중에는 쓰던 것이 지워지지 않게 미뤄 두고, 메인으로 돌아오면 읽음
+var openDue = false; let openAt = Date.now(), openRun = false;
+function openBusy() { return !['home', 'auto'].includes(document.body.dataset.tab) || spBusy || !!moving || !!setting || $('saveBtn').disabled || $('thumbFile').files.length > 0; }
+async function openRef() {
+  if (document.hidden || openRun || ptrBusy) return;
+  if (openBusy()) { openDue = true; return autoCheck(true).catch(() => {}); }
+  if (Date.now() - openAt < 10000) { openDue = false; return autoCheck(true).catch(() => {}); }  // 방금 읽었으면 바뀐 것만 확인
+  openDue = false; openRun = true;
+  try {
+    if (await verCheck()) return;
+    for (let n = 0; n < 2; n++) try {  // 아이폰은 깨어난 직후 인터넷이 아직 안 붙어 있을 때가 있어 한 번 더 해 봄
+      if (!token || Date.now() > tokenExp - 60000) {
+        if (!relay) return; relayDown = false; await getToken();
+        $('loginBtn').textContent = '로그인됨'; $('refreshBtn').disabled = false;
+      }
+      if (openBusy()) { openDue = true; return; }
+      openAt = lastCheck = Date.now(); Object.keys(plAsk).forEach(k => delete plAsk[k]); loadAuto();
+      await loadKeep();
+      if (!tkNote || tkNote.cls === 'busy') status('새로고침했습니다.', 'ok');
+      return;
+    } catch (e) {
+      if (n || document.hidden) { openAt = 0; if (document.hidden) status(''); else status(e.message, 'err'); return; }
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  } finally { openRun = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) openRef(); });
+// 맥은 창이 가려지지 않으면 위 신호가 안 오므로, 다른 앱을 1분 넘게 쓰다 돌아온 것도 다시 연 것으로 봄. 방송 화면(iframe)을 누른 것은 아님
+let awayAt = 0;
+addEventListener('blur', () => { if (!document.hasFocus()) awayAt = Date.now(); });
+addEventListener('focus', () => { if (awayAt && Date.now() - awayAt > 60000) openRef(); awayAt = 0; });
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
 const API = 'https://www.googleapis.com/youtube/v3';
 loadMon();
@@ -1513,8 +1553,8 @@ async function loadLive(keepId) {
     current = null; $('editCard').hidden = true; $('nextCard').open = true; if (document.body.dataset.tab === 'edit') go('home'); return;
   }
   const first = items.find(x => x.b.id === keepId) || (keepId ? null : items[0]);
-  if (first) select(first.b.id, !!keepId).catch(e => status(e.message, 'err'));
-  if (keepId && !items.some(x => x.b.id === keepId)) select(keepId, true).catch(e => status(e.message, 'err'));
+  if (first) { const p = select(first.b.id, !!keepId).catch(e => status(e.message, 'err')); if (keepId) await p; }
+  if (keepId && !items.some(x => x.b.id === keepId)) await select(keepId, true).catch(e => status(e.message, 'err'));
   if (keepId) return;
   status('');
 }
@@ -2986,6 +3026,7 @@ async function eOpen() {
   if (eEl.hidden) return; if (!gl || gl.isContextLost()) eGl(); eSize(); eLook(); lvPoll().catch(() => {});
 }
 $('eyeBtn').onclick = () => { status(''); go('home'); eOpen(); };
+if (sessionStorage.getItem('yt_eye')) { sessionStorage.removeItem('yt_eye'); $('eyeBtn').click(); }
 $('eyeH').onclick = () => { eEl.hidden = true; go('home'); };
 setInterval(eLook, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { eSeen = Date.now(); if (!eEl.hidden) { if (!gl || gl.isContextLost()) { retry = 0; eGl(); eSize(); } eLook(); } } });
