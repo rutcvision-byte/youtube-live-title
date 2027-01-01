@@ -705,6 +705,10 @@ body.weea #week#week .we b { white-space:normal; min-width:0; word-break:keep-al
 .mvM { position:absolute; z-index:2; top:8px; bottom:8px; right:8px; display:flex; gap:4px; padding:5px; border-radius:7px; background:#000c; pointer-events:none; } .mvM[hidden] { display:none; }
 .mvC { width:28px; display:flex; flex-direction:column; align-items:center; gap:3px; font-variant-numeric:tabular-nums; } .mvC em { font-style:normal; font-size:12px; font-weight:700; line-height:14px; white-space:nowrap; } .mvC .hi { color:#fff; } .mvC .lo { color:#7fc8ff; } .mvC b { font-size:12px; line-height:14px; color:#c9ced4; }
 .mvC i { flex:1; min-height:0; width:16px; display:flex; flex-direction:column-reverse; gap:2px; } .mvC u { flex:1; min-height:0; border-radius:1px; background:#262b30; } .mvC u.a { background:#2ecc71; } .mvC u.a.y { background:#ffc93f; } .mvC u.a.r { background:#ff5a4c; } .mvC u.pk { background:#fff; }
+#mvHelo { display:none; } @media (min-width:1200px) { body.weea #topBar h1 { position:relative; } body.weea #mvHelo { display:flex; gap:10px; position:absolute; left:0; top:100%; margin-top:10px; white-space:nowrap; } #topBar #mvHelo button { width:auto; margin:0; min-height:0; padding:9px 14px; font-size:16px; font-weight:700; white-space:nowrap; } }
+.dv { display:flex; align-items:center; gap:10px; height:38px; padding:4px 10px 0; font-size:14px; font-weight:700; color:#c3c8ce; font-variant-numeric:tabular-nums; } .dv.off { visibility:hidden; } .dv span { min-width:52px; text-align:right; white-space:nowrap; } .dv input[type=range] { flex:1; min-width:0; width:auto; margin:0; padding:0; height:22px; accent-color:#ff5a4c; cursor:pointer; background:none; border:0; box-shadow:none; }
+.dv button[class] { flex:none; width:auto; min-height:0; margin:0; padding:4px 10px; font-size:13px; font-weight:700; border-radius:6px; border:1px solid #ff5a4c; background:none !important; box-shadow:none !important; color:#ff6b5e; } .dv.at button[class] { background:#d62d1e !important; color:#fff; }
+.pic.tv > .dv { position:absolute; z-index:3; left:0; right:64px; bottom:4px; background:#000a; border-radius:0 8px 8px 0; height:36px; padding:0 10px; } .pic.tv > .mvM { right:auto; left:8px; bottom:46px; }
 body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } body.weea .wkH { display:flex; align-items:center; }
 .mvT { --c:#4a4f56; min-width:0; background:#0b0c0e; border-radius:8px; overflow:hidden; box-shadow:0 0 0 1px var(--c); }
 .mvT.bad { --c:#ff5a4c; } .mvT.snd { box-shadow:0 0 0 3px #ffc93f, 0 0 20px #f0a81c55; }
@@ -719,7 +723,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b><button type="button" id="mvGo">Weea Live</button></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b><button type="button" id="mvGo">WEEA Live</button><span id="mvHelo"><button type="button">대만어 세팅</button><button type="button">러시아어 세팅</button><button type="button">스페인어 세팅</button></span></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="pane">
 
@@ -898,7 +902,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-2';
+const VERSION = '2027-01-02-3';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2623,7 +2627,7 @@ addEventListener('message', e => {
     w.st = i.playerState; if (w.st === 1) { w.played = true; w.hold = false; w.nudged = 0; }
     if (w.st === 2) w.hold = !document.hidden && document.activeElement === w.v && Date.now() - w.shown > 3000;  // 화면을 보면서 재생기를 눌러 멈춘 경우
   }
-  tvCover(); sndIn(w, i);
+  tvCover(); sndIn(w, i); if (window.tvExtra) tvExtra(w, i);
 });
 document.addEventListener('visibilitychange', () => { if (tvW && !document.hidden) tvW.shown = tvW.at = Date.now(); });
 function tvCheck() {
@@ -2910,11 +2914,35 @@ const MV = [
   async function load(t) {
     if (!t.a || t.busy) return; t.busy = true; t.at = Date.now(); t.lost = false; let v = null; t.was = !t.from || t.err || t.st === 0;
     try { v = await find(t); } catch {} t.busy = false; if (!tiles.includes(t)) return;
-    Object.assign(t, { v, st: null, pos: -1, mv: 0, from: 0, err: false, heard: false, at: Date.now(), nudge: false, free: false });
+    t.dv.reset(); t.atLive = false; Object.assign(t, { v, st: null, pos: -1, mv: 0, from: 0, err: false, heard: false, at: Date.now(), nudge: false, free: false });
     if (!v && !t.a.c) { t.f.hidden = true; return draw(t); }
     t.f.hidden = false; t.f.src = YT + '/embed/' + (v || 'live_stream') + '?' + (v ? '' : 'channel=' + t.a.c + '&') + 'autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0' + (matchMedia('(pointer:coarse)').matches ? '' : '&controls=0'); draw(t);  // 아이폰, 아이패드는 화면 안의 소리 단추가 필요할 수 있어 남김
   }
   const good = t => t.from && Date.now() - t.mv < 8000;
+  // 앞뒤로 움직이는 막대와 "실시간" 단추. 방송의 끝(실시간 자리)은 재생기가 알려 주면 그 값, 아니면 지금까지 본 가장 앞선 자리에 지난 시간을 더한 값
+  function dvr(send) {
+    const el = document.createElement('div'); el.className = 'dv off'; el.innerHTML = '<span></span><input type="range" step="1" aria-label="방송 앞뒤로 움직이기"><button type="button" class="small">● 실시간</button>';
+    const [lb, bar, go] = el.children; let off = null, from = 0, cur = 0, hold = 0, drag = false;
+    const edge = () => off + Date.now() / 1000;
+    const paint = () => {
+      if (off === null) return; const e = edge(), behind = Math.max(0, e - cur), m = Math.floor(behind / 60);
+      bar.min = Math.floor(from); bar.max = Math.ceil(e); if (!drag) bar.value = behind < 20 ? bar.max : cur;
+      el.classList.toggle('at', behind < 20); lb.textContent = behind < 20 ? '-0:00' : '-' + m + ':' + String(Math.floor(behind % 60)).padStart(2, '0');
+    };
+    const seek = v => { cur = v; hold = Date.now() + 1500; send('seekTo', v, true); send('playVideo'); paint(); };
+    bar.oninput = () => { drag = true; seek(+bar.value); }; bar.onchange = () => { drag = false; };
+    go.onclick = e => { e.stopPropagation(); seek(edge()); };
+    return {
+      el, live: () => off !== null && seek(edge()), reset() { off = null; el.classList.add('off'); },
+      feed(i) {
+        const p = i.progressState || {}; if (p.seekableStart >= 0) from = p.seekableStart;
+        if (p.seekableEnd > 0) off = p.seekableEnd - Date.now() / 1000;
+        const c = i.currentTime; if (typeof c !== 'number' || c <= 0) return;
+        if (off === null || c - Date.now() / 1000 > off) off = c - Date.now() / 1000;
+        if (Date.now() > hold) cur = c; el.classList.remove('off'); paint();
+      }
+    };
+  }
   function state(t) {
     if (!t.a) return ['', '주소 없음', '채널 주소를 넣으면 여기에 나옵니다'];
     if (t.lost) return ['bad', '채널 못 찾음', '채널 주소를 확인해야 합니다'];
@@ -2947,6 +2975,7 @@ const MV = [
       if (t.st === 2 && snd === t.c.k && now - sndAt < 4000) { snd = null; t.free = true; cmd(t, 'mute'); cmd(t, 'playVideo'); }  // 아이폰은 밖에서 소리를 켜면 멈출 때가 있음: 소리 없이 이어 보여 주고, 화면 안의 소리 단추를 누를 수 있게 덮개를 걷음
     }
     if (typeof i.currentTime === 'number' && i.currentTime !== t.pos) { if (t.pos >= 0 && t.st === 1) { if (!t.from || now - t.mv > 8000) t.from = now; t.mv = now; t.nudge = false; t.n = 0; t.seen = new Date(now + 9 * 3600000).toISOString().slice(11, 16); } t.pos = i.currentTime; }
+    t.dv.feed(i);
     if (i.muted === false && snd !== t.c.k && now - sndAt > 1500) sound(t.c.k, true);  // 화면 안의 단추로 소리를 켠 경우
     draw(t);
   });
@@ -2959,6 +2988,7 @@ const MV = [
         if (!dead && stuck > 12000 && !t.nudge) { t.nudge = true; cmd(t, 'playVideo'); }
         if (stuck > (t.n > 60 ? 180000 : dead || t.n ? 60000 : 30000)) { t.n = (t.n || 0) + 1; load(t); }
       }
+      if (good(t) && !t.atLive) { t.atLive = true; t.dv.live(); }  // 처음 나오면 실시간 자리로
       if (t.err || t.st === 0) t.start = 0; else if (good(t) && !t.start) t.start = t.from;
       draw(t);
     });
@@ -2970,6 +3000,7 @@ const MV = [
   function add(c) {
     const el = document.createElement('div'), t = { c, el, a: addr(c), at: Date.now(), mv: 0, n: 0 };
     el.innerHTML = '<div class="mvV"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe><div class="no"></div><div class="mvM" hidden>' + mvCh('L') + mvCh('R') + '</div><button type="button" class="hit" hidden></button></div><div class="mvL"><b></b><span class="s"></span><span class="v"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>소리</span><button type="button" class="small re"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/></svg></button></div>';
+    t.dv = dvr((f, ...a) => cmd(t, f, ...a)); el.querySelector('.mvV').after(t.dv.el);
     t.f = el.querySelector('iframe'); t.f.title = c.n + ' 방송'; el.querySelector('.mvL b').textContent = c.n;
     const h = el.querySelector('.hit'), re = el.querySelector('.re'); h.setAttribute('aria-label', c.n + ' 소리 듣기'); h.onclick = () => pick(t); re.setAttribute('aria-label', c.n + ' 다시 연결'); re.title = '다시 연결'; re.onclick = e => { e.stopPropagation(); t.n = 0; load(t); }; el.querySelector('.mvL').onclick = () => pick(t);
     tiles.push(t); G.append(el); draw(t); load(t);
@@ -2983,7 +3014,7 @@ const MV = [
   };
   // 방송 시계: 나가는 채널 중 가장 먼저 시작한 때부터 지난 시간. 아무것도 안 나가면 "방송 대기"
   window.weeaClock = ms => {
-    if (!open) return false; const live = tiles.filter(good), at = Math.min(...live.map(t => t.start || t.from)), on = live.length > 0, box = $('cd');
+    if (!open) return false; const tw = tiles.find(t => t.c.k === 'tw'), on = !!tw && !!good(tw), at = on ? tw.start || tw.from : 0, box = $('cd');  // 대만어 기준
     box.hidden = false; $('cdN').hidden = true; box.className = on ? 'on' : 'wait'; $('cdL').textContent = on ? '방송 중' : '방송 대기';
     const sec = on ? Math.max(0, Math.round((ms - at) / 1000)) : 0; cdDraw(sec); box.setAttribute('aria-label', on ? `방송 중 ${Math.floor(sec / 3600)}시간 ${Math.floor(sec / 60) % 60}분` : '방송 대기');
     return true;
@@ -2999,14 +3030,29 @@ const MV = [
     col.querySelectorAll('u').forEach((u, k) => { u.classList.toggle('a', k <= seg(m.now)); u.classList.toggle('pk', m.hi !== null && k === seg(m.hi)); });
     col.querySelector('.hi').textContent = db(m.hi); col.querySelector('.lo').textContent = db(m.lo);
   });
+  // Immanuel 생방송 화면도 같은 막대를 씀. 소리를 켠 동안 재고, 끄면 그 값이 남음
+  let tvT = null;
+  window.tvExtra = (w, i) => {
+    const pic = w.v.parentElement; if (!pic) return;
+    if (!w.dv) { w.dv = dvr(sndDo); pic.append(w.dv.el); }
+    w.dv.feed(i);
+  };
+  const tvTile = () => {
+    const pic = !open && tvKeep && tvKeep.el.querySelector('.pic.tv'); if (!pic) return null;
+    if (!tvT || tvT.el !== pic) { tvT = { c: { k: 'tv' }, el: pic }; pic.insertAdjacentHTML('beforeend', '<div class="mvM" hidden>' + mvCh('L') + mvCh('R') + '</div>'); }
+    return tvT;
+  };
+  const meterAt = () => open ? snd : window.studioSnd() ? 'tv' : null;
+  const meterOf = k => k === 'tv' ? tvTile() : tiles.find(x => x.c.k === k);
   const meterSync = () => {
-    const want = !!(meter && open && snd && !meterDead);
-    if (snd !== mOn) { mOn = snd; const t = tiles.find(x => x.c.k === snd); if (t) { mAt = Date.now(); t.m = [0, 1].map(() => ({ now: 0, hi: null, lo: null })); meterPaint(t); } }
-    tiles.forEach(t => { t.el.querySelector('.mvM').hidden = !(meter && t.m && (snd === t.c.k || t.m.some(m => m.hi !== null))); });
+    const k = meter ? meterAt() : null, t = k && meterOf(k), want = !!(t && !meterDead);
+    if (k !== mOn) { mOn = k; if (t) { mAt = Date.now(); t.m = [0, 1].map(() => ({ now: 0, hi: null, lo: null })); meterPaint(t); } }
+    [...tiles, ...(tvT && !open ? [tvT] : [])].forEach(x => { const e = x.el.querySelector('.mvM'); if (e) e.hidden = !(meter && x.m && (k === x.c.k || x.m.some(m => m.hi !== null))); });
     if (want !== metering) { metering = want; meter.postMessage(want ? 'on' : 'off'); }
   };
+  setInterval(() => { if (meter && !open) meterSync(); }, 500);
   // 화면을 바꾼 직후에는 앞 화면 소리가 잠깐 섞여 들어와 0.4초는 버림
-  window.weeaMeter = (l, r) => { const t = tiles.find(x => x.c.k === snd); if (t && t.m && mOn === snd && Date.now() - mAt >= 400) meterPaint(t, [l, r]); };
+  window.weeaMeter = (l, r) => { const k = meterAt(), t = k && meterOf(k); if (t && t.m && mOn === k && Date.now() - mAt >= 400) meterPaint(t, [l, r]); };
   window.weeaMeterFail = () => { metering = false; meterDead = true; status('소리 막대를 쓰려면 맥 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 녹음에서 Immanuel Studio를 켜고 앱을 다시 열어야 합니다.', 'err'); };
   function top() {
     meterSync(); if (!open) return; const on = tiles.some(good); if (on !== airWas) { airWas = on; setAir(on, true); }
@@ -3075,7 +3121,7 @@ const MV = [
   window.mvRefresh = () => { tiles.forEach(t => { if (!good(t)) { t.n = 0; load(t); } }); hqLoad(); };
   window.mvShow = on => {
     if (on === open) return; open = on; document.body.classList.toggle('weea', on);
-    document.querySelector('h1 b').lastChild.textContent = on ? 'Weea Live' : 'Immanuel Studio'; $('mvGo').textContent = on ? 'Immanuel Studio' : 'Weea Live';
+    document.querySelector('h1 b').lastChild.textContent = on ? 'WEEA Live' : 'Immanuel Studio'; $('mvGo').textContent = on ? 'Immanuel Studio' : 'WEEA Live';
     $('hdLogo').src = on ? 'logo-weea.png' : 'logo.png'; $('wkT').textContent = on ? '본부 7일 일정' : '7일 편성표'; tkText = ''; tkWas = ''; airWas = false;
     if (on) { back = window.studioSnd(); if (back) sndDo('mute'); setAir(false, true); MV.forEach(add); hqDraw(); hqLoad(); tkShow(); }
     else {
@@ -3085,6 +3131,12 @@ const MV = [
     if (on) cdTick(Date.now()); fitTitle();
   };
   $('mvGo').onclick = () => { status(''); mvShow(!open); };
+  $('mvHelo').querySelectorAll('button').forEach(b => { const n = b.textContent; b.onclick = () => { b.textContent = '준비 중'; setTimeout(() => { b.textContent = n; }, 1500); }; });  // HELO 세팅 변경은 뒤에 만듦
+  // 토요일 오전 8시부터 12시까지(한국 시각)는 WEEA Live를 먼저 보여 줌: 앱을 열 때, 10분 넘게 다른 일을 하다 돌아올 때
+  const satMorning = () => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCDay() === 6 && d.getUTCHours() >= 8 && d.getUTCHours() < 12; };
+  const satOpen = () => { if (satMorning() && !open && (document.body.dataset.tab || 'home') === 'home') mvShow(true); };
+  let awayAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 600000) satOpen(); });
+  satOpen();
   const box = $('mvU'), shut = () => { box.hidden = true; $('mvSet').setAttribute('aria-expanded', false); };
   $('mvSet').onclick = () => {
     if (!box.hidden) return shut();
