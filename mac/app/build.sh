@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 T="$(mktemp -d)"; A="$T/Immanuel Studio.app"; DEST="${DEST:-$HOME/Applications/Immanuel Studio.app}"
 mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" "$T/i.iconset" "$(dirname "$DEST")"
-swiftc -O -swift-version 5 main.swift -o "$A/Contents/MacOS/ImmanuelStudio" -framework Cocoa -framework WebKit
+swiftc -O -swift-version 5 main.swift -o "$A/Contents/MacOS/ImmanuelStudio" -framework Cocoa -framework WebKit -framework ScreenCaptureKit -framework AVFoundation
 # 아이콘: 애플 Icon Composer 형식(.icon)으로 만들어 Xcode의 actool로 묶음. 크기, 둥근 모서리, 그림자, 빛 반사는 맥이 그림
 icon() {  # 이름, 빛 반사(true/false), 층(위에서 아래로 "그림:유리")
   local n="$1" sp="$2" g="" l; shift 2

@@ -692,11 +692,34 @@
   .cArr { display:none !important; } #cDots:not(:empty) { display:flex; justify-content:center; gap:8px; margin:0 0 18px; } #cDots i { width:7px; height:7px; border-radius:50%; background:#4a5058; } #cDots i.on { background:#e6e9ec; }
 }
 #cards#cards .bc.yet h3 { color:#a4abb3; }
+/* ── Weea Live 화면: 위쪽 줄과 편성표 자리는 그대로 두고 내용만 바꿈 ── */
+h1 { display:flex !important; align-items:center; } #topBar h1 { gap:6px 16px !important; }
+#topBar[id] #mvGo:not(#_):not(#_) { flex:none; width:auto; min-height:0; margin:0; padding:6px 2px 2px; background:none !important; box-shadow:none !important; border:0; filter:none; transform:none; color:#c9ced4; opacity:.4; font-family:Roboto,"Apple SD Gothic Neo",sans-serif; font-size:clamp(14px,1.25vw,24px); font-weight:700; line-height:1.2; white-space:nowrap; cursor:pointer; }
+@media (hover:hover) { #topBar[id] #mvGo:not(#_):not(#_):hover { opacity:.85; } }
+@media (max-width:999px) { #topBar h1 { flex-direction:column; align-items:flex-start; justify-content:center; gap:0 !important; } #topBar[id] #mvGo:not(#_):not(#_) { padding:2px 0 0; font-size:14px; } }
+#mvG, #mvSet { display:none; } body.weea #cards, body.weea .cArr, body.weea #cDots { display:none !important; }
+#cd.wait svg { opacity:.3; } body.weea #tabs { visibility:hidden; } @media (max-width:699px) { body.weea #tabs { display:none; } }
+body.weea #mvG { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; padding:4px 1px; } @media (min-width:1200px) { body.weea #mvG { gap:22px; } }
+@media (min-width:700px) and (max-width:999px) { body.weea #mvG { grid-template-columns:repeat(2,minmax(0,1fr)); } } @media (max-width:699px) { body.weea #mvG { grid-template-columns:minmax(0,1fr); } }
+body.weea #week#week .we b { white-space:normal; min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
+.mvM { position:absolute; z-index:2; top:8px; bottom:8px; right:8px; display:flex; gap:4px; padding:5px; border-radius:7px; background:#000c; pointer-events:none; } .mvM[hidden] { display:none; }
+.mvC { width:28px; display:flex; flex-direction:column; align-items:center; gap:3px; font-variant-numeric:tabular-nums; } .mvC em { font-style:normal; font-size:12px; font-weight:700; line-height:14px; white-space:nowrap; } .mvC .hi { color:#fff; } .mvC .lo { color:#7fc8ff; } .mvC b { font-size:12px; line-height:14px; color:#c9ced4; }
+.mvC i { flex:1; min-height:0; width:16px; display:flex; flex-direction:column-reverse; gap:2px; } .mvC u { flex:1; min-height:0; border-radius:1px; background:#262b30; } .mvC u.a { background:#2ecc71; } .mvC u.a.y { background:#ffc93f; } .mvC u.a.r { background:#ff5a4c; } .mvC u.pk { background:#fff; }
+body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } body.weea .wkH { display:flex; align-items:center; }
+.mvT { --c:#4a4f56; min-width:0; background:#0b0c0e; border-radius:8px; overflow:hidden; box-shadow:0 0 0 1px var(--c); }
+.mvT.bad { --c:#ff5a4c; } .mvT.snd { box-shadow:0 0 0 3px #ffc93f, 0 0 20px #f0a81c55; }
+.mvV { position:relative; aspect-ratio:16/9; background:#000; } .mvV iframe { position:absolute; inset:0; width:100%; height:100%; border:0; } .mvV .no { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; color:var(--muted); font-size:20px; font-weight:600; background:#050607; word-break:keep-all; } .mvT.bad .no { color:#ff8b80; }
+#mvG .mvV .hit { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; background:none !important; border:0; border-radius:0; box-shadow:none !important; filter:none !important; transform:none !important; cursor:pointer; } .mvV .hit:focus-visible { outline:3px solid var(--blue); outline-offset:-3px; } .mvT [hidden] { display:none !important; }
+.mvL { height:54px; display:flex; align-items:center; gap:12px; padding:0 8px 0 14px; cursor:pointer; -webkit-user-select:none; user-select:none; } .mvL b { font-size:22px; white-space:nowrap; } .mvL .s { display:flex; align-items:center; gap:7px; font-size:17px; font-weight:600; color:#a4abb3; white-space:nowrap; } .mvL .s::before { content:''; width:10px; height:10px; border-radius:50%; background:currentColor; }
+.mvT.on .s { color:#2ecc71; } .mvT.bad .s { color:#ff6b5e; } .mvL .v { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:16px; font-weight:700; color:#ffd668; white-space:nowrap; visibility:hidden; } .mvT.snd .v { visibility:visible; } .mvL svg { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#mvG .mvL button { flex:none; width:42px; min-height:40px; margin:0; padding:0; display:flex; align-items:center; justify-content:center; }
+#mvU { position:fixed; z-index:30; top:50%; left:50%; transform:translate(-50%,-50%); width:560px; max-width:calc(100vw - 24px); max-height:90vh; overflow:auto; padding:18px; border-radius:10px; background:#15181b; border:1px solid #3b424a; box-shadow:0 14px 60px #000e; } #mvU[hidden] { display:none; } #mvU label { margin:10px 0 5px; } #mvU input { font-size:17px; padding:11px; } #mvU .row button { font-size:18px; } #mvU p { margin:10px 0 0; } #mvU p.err { color:var(--red); }
+@media (max-width:699px) { .mvL { height:46px; } .mvL b { font-size:19px; } .mvL .s { font-size:15px; } }
 </style>
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b><button type="button" id="mvGo">Weea Live</button></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="pane">
 
@@ -715,11 +738,11 @@
   <div class="row"><a href="#" id="switchAcct" class="acct">다른 계정으로</a><div style="flex:1"></div></div>
 </div>
 
-<div id="cardWrap" data-v="home"><section id="cards" aria-label="방송"></section>
+<div id="cardWrap" data-v="home"><section id="cards" aria-label="방송"></section><div id="mvG" aria-label="협회 통역 스트리밍"></div>
 <button type="button" class="cArr" id="cPrev" aria-label="이전 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button type="button" class="cArr" id="cNext" aria-label="다음 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div id="cDots" aria-hidden="true"></div></div>
 
-<section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
+<section class="card" id="week" data-v="home"><div class="wkH"><h2 id="wkT">7일 편성표</h2><button type="button" class="small" id="mvSet" aria-expanded="false">채널 주소</button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card" id="editCard" data-v="edit" hidden>
   <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>내용 수정</h2></div>
@@ -872,9 +895,10 @@
 
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 </div>
+<div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-01-7';
+const VERSION = '2027-01-02-1';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -925,13 +949,13 @@ loadAuto();
     $('cdOn').ownerSVGElement.setAttribute('viewBox', sm ? `${X[1] + ox} 0 ${310 - X[1]} 70` : `0 0 ${310 + ox} 70`);  // 한 자리 시간이면 빈 앞자리를 빼서 가운데에 오게 함
   };
 }
-function setAir(on) { document.documentElement.classList.toggle('onLive', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
+function setAir(on, mv) { if (!mv && document.body.classList.contains('weea')) return; document.documentElement.classList.toggle('onLive', on); $('air').classList.toggle('on', on); $('air').setAttribute('aria-label', on ? '방송 중' : '방송 중 아님'); }
 // 화면 나누기: 방송(첫 화면), 예배 등록, 자동화, 설정, 고치기(방송 카드에서만 들어감)
 function go(tab) {
   if (window.spEdit && !spBusy) spMode(null);  // 고치다 다른 화면으로 가면 등록 화면으로 되돌림
   document.body.dataset.tab = tab;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => { if (b.dataset.tab === (tab === 'edit' ? 'home' : tab)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  scr().scrollTop = 0; if (window.moreUp) moreUp();
+  scr().scrollTop = 0; if (window.moreUp) moreUp(); if (tab !== 'home' && window.mvShow) mvShow(false);
   if (window.openDue && tab === 'home') openRef();  // 다른 화면을 보는 동안 미뤄 둔 새로고침
 }
 document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { status(''); go(b.dataset.tab); });
@@ -1026,7 +1050,7 @@ function tkAuto() {
   return { cls: 'fail', parts: ['경고: ' + ([name, why].filter(Boolean).join(', ') || '자동화 확인 필요'), ...(tkBase && (tkBase.cls === 'fail' || tkBase.work) ? tkBase.parts : [])] };
 }
 function tkShow() {
-  const v = tkNote || tkMissed() || tkAuto() || tkBase; if (!v) return;
+  const v = window.mvTk && !(tkNote && tkNote.cls === 'fail') && mvTk() || tkNote || tkMissed() || tkAuto() || tkBase; if (!v) return;
   const as = $('autoStat'), t = v.parts.join(GAP), cls = v.cls + (tkNote ? ' note' : ''); as.hidden = false; if (as.className !== cls) as.className = cls;
   if (t === tkText) return; tkText = t;  // 같은 문구면 그대로 둬서 흐르던 자리에서 끊기지 않음
   as.setAttribute('aria-label', '전광판: ' + v.parts.join('. ')); as.replaceChildren();
@@ -1518,7 +1542,7 @@ document.addEventListener('keydown', e => { if (e.metaKey && !e.ctrlKey && !e.al
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cutMenu').hidden) { cutOpen(false); $('hdCut').focus(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cutScan(true).catch(() => {}); });
 setInterval(() => { if (!document.hidden) cutScan().catch(() => {}); }, 60000);  // 목록을 열지 않아도 확인: 변환 중인 영상이 있으면 5분, 아니면 10분마다. 한 번에 유튜브 사용량 1
-$('wkRef').onclick = () => { if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
+$('wkRef').onclick = () => { if (document.body.classList.contains('weea')) return mvRefresh(); if (token && Date.now() < tokenExp - 60000) $('refreshBtn').click(); else $('loginBtn').click(); };
 $('refreshBtn').onclick = () => loadLive().catch(e => status(e.message, 'err'));
 
 async function loadLive(keepId) {
@@ -2029,7 +2053,7 @@ function ptrRun() {
 addEventListener('touchstart', e => {
   const t = e.touches[0], w = e.target.closest('#weekBody');
   if (e.touches.length > 1) { ptrEnd(); return; }
-  ptrY = !ptrBusy && scr().scrollTop <= 0 && !(w && w.scrollTop > 0) && !e.target.closest('#autoStat, #tabs, #cutMenu, input, textarea, select') ? t.clientY : null; ptrX = t.clientX; ptrOn = ptrGo = false;
+  ptrY = !ptrBusy && scr().scrollTop <= 0 && !(w && w.scrollTop > 0) && !e.target.closest('#mvG, #autoStat, #tabs, #cutMenu, input, textarea, select') ? t.clientY : null; ptrX = t.clientX; ptrOn = ptrGo = false;
 }, { passive: true });
 addEventListener('touchmove', e => {
   if (ptrY === null) return;
@@ -2543,6 +2567,7 @@ function homeCards() {
 }
 // 방송 전에는 다음 방송까지 남은 시간, 방송 중에는 시작한 뒤 지난 시간
 window.cdTick = ms => {
+  if (window.weeaClock && weeaClock(ms)) return;
   const spAt = spTimes(), now = Math.floor(ms / 1000) * 1000, on = home && home.live[0], st = on && on.snippet.actualStartTime, box = $('cd');
   const ts = regDays(8).flatMap(x => x.l).filter(o => !o.off).map(o => +o.t).concat([...((home && home.sp) || []), ...((home && home.up) || [])].map(b => +new Date(spTimeOf(b, spAt) || 0)));
   const next = Math.min(...ts.filter(t => t > now - 180000));  // 시작 시각이 되면 송출이 잡힐 때까지 3분은 0으로 둠
@@ -2577,6 +2602,7 @@ const tvCover = () => { const w = tvW; if (w && w.m2) w.m2.hidden = !w.played ||
 addEventListener('blur', () => setTimeout(() => { const w = tvW, m = w && w.m2; if (!m || document.activeElement !== w.v || !(m.x < 200 && m.y < 54)) return; tvUp = Date.now() + 8000; tvCover(); setTimeout(tvCover, 8050); }));
 // 방송 소리: 재생기는 늘 소리 없이 시작함(자동 재생 조건). 방송 화면 안에서 켠 소리와 크기를 기억해 두었다가, 멈춰서 다시 연결되면 되돌려 놓음
 const snd = { on: false, v: 100, at: 0, wait: false };
+window.studioSnd = () => !!tvW && tvW.v.isConnected && snd.on;
 const sndDo = (func, ...args) => tvSay({ event: 'command', func, args });
 function sndIn(w, i) {
   if (typeof i.muted === 'boolean') w.m = i.muted;
@@ -2752,7 +2778,7 @@ function renderHome() {
   // 끝난 방송 기록이 있으면 끝나자마자 "완료". 2시간이 지났는데 기록을 못 찾으면 "지남"
   const over = o => ended.has(o) ? '완료' : +o.t < Date.now() - 2 * 3600000 ? '지남' : '';
   const isLive = !!((home && home.live) || []).length; let nxt = isLive;  // 방송 중에는 깜박이지 않음. 바로 다음에 할 방송 하나. 시작이 늦어져도 정규는 20분, 특별 방송은 2시간까지 다음 방송으로 봄
-  $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
+  if (!document.body.classList.contains('weea')) $('weekBody').replaceChildren(...week.map(({ d, l }, i) => {
     const w = mk('div', 'wd' + (i ? '' : ' now')); w.append(mk('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
     const rows = l.map(o => onSvc.has(o) ? { t: +o.t, at: hhmm(o.t), n: o.svc, c: 'liv', s: '방송 중' } : ({ t: +o.t, at: hhmm(o.t), n: o.svc, c: o.off ? 'off' : over(o) ? 'past' : 'up', s: o.off ? '없음' : over(o) || '자동' }))
       .concat(extra.filter(c => ymd(new Date(c.t)) === ymd(d) && !(!i && endRows.some(r => sameName(r.n, shortTitle(c.b))))).map(c => ({ t: c.t, at: (c.at.match(/\d\d:\d\d$/) || [''])[0], n: shortTitle(c.b), c: 'sp', s: '예약됨' })), i ? [] : liveRows.concat(endRows)).sort((a, b) => a.t - b.t);
@@ -2775,7 +2801,7 @@ async function fontUse(f) {
 function fitTitle() {  // 글꼴마다 폭이 달라서 ON AIR 앞까지(아이폰은 화면 폭)에 맞게 줄임
   const b = document.querySelector('h1 b'); b.style.fontSize = ''; const side = [$('air'), $('autoStat')].map(e => e.getBoundingClientRect()), hb = b.getBoundingClientRect(), a = side[0].top < hb.bottom - 4 ? side[0] : side[1];  // 아이패드 세로는 제목 옆이 전광판
   const g = document.createRange(); g.selectNodeContents(b); const q = g.getBoundingClientRect(), w = q.width;
-  const room = a.left - q.left - (innerWidth >= 700 ? 20 : 12);  // 제목이 시작하는 곳부터 ON AIR 앞까지
+  const sw = innerWidth >= 1000 ? $('mvGo').getBoundingClientRect().width : 0, room = a.left - q.left - (innerWidth >= 700 ? 20 : 12) - (sw && sw + 16);  // 제목이 시작하는 곳부터 ON AIR 앞까지
   if (w > room) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * room / w * 10) / 10 + 'px';
 }
 $('fontFile').onchange = async () => {
@@ -2840,6 +2866,234 @@ $('addPreset').onclick = () => {
   const p = getPresets(); if (!p.includes(t)) { p.push(t); setPresets(p); status('프리셋에 추가했습니다.', 'ok'); }
 };
 renderPresets();
+// ── Weea Live 화면 ── 언어별 유튜브 생방송을 나란히 보고, 누른 화면의 소리만 들음
+// u: 채널 주소(모든 기기 공통 기본값). "채널 주소"에서 넣은 것은 그 기기에만 저장되고 이것보다 먼저 씀. c: 그 주소의 채널 번호(로그인 없이도 생방송을 찾게 미리 적어 둠)
+// 예배 때만 나가는 채널들이라 "방송 없음"은 문제로 보지 않음(회색). 빨강은 나가는 방송이 화면에서 멈췄을 때만
+const MV = [
+  { k: 'tw', n: '대만어', u: 'https://www.youtube.com/@weea_tw', c: 'UCrtcItFFyU3eo4D4l-0fSiA' },
+  { k: 'ru', n: '러시아어', u: 'https://www.youtube.com/@weea_ru', c: 'UC2_STL8cS4dxvnvcwPSveDg' },
+  { k: 'es', n: '스페인어', u: 'https://www.youtube.com/@weea_es', c: 'UClkna0blsoemHxRaouf5Dfg' },  // 연락이 올 때만 송출
+];
+{
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const G = $('mvG'), ids = read('mv_ids', {});
+  let urls = read('mv_url', {}), tiles = [], open = false, snd = null, sndAt = 0, back = false;
+  // 채널 주소(@이름, /channel/UC...)나 영상 주소를 읽음. 못 읽으면 null
+  const parse = s => {
+    s = (s || '').trim(); let m; if (!s) return null;
+    if (/^UC[\w-]{22}$/.test(s)) return { c: s };
+    if (/^@[^\s/?#]+$/.test(s)) return { h: s };
+    let u; try { u = new URL(/^https?:/.test(s) ? s : 'https://' + s); } catch { return null; }
+    const p = decodeURIComponent(u.pathname);
+    if (u.hostname === 'youtu.be') return (m = /^\/([\w-]{11})/.exec(p)) && { v: m[1] };
+    if (!/(^|\.)youtube\.com$/.test(u.hostname)) return null;
+    if (m = /^\/channel\/(UC[\w-]{22})/.exec(p)) return { c: m[1] };
+    if (m = /^\/(@[^/]+)/.exec(p)) return { h: m[1] };
+    if (m = /^\/(?:live|embed|shorts)\/([\w-]{11})/.exec(p)) return { v: m[1] };
+    return /^[\w-]{11}$/.test(u.searchParams.get('v') || '') ? { v: u.searchParams.get('v') } : null;
+  };
+  const addr = c => urls[c.k] ? parse(urls[c.k]) : c.c ? { c: c.c } : parse(c.u);
+  const authed = () => !!token && Date.now() < tokenExp - 60000;
+  const say = (t, o) => { try { t.f.contentWindow.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...o }), YT); } catch {} }, cmd = (t, func, ...args) => say(t, { event: 'command', func, args });
+  // 지금 나가는 방송 찾기. 재생이 멈췄을 때만 불러서 유튜브 사용량(한 번에 2)을 아낌. 못 찾으면 null이고, 그때는 유튜브가 채널의 생방송을 골라 주는 주소를 씀
+  async function find(t) {
+    const a = t.a; if (a.v) return a.v;
+    if (!a.c) { a.c = ids[a.h]; if (!a.c && authed()) { a.c = ((await api('/channels?part=id&forHandle=' + encodeURIComponent(a.h))).items || [])[0]?.id; if (a.c) { ids[a.h] = a.c; save('mv_ids', ids); } else t.lost = true; } }
+    if (!a.c || !authed()) return null;
+    const l = ((await api('/playlistItems?part=contentDetails&maxResults=10&playlistId=UU' + a.c.slice(2))).items || []).map(x => x.contentDetails.videoId); if (!l.length) return null;
+    const on = ((await api('/videos?part=snippet,liveStreamingDetails&id=' + l.join(','))).items || []).filter(v => v.snippet.liveBroadcastContent === 'live');
+    on.sort((x, y) => new Date((y.liveStreamingDetails || {}).actualStartTime || 0) - new Date((x.liveStreamingDetails || {}).actualStartTime || 0)); t.start = on[0] ? +new Date((on[0].liveStreamingDetails || {}).actualStartTime || 0) : 0; return on[0] ? on[0].id : null;
+  }
+  async function load(t) {
+    if (!t.a || t.busy) return; t.busy = true; t.at = Date.now(); t.lost = false; let v = null; t.was = !t.from || t.err || t.st === 0;
+    try { v = await find(t); } catch {} t.busy = false; if (!tiles.includes(t)) return;
+    Object.assign(t, { v, st: null, pos: -1, mv: 0, from: 0, err: false, heard: false, at: Date.now(), nudge: false, free: false });
+    if (!v && !t.a.c) { t.f.hidden = true; return draw(t); }
+    t.f.hidden = false; t.f.src = YT + '/embed/' + (v || 'live_stream') + '?' + (v ? '' : 'channel=' + t.a.c + '&') + 'autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0' + (matchMedia('(pointer:coarse)').matches ? '' : '&controls=0'); draw(t);  // 아이폰, 아이패드는 화면 안의 소리 단추가 필요할 수 있어 남김
+  }
+  const good = t => t.from && Date.now() - t.mv < 8000;
+  function state(t) {
+    if (!t.a) return ['', '주소 없음', '채널 주소를 넣으면 여기에 나옵니다'];
+    if (t.lost) return ['bad', '채널 못 찾음', '채널 주소를 확인해야 합니다'];
+    if (t.f.hidden && !t.busy) return authed() ? ['', '연결 중', ''] : ['bad', '로그인 필요', 'Immanuel Studio에서 로그인해야 방송을 찾습니다'];
+    if (good(t)) return ['on', '방송 중', ''];
+    const off = t.seen ? ['', '방송 끝남 ' + t.seen, '방송이 끝났습니다'] : ['', '방송 없음', '지금 나가는 방송이 없습니다'], young = Date.now() - (t.mv || t.at) < (t.mv ? 8000 : 20000);
+    if (t.err || t.st === 0) return off;
+    if (!t.from && !t.v) return young && !(t.was && t.n) ? ['', '연결 중', ''] : off;  // 나가는 방송을 못 찾은 채 재생도 안 됨
+    return young ? ['', '연결 중', ''] : ['bad', '화면 멈춤', ''];
+  }
+  function draw(t) {
+    const [c, s, no] = state(t), on = snd === t.c.k, q = x => t.el.querySelector(x); t.el.className = 'mvT ' + c + (on ? ' snd' : '');
+    const set = (e, x) => { if (e.textContent !== x) e.textContent = x; }; set(q('.s'), s); set(q('.no'), no); q('.no').hidden = !no;
+    q('.hit').hidden = !t.from || t.free; q('.hit').setAttribute('aria-pressed', on); q('.re').disabled = !t.a;
+  }
+  // 소리: 고른 화면만 켜고 나머지는 모두 끔. 크기는 셋 다 최대로 같게 두어야 귀로 비교할 수 있음
+  function sound(k, own) {
+    meterDead = false;
+    queueMicrotask(meterSync);  // own: 화면 안의 단추로 이미 켜진 소리
+     snd = k; sndAt = Date.now(); tiles.forEach(t => { if (t.c.k === k) { if (own) return draw(t); cmd(t, 'setVolume', 100); cmd(t, 'unMute'); t.free = false; } else cmd(t, 'mute'); draw(t); }); }
+  const pick = t => { if (t.a && t.from) sound(snd === t.c.k ? null : t.c.k); };
+  addEventListener('message', e => {
+    const t = e.origin === YT && tiles.find(t => e.source === t.f.contentWindow); if (!t) return;
+    let d; try { d = JSON.parse(e.data); } catch { return; } t.heard = true;
+    if (d.event === 'onError') { t.err = true; return draw(t); }
+    const i = d.event === 'onStateChange' ? { playerState: d.info } : d.info; if (!i || typeof i !== 'object') return;
+    const now = Date.now();
+    if (typeof i.playerState === 'number' && i.playerState !== t.st) {
+      t.st = i.playerState; if (t.st === 1) { t.err = false; if (snd === t.c.k) { sndAt = now; cmd(t, 'setVolume', 100); cmd(t, 'unMute'); } }
+      if (t.st === 2 && snd === t.c.k && now - sndAt < 4000) { snd = null; t.free = true; cmd(t, 'mute'); cmd(t, 'playVideo'); }  // 아이폰은 밖에서 소리를 켜면 멈출 때가 있음: 소리 없이 이어 보여 주고, 화면 안의 소리 단추를 누를 수 있게 덮개를 걷음
+    }
+    if (typeof i.currentTime === 'number' && i.currentTime !== t.pos) { if (t.pos >= 0 && t.st === 1) { if (!t.from || now - t.mv > 8000) t.from = now; t.mv = now; t.nudge = false; t.n = 0; t.seen = new Date(now + 9 * 3600000).toISOString().slice(11, 16); } t.pos = i.currentTime; }
+    if (i.muted === false && snd !== t.c.k && now - sndAt > 1500) sound(t.c.k, true);  // 화면 안의 단추로 소리를 켠 경우
+    draw(t);
+  });
+  function tick() {
+    if (!open || document.hidden) return; const now = Date.now();
+    tiles.forEach(t => {
+      if (!t.a) return; if (!t.heard && !t.f.hidden) say(t, { event: 'listening' });
+      const stuck = now - Math.max(t.mv, t.at), dead = t.err || t.st === 0 || t.f.hidden || (!t.from && !t.v);
+      if (!good(t) && !t.busy) {  // 꺼져 있으면 1분마다(한 시간 뒤에는 3분마다) 다시 찾고, 멈췄으면 재생을 한 번 눌러 본 뒤 30초부터 다시 연결
+        if (!dead && stuck > 12000 && !t.nudge) { t.nudge = true; cmd(t, 'playVideo'); }
+        if (stuck > (t.n > 60 ? 180000 : dead || t.n ? 60000 : 30000)) { t.n = (t.n || 0) + 1; load(t); }
+      }
+      if (t.err || t.st === 0) t.start = 0; else if (good(t) && !t.start) t.start = t.from;
+      draw(t);
+    });
+    top(); cdTick(now);
+  }
+  setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { if (open && !document.hidden) tiles.forEach(t => { t.at = Date.now(); }); });
+  // 소리 막대 한 줄: 2dB씩 30칸. 위 숫자는 가장 컸던 값(그 칸은 흰색으로 남음), 아래 숫자는 가장 작았던 값(dB)
+  const mvCh = n => `<div class="mvC"><em class="hi">–</em><i>${Array.from({ length: 30 }, (_, k) => `<u class="${k >= 27 ? 'r' : k >= 21 ? 'y' : ''}"></u>`).join('')}</i><em class="lo">–</em><b>${n}</b></div>`;
+  function add(c) {
+    const el = document.createElement('div'), t = { c, el, a: addr(c), at: Date.now(), mv: 0, n: 0 };
+    el.innerHTML = '<div class="mvV"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe><div class="no"></div><div class="mvM" hidden>' + mvCh('L') + mvCh('R') + '</div><button type="button" class="hit" hidden></button></div><div class="mvL"><b></b><span class="s"></span><span class="v"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>소리</span><button type="button" class="small re"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/></svg></button></div>';
+    t.f = el.querySelector('iframe'); t.f.title = c.n + ' 방송'; el.querySelector('.mvL b').textContent = c.n;
+    const h = el.querySelector('.hit'), re = el.querySelector('.re'); h.setAttribute('aria-label', c.n + ' 소리 듣기'); h.onclick = () => pick(t); re.setAttribute('aria-label', c.n + ' 다시 연결'); re.title = '다시 연결'; re.onclick = e => { e.stopPropagation(); t.n = 0; load(t); }; el.querySelector('.mvL').onclick = () => pick(t);
+    tiles.push(t); G.append(el); draw(t); load(t);
+  }
+  // 전광판과 ON AIR: 채널 상태. 하나라도 나가면 불이 켜지고, 화면이 멈춘 채널이 있으면 빨간 경고
+  let airWas = false, tkWas = '';
+  window.mvTk = () => {
+    if (!open || !tiles.length) return null;
+    const st = tiles.map(t => [t.c.n, ...state(t)]), bad = st.filter(x => x[1] === 'bad');
+    return bad.length ? { cls: 'fail', parts: ['경고: ' + bad.map(x => x[0] + ' ' + x[2]).join(', ')] } : { cls: 'done', parts: st.map(x => x[0] + ' ' + x[2]), work: true };
+  };
+  // 방송 시계: 나가는 채널 중 가장 먼저 시작한 때부터 지난 시간. 아무것도 안 나가면 "방송 대기"
+  window.weeaClock = ms => {
+    if (!open) return false; const live = tiles.filter(good), at = Math.min(...live.map(t => t.start || t.from)), on = live.length > 0, box = $('cd');
+    box.hidden = false; $('cdN').hidden = true; box.className = on ? 'on' : 'wait'; $('cdL').textContent = on ? '방송 중' : '방송 대기';
+    const sec = on ? Math.max(0, Math.round((ms - at) / 1000)) : 0; cdDraw(sec); box.setAttribute('aria-label', on ? `방송 중 ${Math.floor(sec / 3600)}시간 ${Math.floor(sec / 60) % 60}분` : '방송 대기');
+    return true;
+  };
+  // 좌우 소리 막대: 맥 전용 앱만. 앱이 맥에서 나는 소리를 재서 알려 줌(0~1). 소리를 켠 화면이 있을 때만 잼
+  const meter = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.meter;
+  let metering = false, meterDead = false;  // 권한이 없으면 소리를 다시 켤 때까지 다시 시도하지 않음
+  // 잰 값은 그 화면에 그대로 남겨 두어 다른 화면과 견줌. 같은 화면의 소리를 다시 켜면 처음부터 다시 잼
+  let mOn = null, mAt = 0;
+  const meterPaint = (t, v) => t.el.querySelectorAll('.mvC').forEach((col, i) => {
+    const m = t.m[i], seg = x => Math.ceil(x * 30) - 1, db = x => x === null ? '–' : String(Math.round(x * 60 - 60));
+    if (v) { const x = Math.max(0, Math.min(1, v[i])); m.now = x; if (x > 0) { m.hi = Math.max(m.hi || 0, x); m.lo = m.lo === null ? x : Math.min(m.lo, x); } }
+    col.querySelectorAll('u').forEach((u, k) => { u.classList.toggle('a', k <= seg(m.now)); u.classList.toggle('pk', m.hi !== null && k === seg(m.hi)); });
+    col.querySelector('.hi').textContent = db(m.hi); col.querySelector('.lo').textContent = db(m.lo);
+  });
+  const meterSync = () => {
+    const want = !!(meter && open && snd && !meterDead);
+    if (snd !== mOn) { mOn = snd; const t = tiles.find(x => x.c.k === snd); if (t) { mAt = Date.now(); t.m = [0, 1].map(() => ({ now: 0, hi: null, lo: null })); meterPaint(t); } }
+    tiles.forEach(t => { t.el.querySelector('.mvM').hidden = !(meter && t.m && (snd === t.c.k || t.m.some(m => m.hi !== null))); });
+    if (want !== metering) { metering = want; meter.postMessage(want ? 'on' : 'off'); }
+  };
+  // 화면을 바꾼 직후에는 앞 화면 소리가 잠깐 섞여 들어와 0.4초는 버림
+  window.weeaMeter = (l, r) => { const t = tiles.find(x => x.c.k === snd); if (t && t.m && mOn === snd && Date.now() - mAt >= 400) meterPaint(t, [l, r]); };
+  window.weeaMeterFail = () => { metering = false; meterDead = true; status('소리 막대를 쓰려면 맥 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 녹음에서 Immanuel Studio를 켜고 앱을 다시 열어야 합니다.', 'err'); };
+  function top() {
+    meterSync(); if (!open) return; const on = tiles.some(good); if (on !== airWas) { airWas = on; setAir(on, true); }
+    const k = JSON.stringify(mvTk()); if (k !== tkWas) { tkWas = k; tkShow(); }
+  }
+  // ── 본부 일정 ── calendar.ics(본부행정실 공개 캘린더를 하루 한 번 받아 둔 것)에서 오늘부터 7일
+  let hq = null, hqAt = 0;
+  async function hqLoad() {
+    hqAt = Date.now();
+    try { const r = await fetch('calendar.ics?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const t = await r.text(); if (t.includes('BEGIN:VCALENDAR')) hq = t.replace(/\r/g, '').replace(/\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1); } } catch {}
+    hqDraw();
+  }
+  const unesc = x => x.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim(), dayNo = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  const when = v => {  // 20270102, 20270102T090000(서울), 20270102T000000Z
+    const m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z)?)?/.exec(v || ''); if (!m) return null;
+    const [, y, mo, d, h, mi, z] = m; return h === undefined ? { t: new Date(+y, mo - 1, +d), all: true } : { t: new Date(z ? Date.UTC(+y, mo - 1, +d, +h, +mi) : Date.parse(`${y}-${mo}-${d}T${h}:${mi}:00+09:00`)), all: false };
+  };
+  function hqDays(now = new Date()) {
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate()), first = dayNo(base), days = Array.from({ length: 7 }, (_, i) => ({ d: new Date(base.getFullYear(), base.getMonth(), base.getDate() + i), rows: [] }));
+    const ev = [], moved = new Set();
+    for (const e of hq || []) {
+      const g = k => (new RegExp('\\n' + k + '(?:;[^:\\n]*)?:(.*)').exec(e) || [])[1] || '';
+      const st = when(g('DTSTART')); if (!st) continue; const en = when(g('DTEND')), uid = g('UID'), rid = when(g('RECURRENCE-ID'));
+      if (rid) moved.add(uid + '|' + dayNo(rid.t));  // 반복 일정 중 한 번만 옮기거나 지운 날
+      if (g('STATUS') === 'CANCELLED') continue;
+      const len = st.all && en ? Math.max(1, dayNo(en.t) - dayNo(st.t)) : 1;
+      ev.push({ st, len, uid, rule: rid ? '' : g('RRULE'), ex: [...e.matchAll(/\nEXDATE(?:;[^:\n]*)?:(.*)/g)].flatMap(m => m[1].split(',')).map(v => when(v)).filter(Boolean).map(x => dayNo(x.t)), n: unesc(g('SUMMARY')), at: unesc(g('LOCATION')) });
+    }
+    const put = (e, s0) => { for (let i = 0; i < e.len; i++) { const k = s0 + i - first; if (k >= 0 && k < 7 && e.n) { const all = e.st.all, t = all ? 0 : e.st.t.getHours() * 60 + e.st.t.getMinutes(); if (!days[k].rows.some(r => r.t === t && r.n === e.n)) days[k].rows.push({ t, all, n: e.n, at: e.at }); } } };
+    for (const e of ev) {
+      const s0 = dayNo(e.st.t); if (!e.rule) { put(e, s0); continue; }
+      const q = Object.fromEntries(e.rule.split(';').map(x => x.split('='))), every = +q.INTERVAL || 1, until = q.UNTIL ? dayNo(when(q.UNTIL).t) : Infinity, WK = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+      const by = q.BYDAY ? q.BYDAY.split(',') : null, md = q.BYMONTHDAY ? q.BYMONTHDAY.split(',').map(Number) : null, t0 = e.st.t; let left = +q.COUNT || Infinity;
+      for (let n = s0; n <= Math.min(first + 6, until) && left > 0; n++) {
+        const u = new Date(n * 86400000), wd = u.getUTCDay(), dom = u.getUTCDate(), end = new Date(Date.UTC(u.getUTCFullYear(), u.getUTCMonth() + 1, 0)).getUTCDate();
+        const mon = (u.getUTCFullYear() - t0.getFullYear()) * 12 + u.getUTCMonth() - t0.getMonth();
+        const nth = by && by.some(b => { const m = /^([+-]?\d+)?(\w\w)$/.exec(b), k = +(m[1] || q.BYSETPOS || 0); return m[2] === WK[wd] && (!k || (k > 0 ? Math.ceil(dom / 7) === k : Math.ceil((end - dom + 1) / 7) === -k)); });
+        const hit = q.FREQ === 'DAILY' ? (n - s0) % every === 0
+          : q.FREQ === 'WEEKLY' ? (by ? by.includes(WK[wd]) : wd === t0.getDay()) && Math.floor((n - s0 + t0.getDay()) / 7) % every === 0
+          : q.FREQ === 'MONTHLY' ? mon % every === 0 && (by ? nth : md ? md.includes(dom) : dom === t0.getDate())
+          : q.FREQ === 'YEARLY' ? mon % (12 * every) === 0 && (by ? nth : dom === t0.getDate()) : n === s0;
+        if (!hit) continue; left--;
+        if (!e.ex.includes(n) && !moved.has(e.uid + '|' + n)) put(e, n);
+      }
+    }
+    days.forEach(x => x.rows.sort((a, b) => b.all - a.all || a.t - b.t));
+    return days;
+  }
+  window.hqDays = hqDays;
+  function hqDraw() {
+    if (!open) return; const now = new Date(), mins = now.getHours() * 60 + now.getMinutes(), el = (t, c, x) => { const e = document.createElement(t); e.className = c; if (x !== undefined) e.textContent = x; return e; };
+    if (!hq) { $('weekBody').replaceChildren(el('p', 'muted', '본부 일정을 불러오는 중이거나 불러오지 못했습니다.')); return; }
+    let nxt = false;
+    $('weekBody').replaceChildren(...hqDays(now).map(({ d, rows }, i) => {
+      const w = el('div', 'wd' + (i ? '' : ' now')); w.append(el('h3', '', `${i ? '' : '오늘 '}${d.getMonth() + 1}/${d.getDate()} (${d.getDay() ? WD[d.getDay()] : '주일'})`));
+      rows.forEach(r => {
+        const past = !i && !r.all && r.t + 60 < mins, e = el('div', 'we ' + (past ? 'past' : 'up')), at = r.all ? '종일' : pad(Math.floor(r.t / 60)) + ':' + pad(r.t % 60);
+        e.append(el('span', '', at), el('b', '', r.n), el('i', '', past ? '지남' : '')); e.title = r.n + (r.at ? ', ' + r.at : '');
+        if (!nxt && !r.all && !past && (i || r.t > mins)) { nxt = true; e.classList.add('nxt'); blinkSync(e); } w.append(e);
+      });
+      if (!rows.length) w.append(el('p', '', '일정 없음'));
+      return w;
+    }));
+  }
+  setInterval(() => { if (open && !document.hidden) Date.now() - hqAt > 1800000 ? hqLoad() : hqDraw(); }, 60000);
+  window.mvRefresh = () => { tiles.forEach(t => { if (!good(t)) { t.n = 0; load(t); } }); hqLoad(); };
+  window.mvShow = on => {
+    if (on === open) return; open = on; document.body.classList.toggle('weea', on);
+    document.querySelector('h1 b').lastChild.textContent = on ? 'Weea Live' : 'Immanuel Studio'; $('mvGo').textContent = on ? 'Immanuel Studio' : 'Weea Live';
+    $('hdLogo').src = on ? 'logo-weea.png' : 'logo.png'; $('wkT').textContent = on ? '본부 7일 일정' : '7일 편성표'; tkText = ''; tkWas = ''; airWas = false;
+    if (on) { back = window.studioSnd(); if (back) sndDo('mute'); setAir(false, true); MV.forEach(add); hqDraw(); hqLoad(); tkShow(); }
+    else {
+      shut(); tiles.forEach(t => t.el.remove()); tiles = []; snd = null; meterSync(); cdTick(Date.now()); if (back) { back = false; sndDo('unMute'); }
+      setAir(!!(home && home.live.length)); if (home) renderHome(); tkShow();
+    }
+    if (on) cdTick(Date.now()); fitTitle();
+  };
+  $('mvGo').onclick = () => { status(''); mvShow(!open); };
+  const box = $('mvU'), shut = () => { box.hidden = true; $('mvSet').setAttribute('aria-expanded', false); };
+  $('mvSet').onclick = () => {
+    if (!box.hidden) return shut();
+    box.innerHTML = MV.map(c => `<label for="mv_${c.k}">${c.n}</label><input id="mv_${c.k}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="youtube.com/@채널이름">`).join('') + '<p class="muted" role="status">유튜브 채널 주소를 넣습니다. 이 기기에만 저장됩니다.</p><div class="row"><button type="button" class="small c">닫기</button><button type="button" class="small ok">저장</button></div>';
+    MV.forEach(c => { $('mv_' + c.k).value = urls[c.k] || c.u; }); box.hidden = false; $('mvSet').setAttribute('aria-expanded', true); box.querySelector('.c').onclick = shut;
+    box.querySelector('.ok').onclick = () => {
+      const v = {}, p = box.querySelector('p'); for (const c of MV) { const x = $('mv_' + c.k).value.trim(); if (x && !parse(x)) { p.className = 'err'; p.textContent = c.n + ' 주소를 읽지 못했습니다. 유튜브 채널 주소인지 확인해야 합니다.'; return $('mv_' + c.k).focus(); } if (x && x !== c.u) v[c.k] = x; }
+      const old = urls; urls = v; save('mv_url', v); tiles.filter(t => (old[t.c.k] || '') !== (v[t.c.k] || '')).forEach(t => { if (snd === t.c.k) snd = null; t.seen = ''; t.a = addr(t.c); Object.assign(t, { from: 0, mv: 0, n: 0, err: false, lost: false, seen: '', v: null }); if (!t.a) { t.f.hidden = true; t.f.removeAttribute('src'); } draw(t); load(t); }); shut();
+    };
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { shut(); $('mvSet').focus(); } });
+}
 </script>
 </body>
 </html>
