@@ -136,10 +136,25 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         guard u.host == "studio.youtube.com" else { NSWorkspace.shared.open(u); return }
         if let dir = savedProfile() ?? churchProfile() { openChrome(u, dir) } else { askProfile(u) }
     }
+    // 크롬이 켜져 있으면 크롬 실행 파일에 주소만 넘김(받은 크롬이 그 프로필로 탭을 열고, 넘긴 쪽은 바로 끝남).
+    // 꺼져 있으면 맥의 평소 방식으로 켬. "open -n"은 켜진 크롬 옆에 하나를 더 띄우려 하므로 쓰지 않음
     func openChrome(_ u: URL, _ dir: String) {
+        let id = "com.google.Chrome", args = ["--profile-directory=" + dir, u.absoluteString]
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+            tell("크롬을 열지 못했습니다", "이 맥에서 구글 크롬을 찾지 못했습니다."); return
+        }
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        p.arguments = ["-na", "Google Chrome", "--args", "--profile-directory=" + dir, u.absoluteString]
+        if NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty {
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+            p.arguments = ["-a", app.path, "--args"] + args
+        } else {
+            p.executableURL = app.appendingPathComponent("Contents/MacOS/Google Chrome")
+            p.arguments = args
+            p.terminationHandler = { _ in DispatchQueue.main.async {
+                NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.activate(options: [])
+            } }
+        }
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
         do { try p.run() } catch { tell("크롬을 열지 못했습니다", error.localizedDescription) }
     }
     func tell(_ m: String, _ i: String) {
