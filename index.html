@@ -194,7 +194,6 @@
   #copyFallback { order:4; }
   #cards { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; padding:4px; margin-bottom:24px; }
   .bc { --c:#5b6169; display:flex; flex-direction:column; min-width:0; margin:0; background:#0b0c0e; border:0; border-radius:8px; padding:9px; box-shadow:0 0 0 4px var(--c), 0 0 20px color-mix(in srgb, var(--c) 35%, transparent); }
-  @media (max-width:699px) { .bc.later { display:none; } }  /* 아이폰은 아래 편성표에 나오므로 카드를 줄임 */
   .bc.pgm { --c:#f0261a; } .bc.nx { --c:#2fbf64; } .bc.tmp { --c:#ffc93f; }
   .bc .pic { aspect-ratio:16/9; border-radius:3px; overflow:hidden; display:grid; place-items:center; text-align:center; padding:0; background:linear-gradient(160deg,#31456b,#1a2540); color:#e3eaf7; font-size:20px; font-weight:600; }
   .bc .pic img { display:block; width:100%; height:100%; object-fit:cover; margin:0; border-radius:0; }
@@ -274,7 +273,7 @@
   @keyframes tkFlash { 0% { background:#d3200f; box-shadow:0 0 18px #ff3b2acc; } 50% { background:#3c0703; box-shadow:0 0 4px #ff3b2a66; } }
   @media (prefers-reduced-motion:reduce) { #autoStat.fail { animation:none; background:#b51a0c; } #autoStat { height:auto; min-height:46px; white-space:normal; } #autoStat .run { animation:none; width:auto; padding:8px 12px; } #autoStat .run > :last-child { display:none; } }
   @media (min-width:700px) and (max-width:999px) { #tabs button { font-size:15px; padding-left:4px; padding-right:4px; gap:5px; } }
-  @media (max-width:999px) { .bc.fill { display:none; } }
+  @media (min-width:700px) and (max-width:999px) { .bc.fill { display:none; } }
   @media (min-width:1000px) and (max-width:1399px) { #topBar { --g:min(440px, 41vw); } #air { width:130px; height:62px; font-size:29px; } #clocks { gap:8px; } #topBar #cd { height:62px; padding:0 12px; } #topBar #cd svg { height:30px; } #topBar #cdL { font-size:17px; } #tabs button { flex-basis:130px; font-size:16px; } #clock { height:62px; padding:0 14px; } #clock svg { height:42px; } #autoStat { height:62px; font-size:21px; } h1 { font-size:clamp(34px,3.4vw,44px); } }
   @media (min-width:1000px) and (max-width:1199px) { #clock { padding:0 10px; } #clock svg { height:34px; } #topBar #cd svg { height:26px; } #tabs button { font-size:15px; gap:5px; padding:4px; } }
   /* 맥: 카드는 늘 세 칸 크기, 썸네일은 정확히 16:9. 창을 아래로 늘리거나 편성이 늘면 편성표만 늘어남. 메뉴를 바꿔도 위쪽은 그대로 */
@@ -680,6 +679,21 @@
   }
   @media (min-width:700px) and (max-width:799px) and (min-height:900px) and (pointer:coarse) { #week .wd h3:not(#_) { font-size:14px; } #week .we.we:not(#_), #week .we.we b:not(#_) { font-size:14px; } #week .we.we b:not(#_) { letter-spacing:-.085em; } #week .we.we i:not(#_) { font-size:12px; } }
 /*CALMEND*/
+/* 아직 세팅 전인 예배: 그림이 원래 색에서 회색으로 서서히 바뀌었다 돌아오고(4.8초) 그 위에 "세팅 전". 세팅이 끝나면 원래 색 그대로 */
+@keyframes yetGray { 0%, 12%, 100% { filter:none; } 50%, 62% { filter:grayscale(.9) brightness(.6); } }
+#cards#cards .bc.yet { --c:#8b949e; } #cards#cards .bc.yet .bd { background:#23272c; color:#c3c9d0; }
+#cards#cards .bc.yet .pic { position:relative; } #cards#cards .bc.yet .pic img { animation:yetGray 4.8s ease-in-out infinite; animation-delay:var(--yb, 0s); }
+#cards#cards .bc.yet .pic::after { content:attr(data-yet); position:absolute; right:8px; bottom:8px; padding:.2em .7em; border:1.5px solid #ffc857; border-radius:7px; background:#000c; color:#ffc857; font-size:clamp(14px,1em,20px); font-weight:700; line-height:1.3; }
+/* 아이폰: 카드를 옆으로 밀어 다음 예약 방송을 봄. 아래 점이 몇 번째인지 알려 줌. 방금 끝난 방송은 위에 그대로 붙어 있음 */
+#cDots { display:none; }
+@media (max-width:699px) {
+  #cards#cards:not(.lv3) { --cg:12px; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:100%; gap:22px var(--cg); padding:12px 20px 14px; margin:-8px -16px 4px; scroll-padding:0 20px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; }
+  #cards#cards:not(.lv3)::-webkit-scrollbar { display:none; } #cards#cards:not(.lv3) .bc:not(.end) { grid-row:2; scroll-snap-align:start; scroll-snap-stop:always; }
+  #cards#cards:not(.lv3):not(:has(.end)) .bc { grid-row:1; } #cards#cards:not(.lv3) .end { grid-row:1; grid-column:1 / span var(--m); position:sticky; left:0; width:calc(100vw - 40px); z-index:2; }
+  .cArr { display:none !important; } #cDots:not(:empty) { display:flex; justify-content:center; gap:8px; margin:0 0 18px; } #cDots i { width:7px; height:7px; border-radius:50%; background:#4a5058; } #cDots i.on { background:#e6e9ec; }
+}
+@media (prefers-reduced-motion:reduce) { #cards#cards .bc.yet .pic img { animation:none; filter:grayscale(.9) brightness(.6); } }
+#cards#cards .bc.yet h3 { color:#a4abb3; }
   /* 한눈: 아이폰에서만. 메뉴의 "한눈"을 누르면 화면 전체를 덮고, 집 아이콘으로 돌아감 */
   #tabs#tabs #eyeBtn { display:none; } html.eyeOn #tabs#tabs #eyeBtn { display:flex; }
   @media (max-width:699px) { html.eyeOn #tabs#tabs { gap:5px; padding-left:max(8px, env(safe-area-inset-left)); padding-right:max(8px, env(safe-area-inset-right)); } html.eyeOn #tabs#tabs button { font-size:13.5px; letter-spacing:-.04em; } }
@@ -721,7 +735,7 @@
 
 <div id="cardWrap" data-v="home"><section id="cards" aria-label="방송"></section>
 <button type="button" class="cArr" id="cPrev" aria-label="이전 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-<button type="button" class="cArr" id="cNext" aria-label="다음 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<button type="button" class="cArr" id="cNext" aria-label="다음 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div id="cDots" aria-hidden="true"></div></div>
 
 <section class="card" id="week" data-v="home"><div class="wkH"><h2>7일 편성표</h2><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
@@ -878,7 +892,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-01-5';
+const VERSION = '2027-01-01-6';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1289,7 +1303,7 @@ async function openRef() {
       if (openBusy()) { openDue = true; return; }
       openAt = lastCheck = Date.now(); Object.keys(plAsk).forEach(k => delete plAsk[k]); loadAuto();
       await loadKeep();
-      if (!tkNote || tkNote.cls === 'busy') status('새로고침했습니다.', 'ok');
+      if (tkNote && tkNote.cls === 'busy') status('');  // 다시 열면 늘 새로고침하므로 알리지 않음
       return;
     } catch (e) {
       if (n || document.hidden) { openAt = 0; if (document.hidden) status(''); else status(e.message, 'err'); return; }
@@ -1463,8 +1477,14 @@ $('relayOffBtn').onclick = () => {
   relayArm = 0; b.textContent = '연결 끊기'; setRelay(null); $('relayMsg').textContent = '연결을 끊었습니다. 다음부터 구글 로그인을 씁니다.';
 };
 // 카드 넘기기: 더 있는 쪽에만 화살표. 방송 중 화면은 왼쪽에 붙어 있는 방송 화면 옆에서 시작
+const cPhone = matchMedia('(max-width:699px)');
+function cDots(c) {  // 아이폰의 점
+  const l = cPhone.matches && !c.classList.contains('lv3') ? [...c.querySelectorAll('.bc:not(.end)')] : [], n = l.length > 1 ? l.length : 0, d = $('cDots');
+  if (d.children.length !== n) d.replaceChildren(...Array.from({ length: n }, () => document.createElement('i')));
+  const at = n && Math.round(c.scrollLeft / (l[1].offsetLeft - l[0].offsetLeft || 1)); [...d.children].forEach((e, i) => e.classList.toggle('on', i === Math.min(n - 1, at)));
+}
 function cArr() {
-  const c = $('cards'), over = c.classList.contains('more') && c.scrollWidth - c.clientWidth > 4;
+  cDots($('cards')); const c = $('cards'), over = c.classList.contains('more') && c.scrollWidth - c.clientWidth > 4;
   $('cPrev').hidden = !over || c.scrollLeft <= 4; $('cNext').hidden = !over || c.scrollLeft + c.clientWidth >= c.scrollWidth - 4;
   const card = c.querySelector('.bc:not(.pgm)'), pic = card && card.querySelector('.pic'); if (!over || !pic) return;
   const pg = c.classList.contains('onair') && c.querySelector('.pgm'), tv = pg && getComputedStyle(pg).position === 'sticky' && pg, y = card.offsetTop + pic.offsetTop + pic.offsetHeight / 2;
@@ -2680,13 +2700,14 @@ function renderHome() {
   cutShow(); cutScan().catch(() => {});
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const cards = homeCards(), turn = ++homeTurn, onAir = cards.some(c => c.k === 'pgm'), shown = onAir ? [...cards.filter(c => c.k === 'pgm'), ...(lvWide.matches ? cards.filter(c => c.k !== 'pgm' && c.k !== 'end').slice(0, 2) : [])] : cards;  // 방송 중에는 방송 화면과 다음 방송 둘. 좁은 화면은 방송 화면만
-  $('cards').className = (onAir || cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (onAir ? ' lv3' : ''); $('cards').style.setProperty('--n', onAir ? 2 : cards.length);
+  $('cards').className = (onAir || cards.filter(c => !c.fill).length > 2 ? 'c3' : '') + (onAir ? ' lv3' : ''); $('cards').style.setProperty('--n', onAir ? 2 : cards.length); $('cards').style.setProperty('--m', Math.max(1, cards.filter(c => c.k !== 'end').length));
   const side = shown.length, room = 3, keepX = $('cards').scrollLeft; $('cards').classList.toggle('more', side > room);
   const els = shown.map(c => {
     const tvId = c.k === 'pgm' && [c.b.id, c.b.snippet.title, c.b.status.privacyStatus].join('|'); if (tvId && tvKeep && tvKeep.id === tvId && tvKeep.el.isConnected) return tvKeep.el;
     const el = mk('article', 'bc ' + (c.k || (c.b ? '' : 'later')) + (c.fill ? ' fill' : '')), pic = mk('div', 'pic'), box = mk('div', 'in'), hd = mk('div', 'hd'), bt = mk('div', 'bt'), b = c.b;
+    const yet = !!c.o && !c.ok && c.k !== 'pgm' && c.k !== 'end'; if (yet) { el.classList.add('yet'); pic.dataset.yet = setting === resKey(c.o) ? '세팅하는 중' : '세팅 전'; }  // 그림과 제목은 미리 보여 주는 것이므로 다 된 것과 구별
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없습니다';
-    const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
+    const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { pic.style.setProperty('--yb', -(Date.now() % 4800) + 'ms'); if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
     const mineTh = !b || c.quick || c.old || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v, tvMask(v)); pic.classList.add('tv'); }
