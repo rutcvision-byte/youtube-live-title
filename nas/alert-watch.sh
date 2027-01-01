@@ -57,11 +57,11 @@ fi
 curl -fsS -m 30 --retry 2 -o "$W/alerts" "$ALERTS?t=$(date +%s)" && head -n 1 "$W/alerts" | grep -q '^#' || { say '경고 목록을 읽지 못함'; exit 6; }
 open_cal || exit 5
 
-# 지금 있는 경고 보내기 (w-로 시작하는 줄: id<탭>제목<탭>내용)
+# 지금 있는 경고(w-)와 주일 1부 제목 바꿈 알림(part1-) 보내기. 한 줄: id<탭>제목<탭>내용
 RC=0; : > "$W/keep"
 TAB=$(printf '\t')
 while IFS="$TAB" read -r id title body; do
-  case "$id" in w-*) ;; *) continue;; esac
+  case "$id" in w-*|part1-*) ;; *) continue;; esac
   name="live-$(printf '%s' "$id" | md5sum | cut -c1-16)"
   echo "$name" >> "$W/keep"
   put "$name" "$title" "$body" || RC=5
