@@ -38,13 +38,18 @@ final class Meter: NSObject, SCStreamOutput, SCStreamDelegate {
     var level: ((Float, Float) -> Void)?
     var failed: (() -> Void)?
     private var stream: SCStream?
-    private var want = false, starting = false
+    private var want = false, starting = false, asked = false
     private var last = 0.0
     private let queue = DispatchQueue(label: "local.immanuel.studio.meter")
 
     func start() {
         want = true
         guard stream == nil, !starting else { return }
+        // 권한이 없으면 맥에 허용 창을 한 번 띄워 달라고 함(이때 설정의 목록에도 올라감). 허용한 뒤에는 앱을 다시 열어야 함
+        guard CGPreflightScreenCaptureAccess() else {
+            if !asked { asked = true; CGRequestScreenCaptureAccess() }
+            failed?(); return
+        }
         starting = true
         Task { @MainActor in
             defer { starting = false }
