@@ -1,6 +1,7 @@
 // 임마누엘교회 유튜브 앱을 담는 맥 전용 창. 크기 고정, 열 때마다 모니터 한가운데.
 import Cocoa
 import WebKit
+import ScreenCaptureKit
 
 let home = URL(string: "https://rutcvision-byte.github.io/youtube-live-title/")!
 let frameSize = NSSize(width: 2097, height: 1191)  // 정해 둔 창 크기
@@ -32,13 +33,71 @@ final class Web: WKWebView {
     override func mouseDown(with e: NSEvent) { down = e; super.mouseDown(with: e) }
 }
 
+// 좌우 소리 크기 재기: 화면의 "Weea Live"에서 소리를 켠 동안만 맥에서 나는 소리를 받아 크기만 계산함. 녹음하거나 저장하지 않음
+final class Meter: NSObject, SCStreamOutput, SCStreamDelegate {
+    var level: ((Float, Float) -> Void)?
+    var failed: (() -> Void)?
+    private var stream: SCStream?
+    private var want = false, starting = false
+    private var last = 0.0
+    private let queue = DispatchQueue(label: "local.immanuel.studio.meter")
+
+    func start() {
+        want = true
+        guard stream == nil, !starting else { return }
+        starting = true
+        Task { @MainActor in
+            defer { starting = false }
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+                guard let display = content.displays.first else { return }
+                let c = SCStreamConfiguration()
+                c.capturesAudio = true; c.excludesCurrentProcessAudio = false; c.sampleRate = 48000; c.channelCount = 2
+                c.width = 2; c.height = 2; c.minimumFrameInterval = CMTime(value: 1, timescale: 1)  // 화면 그림은 쓰지 않으므로 가장 작게
+                let s = SCStream(filter: SCContentFilter(display: display, excludingWindows: []), configuration: c, delegate: self)
+                try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
+                try s.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue)
+                try await s.startCapture()
+                if want { stream = s } else { try? await s.stopCapture() }
+            } catch { NSLog("meter: %@", error.localizedDescription); failed?() }
+        }
+    }
+    func stop() {
+        want = false
+        guard let s = stream else { return }
+        stream = nil
+        s.stopCapture { _ in }
+    }
+    func stream(_ s: SCStream, didStopWithError error: Error) { DispatchQueue.main.async { self.stream = nil } }
+    func stream(_ s: SCStream, didOutputSampleBuffer b: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .audio, b.isValid else { return }
+        var peak: [Float] = [0, 0]
+        try? b.withAudioBufferList { list, _ in
+            for (ch, buf) in list.enumerated() where ch < 2 {
+                guard let d = buf.mData else { continue }
+                let n = Int(buf.mDataByteSize) / MemoryLayout<Float>.size, p = d.bindMemory(to: Float.self, capacity: n)
+                for i in 0..<n { peak[ch] = max(peak[ch], abs(p[i])) }
+            }
+            if list.count == 1 { peak[1] = peak[0] }
+        }
+        let now = CACurrentMediaTime()
+        guard now - last > 0.06 else { return }
+        last = now
+        // -60dB에서 0dB까지를 0에서 1로
+        let v = peak.map { $0 > 0 ? max(0, min(1, (20 * log10($0) + 60) / 60)) : 0 }
+        DispatchQueue.main.async { self.level?(v[0], v[1]) }
+    }
+}
+
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var web: Web!
+    let meter = Meter()
     var full: Bool { window.styleMask.contains(.fullScreen) }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == home.host else { return }
+        if m.name == "meter" { if m.body as? String == "on" { meter.start() } else { meter.stop() }; return }
         if m.name == "icon" { if let i = m.body as? String, icons.contains(i) { UserDefaults.standard.set(i, forKey: "icon"); showIcon(changed: true) }; return }
         guard NSEvent.pressedMouseButtons & 1 == 1, !full, let e = web.down else { return }
         window.performDrag(with: e)
@@ -64,6 +123,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         c.preferences.isElementFullscreenEnabled = true
         c.userContentController.add(self, name: "drag")
         c.userContentController.add(self, name: "icon")
+        c.userContentController.add(self, name: "meter")
+        meter.level = { [weak self] l, r in self?.web.evaluateJavaScript("window.weeaMeter && weeaMeter(\(l), \(r))") }
+        meter.failed = { [weak self] in self?.web.evaluateJavaScript("window.weeaMeterFail && weeaMeterFail()") }
         web = Web(frame: .zero, configuration: c)
         web.navigationDelegate = self
         web.uiDelegate = self
