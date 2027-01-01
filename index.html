@@ -2907,7 +2907,7 @@ const MV = [
     try { v = await find(t); } catch {} t.busy = false; if (!tiles.includes(t)) return;
     Object.assign(t, { v, st: null, pos: -1, mv: 0, from: 0, err: false, heard: false, at: Date.now(), nudge: false, free: false });
     if (!v && !t.a.c) { t.f.hidden = true; return draw(t); }
-    t.f.hidden = false; t.f.src = YT + '/embed/' + (v || 'live_stream') + '?' + (v ? '' : 'channel=' + t.a.c + '&') + 'autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0'; draw(t);
+    t.f.hidden = false; t.f.src = YT + '/embed/' + (v || 'live_stream') + '?' + (v ? '' : 'channel=' + t.a.c + '&') + 'autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0' + (matchMedia('(pointer:coarse)').matches ? '' : '&controls=0'); draw(t);  // 아이폰, 아이패드는 화면 안의 소리 단추가 필요할 수 있어 남김
   }
   const good = t => t.from && Date.now() - t.mv < 8000;
   function state(t) {
