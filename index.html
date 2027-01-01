@@ -679,10 +679,9 @@
   }
   @media (min-width:700px) and (max-width:799px) and (min-height:900px) and (pointer:coarse) { #week .wd h3:not(#_) { font-size:14px; } #week .we.we:not(#_), #week .we.we b:not(#_) { font-size:14px; } #week .we.we b:not(#_) { letter-spacing:-.085em; } #week .we.we i:not(#_) { font-size:12px; } }
 /*CALMEND*/
-/* 아직 세팅 전인 예배: 그림이 원래 색에서 회색으로 서서히 바뀌었다 돌아오고(4.8초) 그 위에 "세팅 전". 세팅이 끝나면 원래 색 그대로 */
-@keyframes yetGray { 0%, 12%, 100% { filter:none; } 50%, 62% { filter:grayscale(.9) brightness(.6); } }
+/* 아직 세팅 전인 예배: 그림 위에 "세팅 전" 표시. 세팅이 끝나면 없어짐 */
 #cards#cards .bc.yet { --c:#8b949e; } #cards#cards .bc.yet .bd { background:#23272c; color:#c3c9d0; }
-#cards#cards .bc.yet .pic { position:relative; } #cards#cards .bc.yet .pic img { animation:yetGray 4.8s ease-in-out infinite; animation-delay:var(--yb, 0s); }
+#cards#cards .bc.yet .pic { position:relative; }
 #cards#cards .bc.yet .pic::after { content:attr(data-yet); position:absolute; right:8px; bottom:8px; padding:.2em .7em; border:1.5px solid #ffc857; border-radius:7px; background:#000c; color:#ffc857; font-size:clamp(14px,1em,20px); font-weight:700; line-height:1.3; }
 /* 아이폰: 카드를 옆으로 밀어 다음 예약 방송을 봄. 아래 점이 몇 번째인지 알려 줌. 방금 끝난 방송은 위에 그대로 붙어 있음 */
 #cDots { display:none; }
@@ -692,29 +691,12 @@
   #cards#cards:not(.lv3):not(:has(.end)) .bc { grid-row:1; } #cards#cards:not(.lv3) .end { grid-row:1; grid-column:1 / span var(--m); position:sticky; left:0; width:calc(100vw - 40px); z-index:2; }
   .cArr { display:none !important; } #cDots:not(:empty) { display:flex; justify-content:center; gap:8px; margin:0 0 18px; } #cDots i { width:7px; height:7px; border-radius:50%; background:#4a5058; } #cDots i.on { background:#e6e9ec; }
 }
-@media (prefers-reduced-motion:reduce) { #cards#cards .bc.yet .pic img { animation:none; filter:grayscale(.9) brightness(.6); } }
 #cards#cards .bc.yet h3 { color:#a4abb3; }
-  /* 한눈: 아이폰에서만. 메뉴의 "한눈"을 누르면 화면 전체를 덮고, 집 아이콘으로 돌아감 */
-  #tabs#tabs #eyeBtn { display:none; } html.eyeOn #tabs#tabs #eyeBtn { display:flex; }
-  @media (max-width:699px) { html.eyeOn #tabs#tabs { gap:5px; padding-left:max(8px, env(safe-area-inset-left)); padding-right:max(8px, env(safe-area-inset-right)); } html.eyeOn #tabs#tabs button { font-size:13.5px; letter-spacing:-.04em; } }
-  #eye { --c:#b5e08c; position:fixed; inset:0; z-index:200; box-sizing:border-box; padding:max(40px, env(safe-area-inset-top) + 25px) max(24px, env(safe-area-inset-right)) 0 max(30px, env(safe-area-inset-left)); background:linear-gradient(#111 0, #2c2c2c 30%, #262626 50%, #131313 78%, #050505 100%); color:#f5f6f3; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; font-family:"Apple SD Gothic Neo",sans-serif; } #eye[hidden] { display:none; }
-  #eyeT { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  #eyeA, #eyeN { color:var(--c); letter-spacing:-.02em; line-height:1.22; white-space:nowrap; } #eyeA { font-size:22px; font-weight:600; } #eyeN { font-size:30px; font-weight:700; }
-  #eyeD { margin-top:20px; } #eyeD svg { display:block; overflow:visible; }
-  #eyeR { margin-top:42px; display:grid; grid-template-columns:max-content minmax(max-content, 1fr); row-gap:.68em; font-size:25px; font-weight:600; letter-spacing:-.03em; line-height:1.25; } #eyeR div { display:grid; grid-column:1/3; grid-template-columns:subgrid; }
-  #eyeR span { white-space:nowrap; } #eyeR span:first-child { color:#9a9d98; padding-right:.6em; min-width:4.72em; box-sizing:border-box; } #eyeR span:only-child { grid-column:1/3; padding:0; width:0; min-width:100%; white-space:normal; word-break:keep-all; text-wrap:balance; color:inherit; }
-  #eyeR .k1, #eyeR .k1 span { color:#ffd23f; } #eyeR .k2, #eyeR .k2 span { color:#ff6a5e; } #eyeR .k3, #eyeR .k3 span { color:#75786f; } #eyeR .k1 { animation:eyeB 2.4s ease-in-out infinite; } #eyeR .k2 { animation:eyeB 1.2s ease-in-out infinite; } #eyeR .k4 { animation:eyeS 1.8s ease-in-out infinite; }
-  @keyframes eyeB { 50% { opacity:.24; } } @keyframes eyeS { 50% { opacity:.55; } }
-  #eyeH { position:absolute; left:50%; bottom:max(10px, env(safe-area-inset-bottom) - 6px); width:64px; height:52px; margin:0 0 0 -32px; padding:0; display:grid; place-items:center; background:none !important; border:0; box-shadow:none !important; } #eyeH::before, #eyeH::after { display:none !important; } #eyeH svg { width:22px; height:22px; fill:none; stroke:#8b939d; stroke-width:1.7; stroke-linejoin:round; }
-  /* 가로: 왼쪽은 이름과 큰 글씨, 오른쪽은 줄 */
-  @media (orientation:landscape) { #eye { padding-top:0; display:grid; grid-template-columns:minmax(0, 330px) minmax(0, 1fr); grid-template-rows:1fr auto auto auto 1fr; column-gap:38px; padding-bottom:36px; padding-left:max(24px, env(safe-area-inset-left) + 11px); } #eye > * { grid-column:1; } #eyeA { grid-row:2; } #eyeN { grid-row:3; } #eyeD { grid-row:4; margin-top:16px; } #eyeR { grid-column:2; grid-row:1/6; align-self:center; margin:0; font-size:29px; row-gap:.6em; } #eyeH { bottom:max(2px, env(safe-area-inset-bottom) - 16px); height:44px; } }
-  @media (prefers-reduced-motion:reduce) { #eyeR div { animation:none !important; } }
 </style>
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" id="eyeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16M4 19h16"/></svg>한눈</button><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
-<section id="eye" aria-label="한눈" hidden><h2 id="eyeT"></h2><div id="eyeA"></div><div id="eyeN"></div><div id="eyeD" role="img"></div><div id="eyeR" aria-live="polite"></div><button type="button" id="eyeH" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/></svg></button></section>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="pane">
 
@@ -892,7 +874,7 @@
 </div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-01-6';
+const VERSION = '2027-01-01-7';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1276,11 +1258,11 @@ async function autoCheck(force) {
   if (!same) status('방송 상태가 바뀌어서 목록을 새로 불러왔습니다.', 'ok'); else if (tkNote && tkNote.cls === 'busy') status('');
 }
 setInterval(() => autoCheck().catch(() => {}), 20000);
-// 새 버전이 올라와 있으면 화면을 통째로 다시 엶. 글씨만 보는 화면(한눈)이었으면 다시 연 뒤에도 그 화면으로
+// 새 버전이 올라와 있으면 화면을 통째로 다시 엶.
 async function verCheck() {
   let v = ''; try { v = (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(4000) }).then(r => r.ok ? r.text() : '')).trim(); } catch {}
   if (!v || v === VERSION || sessionStorage.getItem('yt_reloaded') === v || openBusy()) return false;
-  sessionStorage.setItem('yt_reloaded', v); if (!$('eye').hidden) sessionStorage.setItem('yt_eye', '1');
+  sessionStorage.setItem('yt_reloaded', v);
   location.replace(location.pathname + '?v=' + encodeURIComponent(v)); return true;
 }
 verCheck();
@@ -2047,7 +2029,7 @@ function ptrRun() {
 addEventListener('touchstart', e => {
   const t = e.touches[0], w = e.target.closest('#weekBody');
   if (e.touches.length > 1) { ptrEnd(); return; }
-  ptrY = !ptrBusy && scr().scrollTop <= 0 && !(w && w.scrollTop > 0) && !e.target.closest('#eye, #autoStat, #tabs, #cutMenu, input, textarea, select') ? t.clientY : null; ptrX = t.clientX; ptrOn = ptrGo = false;
+  ptrY = !ptrBusy && scr().scrollTop <= 0 && !(w && w.scrollTop > 0) && !e.target.closest('#autoStat, #tabs, #cutMenu, input, textarea, select') ? t.clientY : null; ptrX = t.clientX; ptrOn = ptrGo = false;
 }, { passive: true });
 addEventListener('touchmove', e => {
   if (ptrY === null) return;
@@ -2707,7 +2689,7 @@ function renderHome() {
     const el = mk('article', 'bc ' + (c.k || (c.b ? '' : 'later')) + (c.fill ? ' fill' : '')), pic = mk('div', 'pic'), box = mk('div', 'in'), hd = mk('div', 'hd'), bt = mk('div', 'bt'), b = c.b;
     const yet = !!c.o && !c.ok && c.k !== 'pgm' && c.k !== 'end'; if (yet) { el.classList.add('yet'); pic.dataset.yet = setting === resKey(c.o) ? '세팅하는 중' : '세팅 전'; }  // 그림과 제목은 미리 보여 주는 것이므로 다 된 것과 구별
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없습니다';
-    const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { pic.style.setProperty('--yb', -(Date.now() % 4800) + 'ms'); if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
+    const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
     const mineTh = !b || c.quick || c.old || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v, tvMask(v)); pic.classList.add('tv'); }
@@ -2858,132 +2840,6 @@ $('addPreset').onclick = () => {
   const p = getPresets(); if (!p.includes(t)) { p.push(t); setPresets(p); status('프리셋에 추가했습니다.', 'ok'); }
 };
 renderPresets();
-// ── 한눈 (아이폰에서만) ── 지금 방송이 어떤지 큰 글씨 하나와 몇 줄로 보여 줌. 초록은 정상, 노랑은 주의, 빨강은 경고
-{
-const eOn = /iPhone/.test(navigator.userAgent), eEl = $('eye'), eCalm = matchMedia('(prefers-reduced-motion:reduce)');
-document.documentElement.classList.toggle('eyeOn', eOn);
-const eHm = t => { t = new Date(t); return t.getHours() + '시' + (t.getMinutes() ? ' ' + t.getMinutes() + '분' : ''); };
-const eAp = t => { t = new Date(t); return (t.getHours() < 12 ? '오전 ' : '오후 ') + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0'); };
-const eName = c => c.o ? c.o.svc : noEng(shortTitle(c.b)).trim(), eLen = m => m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '');
-// 자동화가 실패했거나 멈춘 것. 전광판(renderMon, tkAuto)과 같은 기준
-function eAuto() {
-  if (autoData && autoData.kind === 'error') return '자동화 확인 필요';
-  if (monRun && Date.now() - Date.parse(monRun.created_at) > 7200000) return '자동화 멈춤';
-  const day = n => new Date(Date.now() + 9 * 3600000 - n * 86400000).toISOString().slice(0, 10), v = [day(0), day(1)].flatMap(d => Object.values((monDays || {})[d] || {})).find(v => v.s === 'fail');
-  return v ? noDot(v.label).replace('다음 날 ', '') + ' 실패' : '';
-}
-// 예약과 썸네일 두 줄. 줄은 [글, 종류], 종류: 0 정상, 1 주의, 2 경고, 3 아직, 4 하는 중
-function eReady(c, named) {
-  const pre = named ? eName(c) + ' ' : '', soon = c.t - Date.now() < 1800000 && c.t < 8e15, wait = (x, bad) => [x, soon ? 1 : 3];
-  if (c.box) {
-    const m = c.sub.match(/(오늘|내일|\S+\)) (\d\d):(\d\d)\S*(?: 사이)? 자동 세팅/), th = /"thumb":\s*1/.test(c.b.snippet.description || '');
-    if (c.make) return [[pre + '등록 완료', 0], ...(Date.now() < +c.late ? [[eHm(c.late) + '까지 기다림', 3], ['유튜브 방송 기다리는 중', 3]] : [['방송 만들기 필요', 2], ['집을 눌러 방송 만들기', 2]])];
-    return [[pre + '등록 완료', 0], m ? [(m[1] === '오늘' ? '' : m[1] + ' ') + eHm(new Date(2000, 0, 1, m[2], m[3])) + ' 자동 세팅', 3] : wait('자동 세팅 기다리는 중'), th ? ['썸네일 준비됨', 0] : ['썸네일 없음', 1]];
-  }
-  if (!c.b) return [wait(pre + '예약 전'), wait('썸네일 세팅 전')];
-  const r = [pre + '예약 완료', 0];
-  if (setting && c.o && setting === resKey(c.o)) return [r, ['썸네일 세팅 중', 4]];
-  if (!c.ok) return [r, wait('썸네일 세팅 전')];
-  return [r, c.k === 'tmp' ? ['세팅 완료', 0] : /확인이 필요/.test(c.sub) ? ['썸네일 확인 필요', 1] : /썸네일 세팅 완료/.test(c.sub) ? ['썸네일 완료', 0] : wait('썸네일 세팅 전')];
-}
-function eState() {
-  const now = Date.now(), mk = (k, w, t, rows, at) => { const lvl = rows.some(r => r[1] === 2) ? 2 : rows.some(r => r[1] === 1) ? 1 : 0; return { k, t, rows, lvl, at, w: k === 'live' ? w : lvl === 2 ? '경고' : lvl ? '주의' : w }; };
-  if (!token || now > tokenExp) return mk('off', '', '방송 확인 못 함', [['로그인이 필요합니다', 1], ['아래 집을 눌러 로그인', 3]]);
-  if (!home || now - tkOk > 150000) return now - eSeen < 15000 ? { k: 'load', w: '', t: '방송 확인 중', rows: [], lvl: 0 } : mk('off', '', '방송 확인 못 함', [['유튜브 연결 안 됨', 1], ['인터넷 연결 확인', 3]]);
-  const b = home.live[0], auto = eAuto();
-  if (b) {
-    const p = readTitle(b.snippet.title), nm = p.svc && p.svc !== '조찬' ? p.svc : noEng(shortTitle(b)).trim(), st0 = +new Date(b.snippet.actualStartTime || now), min = Math.max(0, Math.floor((now - st0) / 60000)), d = lv && lv.id === b.id ? lv : null, st = d ? lvStat(d) : 'wait';
-    // 예배 끝에 장비를 끄면 유튜브가 방송을 닫기까지 잠깐 신호만 없음. 45분이 넘은 방송은 처음 2분은 경고 대신 주의로 봄
-    const end = st === 'off' && min >= 45 && now - (d.offAt || now) < 120000, rows = [[(min ? eLen(min) + '째' : '방금 시작한') + ' 방송', 0]];
-    rows.push(st === 'off' ? end ? ['송출 신호 멈춤', 1] : ['송출 끊김', 2] : [LV_ST[st], { good: 0, ok: 1, bad: 2, lost: 1 }[st] ?? 3]);
-    if (end) rows.push(['끝나는 중인지 확인', 1]); else if ((st === 'ok' || st === 'bad') && d.is.length) rows.push([d.is[0], st === 'bad' ? 2 : 1]);
-    rows.push(!d || !d.vAt || now - d.vAt > 120000 ? ['시청자 확인 중', 3] : d.n === null ? ['시청자 수 없음', 3] : [d.n.toLocaleString() + '명 시청', 0]);
-    if (auto) rows.push([auto, 1]); else if (rows.length < 4 && endSvc(b)) rows.push(['재생목록 이동 전', 3]);
-    return mk('live', st === 'off' && !end ? '끊김' : st === 'bad' ? '오류' : st === 'ok' || end ? '주의' : 'ON', nm + ' 방송 중', rows, st0);
-  }
-  const miss = tkMissed(); if (miss) return mk('miss', '', miss.svc + ' 방송 안 됨', [['시작 신호 없음', 2], ['HELO 확인', 2]]);
-  const cards = homeCards(), end = cards.find(c => c.k === 'end') || endedCard(), next = cards.filter(c => c.k !== 'end' && c.t < 8e15).sort((x, y) => x.t - y.t)[0];
-  const e = end && +new Date(end.b.snippet.actualEndTime), near = next && next.t - now < 1800000;
-  if (end && now - e < 3 * 3600000 && !(near && now - e > 600000)) {
-    const svc = endSvc(end.b), len = Math.round((e - new Date(end.b.snippet.actualStartTime)) / 60000), rows = [len < (end.sp ? 30 : 45) ? [len + '분 만에 종료', 1] : [eHm(e) + ' 정상 종료', 0]];
-    if (!end.sp) {
-      const due = new Date(e); due.setHours(...MOVE_AT[svc]); const late = now - due, rec = Object.values((monDays || {})[ymd(due)] || {}).find(v => v.label === svc + ' 재생목록 이동') || {};
-      rows.push(end.ok ? ['재생목록 이동 완료', 0] : moving === end.b.id ? ['재생목록 이동 중', 4] : rec.s === 'fail' ? ['재생목록 이동 실패', 2] : late < 0 ? [eHm(due) + ' 재생목록 이동', 3] : late < 3600000 ? ['재생목록 이동 중', 4] : ['재생목록 확인 필요', 1]);
-    }
-    if (next) rows.push(...eReady(next, true).filter((r, i, l) => l.length < 3 || end.sp || i !== 1));
-    if (auto && !rows.some(r => r[1] === 2)) rows.push([auto, 2]);
-    return mk('end', '끝', (end.sp ? noEng(shortTitle(end.b)).trim() : svc) + ' 방송 종료', rows, +new Date(end.b.snippet.actualStartTime));
-  }
-  if (!next) return mk('idle', '대기', '예정 방송 없음', auto ? [[auto, 2]] : []);
-  const c = next, at = c.b && !c.o && !c.box ? +new Date(spTimeOf(c.b) || 0) : c.t, rows = [at ? [dayWord(at) + ' ' + eAp(at) + ' 예정', 0] : ['시각 미정', 3], ...eReady(c)];
-  if (auto) rows.push([auto, 2]); else if (c.o && MOVE_AT[c.o.svc.replace('주일 ', '')]) rows.push(['재생목록 이동 전', 3]);
-  return mk('before', at && at - now < 3600000 ? '곧' : '대기', eName(c) + ' 방송 전', rows, at);
-}
-window.eyeState = eState;
-// 그림: 아이폰 잠금 화면 시계처럼 길쭉하고 끝이 둥근 유리 글씨. 상태 낱말이 정해져 있어 획을 직접 그림
-let eSeen = Date.now(), S = null;
-// 줄을 항목과 내용 두 칸으로 나눔. 나눌 수 없는 긴 글은 한 줄로 둠
-function eCut(x) {
-  let m;
-  if (m = x.match(/^(.+) 방송$/)) return ['방송', m[1]];
-  if (m = x.match(/^(\S+)명 시청$/)) return ['시청', m[1] + '명'];
-  if (m = x.match(/^시청자 (.+)$/)) return ['시청', m[1] === '수 없음' ? '숫자 없음' : m[1]];
-  if (m = x.match(/^(.+분|.+시) 재생목록 이동$/)) return ['재생목록', m[1] + ' 이동'];
-  if (m = x.match(/^(.+) 예정$/)) return ['방송', m[1]];
-  if (/종료$/.test(x) && /^\d/.test(x) || x === '시각 미정') return ['방송', x];
-  if (m = x.match(/^(.+) 자동 세팅$/)) return ['자동 세팅', m[1]];
-  if (m = x.match(/^(.*?) ?(예약|등록) (완료|전)$/)) return m[1] ? [m[1], m[2] + ' ' + m[3]] : [m[2], m[3] === '전' ? '아직' : m[3]];
-  if (m = x.match(/^(송출|재생목록|썸네일|HELO|시작 신호|자동 세팅|자동화|유튜브 연결|유튜브 방송|인터넷|세팅|방송) (.+)$/)) return [m[1], m[2]];
-  if (m = x.match(/^(.+) (실패)$/)) return [m[1], m[2]];
-  return [x, ''];
-}
-// 상태는 큰 글씨가 말해 주므로 제목에서는 이름만
-const eTag = s => s.k === 'load' ? '확인' : { ON: '방송중', 끝: '종료', 대기: '대기중' }[s.w] || s.w || '확인', eNm = s => s.t.replace(/ 방송 (중|종료|전|안 됨)$/, '');
-// 획의 가운데 선. 가로 0~100, 세로 0~200. 숫자 묶음은 꺾은선(모서리는 둥글게), 글은 그대로 쓰는 곡선, o는 동그라미
-const lg = (t, b, l = 4, r = 96, x = 50) => [`M${x} ${t}Q${x - 6} ${t + (b - t) * .5} ${l} ${b}`, `M${x} ${t}Q${x + 6} ${t + (b - t) * .5} ${r} ${b}`], oo = (y, l = 12, r = 88, z = 200) => ({ o: [l, y, r, z] });
-const EG = {
-  방: [[0, 0, 0, 82, 50, 82, 50, 0], [0, 41, 50, 41], [82, 0, 82, 112], [82, 54, 104, 54], oo(132)], 송: [...lg(0, 64), [50, 76, 50, 102], [0, 102, 100, 102], oo(132)], 중: [[6, 0, 94, 0], ...lg(0, 58), [0, 84, 100, 84], [50, 84, 50, 110], oo(132)],
-  대: [[46, 16, 0, 16, 0, 164, 48, 164], [74, 0, 74, 200], [74, 92, 104, 92], [104, 0, 104, 200]], 기: [[4, 16, 62, 16, 62, 66], 'M62 64C62 118 40 150 2 172', [94, 0, 94, 200]], 종: [[6, 0, 94, 0], ...lg(0, 58), [50, 72, 50, 102], [0, 102, 100, 102], oo(132)],
-  료: [[6, 0, 94, 0, 94, 44, 6, 44, 6, 90, 96, 90], [32, 120, 32, 200], [68, 120, 68, 200], [0, 200, 100, 200]], 주: [[6, 0, 94, 0], ...lg(0, 82), [0, 116, 100, 116], [50, 116, 50, 200]], 의: [oo(6, 2, 66, 112), [0, 154, 74, 154], [98, 0, 98, 200]],
-  곧: [[6, 0, 92, 0, 92, 66], [44, 44, 44, 96], [0, 96, 100, 96], [90, 128, 10, 128, 10, 200, 94, 200]], 오: [oo(0, 10, 90, 112), [50, 132, 50, 200], [0, 200, 100, 200]], 류: [[6, 0, 94, 0, 94, 44, 6, 44, 6, 90, 96, 90], [0, 126, 100, 126], [32, 126, 32, 200], [68, 126, 68, 200]],
-  끊: [[2, 0, 40, 0, 40, 52], [56, 0, 96, 0, 96, 52], [0, 82, 100, 82], [2, 112, 2, 200, 38, 200], [66, 110, 82, 110], [54, 134, 96, 134], oo(158, 56, 94)], 김: [[4, 4, 58, 4, 58, 36], 'M58 34C58 66 38 88 2 102', [94, 0, 94, 112], [50, 138, 90, 138, 90, 200, 10, 200, 10, 138, 50, 138]],
-  경: [[2, 4, 52, 4, 52, 34], 'M52 32C52 66 34 88 0 102', [94, 0, 94, 118], [66, 34, 94, 34], [62, 72, 94, 72], oo(140, 16, 90)], 고: [[6, 0, 92, 0, 92, 110], [42, 92, 42, 184], [0, 200, 100, 200], [42, 184, 42, 200]],
-  확: [[26, 0, 44, 0], [6, 24, 64, 24], oo(46, 14, 56, 84), [35, 84, 35, 106], [0, 108, 70, 108], [90, 0, 90, 124], [90, 58, 106, 58], [8, 148, 90, 148, 90, 200]], 인: [oo(2, 4, 62, 108), [94, 0, 94, 138], [10, 134, 10, 200, 94, 200]]
-};
-const EC = [['#48702a', '#55802f', '#c9f59c', '#b5e08c'], ['#8f6614', '#a87a1c', '#ffe9a6', '#ffd56a'], ['#86302a', '#a33a32', '#ffb9b0', '#ff8a7e']];  // 글씨 위, 아래, 테두리 빛, 날짜와 이름
-function eWord(word, lvl, tot, H) {
-  const sw = Math.round(H * .085), n = word.length, gp = sw, w = Math.min((tot - gp * (n - 1)) / n, H * .8), all = w * n + gp * (n - 1), X = x => +(sw / 2 + x * (w - sw) / 100).toFixed(1), Y = y => +(sw / 2 + y * (H - sw) / 200).toFixed(1), R = H * .095;
-  const line = p => { const q = []; for (let i = 0; i < p.length; i += 2) q.push([X(p[i]), Y(p[i + 1])]); const shut = q.length > 3 && q[0] + '' === q.at(-1) + ''; let d = 'M' + q[0]; for (let i = 1; i < q.length - 1; i++) { const c = q[i], u = m => { const l = Math.hypot(m[0] - c[0], m[1] - c[1]), r = Math.min(R, l / 2); return [c[0] + (m[0] - c[0]) * r / l, c[1] + (m[1] - c[1]) * r / l].map(v => v.toFixed(1)); }; d += 'L' + u(q[i - 1]) + 'Q' + c + ' ' + u(q[i + 1]); } return d + (shut ? 'Z' : 'L' + q.at(-1)); };
-  let g = ''; [...word].forEach((ch, i) => { g += `<g transform="translate(${(i * (w + gp)).toFixed(1)})">`; for (const p of EG[ch] || []) { if (p.o) { const [a, b, c, d] = p.o, W = X(c) - X(a), h = Y(d) - Y(b); g += `<rect x="${X(a)}" y="${Y(b)}" width="${W}" height="${h}" rx="${Math.min(W, h) / 2}"/>`; } else if (typeof p === 'string') { let k = 0; g += `<path d="${p.replace(/-?[\d.]+/g, v => k++ % 2 ? Y(+v) : X(+v))}"/>`; } else g += `<path d="${line(p)}"/>`; } g += '</g>'; });
-  // 같은 획을 굵기만 줄여 가며 겹쳐 그리면 가장자리는 밝고 안은 짙은 유리처럼 보임
-  const c = EC[lvl], mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join(''), L = [[sw + 1.6, '#000', .6], [sw, 0, 1, .8], [sw - 1.5, 0, 1, .27], [sw - 3, 0, 1, .17], [sw - 5, 0, 1, .09], [sw - 7.5, 0, 1, 0]];
-  return `<svg width="${all.toFixed(1)}" height="${H}" viewBox="0 0 ${all.toFixed(1)} ${H}" aria-hidden="true"><defs><g id="eyeG" fill="none" stroke-linecap="round" stroke-linejoin="round">${g}</g>${L.map(([, , , t], i) => i ? `<linearGradient id="eyeC${i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop stop-color="${mix(c[0], c[2], t)}"/><stop offset=".5" stop-color="${mix(mix(c[0], c[1], .5), c[2], i === 1 ? t * .7 : t)}"/><stop offset="1" stop-color="${mix(c[1], c[2], t)}"/></linearGradient>` : '').join('')}</defs>${L.map(([b, f, o], i) => `<use href="#eyeG" stroke="${f || `url(#eyeC${i})`}" stroke-width="${b}" stroke-opacity="${o}"/>`).join('')}</svg>`;
-}
-function eShow(s, fresh) {
-  const land = eEl.clientWidth > eEl.clientHeight, D = $('eyeD'), W = D.clientWidth, H = land ? Math.min(190, Math.round(eEl.clientHeight * .48)) : Math.max(140, Math.min(210, Math.round(eEl.clientHeight * .237))), tag = eTag(s), key = [tag, s.lvl, W, H].join();
-  const d = new Date(s.at || Date.now()), dt = d.getMonth() + 1 + '월 ' + d.getDate() + '일', N = $('eyeN'); if ($('eyeA').textContent !== dt) $('eyeA').textContent = dt;
-  eEl.style.setProperty('--c', EC[s.lvl][3]);
-  if (N.textContent !== eNm(s) || N.w !== W) { N.textContent = eNm(s); N.w = W; N.style.fontSize = ''; const z = W / N.scrollWidth; if (z < 1) N.style.fontSize = Math.floor(30 * z * 10) / 10 + 'px'; }
-  if (D.key !== key) { D.key = key; D.innerHTML = eWord(tag, s.lvl, W, H); }
-  $('eyeT').textContent !== s.t && ($('eyeT').textContent = s.t); $('eyeD').setAttribute('aria-label', tag);
-  const R = $('eyeR'), h = s.rows.map(r => r.join('|')).join('\n') + R.clientWidth; if (R.h !== h) {
-    R.h = h; R.replaceChildren(...s.rows.map(([t, k]) => { const e = document.createElement('div'), [a, b] = eCut(t); e.className = 'k' + k; e.dataset.t = t; for (const x of b ? [a, b] : [a]) { const p = document.createElement('span'); p.textContent = x; e.append(p); } return e; }));
-    R.style.fontSize = ''; let f = parseFloat(getComputedStyle(R).fontSize); while (f > 17 && (R.scrollWidth > R.clientWidth || R.getBoundingClientRect().bottom > $('eyeH').getBoundingClientRect().top)) R.style.fontSize = (f -= .5) + 'px';  // 넘치면 줄 글씨를 조금 줄임
-  }
-  if (fresh && !eCalm.matches) for (const [e, w] of [[D, 0], [R, 120]]) e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: w, easing: 'ease-out', fill: 'backwards' });
-}
-function eLook() {  // 지금 상태를 읽어 달라진 것만 고침
-  if (eEl.hidden || document.hidden) return; let s; try { s = eState(); } catch (err) { console.error(err); s = { k: 'off', w: '주의', t: '방송 확인 못 함', rows: [['앱을 다시 여시기 바랍니다', 1]], lvl: 1 }; }
-  s.id = [s.k, s.w, s.t, s.lvl].join('|'); const fresh = !S || S.id !== s.id; S = s; eShow(s, fresh);
-}
-function eOpen() { eEl.hidden = false; eSeen = Date.now(); S = null; eLook(); lvPoll().catch(() => {}); }
-$('eyeBtn').onclick = () => { status(''); go('home'); eOpen(); };
-if (sessionStorage.getItem('yt_eye')) { sessionStorage.removeItem('yt_eye'); $('eyeBtn').click(); }
-$('eyeH').onclick = () => { eEl.hidden = true; go('home'); };
-setInterval(eLook, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { eSeen = Date.now(); eLook(); } });
-new ResizeObserver(() => { if (S) eLook(); }).observe(eEl);
-}
 </script>
 </body>
 </html>
