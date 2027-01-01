@@ -1178,6 +1178,23 @@ def check_nas():
     attempt('nas', NOW, 'NAS 신호', fresh, None, 'NAS 신호', timedelta(0), '끊김')
 
 
+def note_names(live):
+    """방송 중에 이름이 바뀐 때를 names.json에 적음. 끊지 않고 이어 간 방송(1강과 2강, 구역공과와 주일 1부)을 앱 편성표가 나눠 보여 줌.
+    누구나 볼 수 있는 파일이라 공개 방송만 적음. 화면용이라 실패해도 자동화는 계속함"""
+    try:
+        p = os.path.join(ROOT, 'names.json')
+        names = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+        for b in live:
+            if b['status']['privacyStatus'] != 'public' or not b['snippet'].get('actualStartTime'):
+                continue
+            seen = names.setdefault(b['id'], [])
+            if not seen or seen[-1][1] != title_of(b):
+                seen.append([NOW.astimezone(KST).isoformat(timespec='seconds'), title_of(b)])
+        write_file('names.json', json.dumps(dict(list(names.items())[-20:]), ensure_ascii=False, indent=1) + '\n')
+    except Exception as e:
+        log('names.json 저장 실패:', str(e)[:200])
+
+
 def run():
     auth()
     done = sorted(broadcasts('completed'), key=lambda b: b['snippet'].get('actualEndTime', ''), reverse=True)
@@ -1186,6 +1203,7 @@ def run():
         show_broadcasts(done, live, up)
     if os.environ.get('RESET_NEXT') == '1':
         return reset_next(done, up)
+    note_names(live)
     load_special(up + live + done)
     move_regular(done, live)
     prepare_next(done, live, up)
