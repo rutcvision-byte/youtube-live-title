@@ -795,9 +795,9 @@ body.weea #pane#pane { --lb:0px; }
 body.weea #topBar#topBar#topBar h1 b { display:flex; align-items:center; gap:14px; line-height:1.15; }
 body.weea #topBar#topBar#topBar h1 b span { font:inherit; }
 @media (min-width:900px) and (min-height:600px) {
-  body.weea #topBar#topBar#topBar { display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr); grid-template-rows:auto; column-gap:24px; align-items:center; padding-top:18px; }
-  body.weea #topBar#topBar#topBar h1 { grid-area:1 / 1; justify-self:start; margin:0; font-size:clamp(26px,2.3vw,46px); }
-  body.weea #topBar#topBar#topBar #clocks { grid-area:1 / 2; display:flex; gap:16px; width:auto; margin:0; justify-self:center; }
+  body.weea #topBar#topBar#topBar { display:grid; grid-template-columns:minmax(max-content,1fr) auto; grid-template-rows:auto; column-gap:24px; align-items:center; padding-top:18px; }
+  body.weea #topBar#topBar#topBar h1 { grid-area:1 / 1; justify-self:start; margin:0; font-size:clamp(36px,3.6vw,66px); }
+  body.weea #topBar#topBar#topBar #clocks { grid-area:1 / 2; display:flex; gap:16px; width:auto; margin:0; justify-self:end; }
   body.weea #topBar#topBar#topBar :is(#cd,#clock) { width:auto; height:auto; padding:8px clamp(14px,1.6vw,30px) 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-radius:16px; }
   body.weea #topBar#topBar#topBar :is(#cdL,#ckL) { font-size:clamp(16px,1.25vw,24px); position:static; transform:none; }
   body.weea #topBar#topBar#topBar :is(#cd,#clock) svg { height:min(5.2vw, 13dvh); width:auto; }
@@ -808,10 +808,11 @@ body.weea #topBar#topBar#topBar h1 b span { font:inherit; }
 #side #stopAll:not(#_):not(#_) { color:#fff; background:linear-gradient(#ffffff26,#ffffff08 50%,#0000 50%),linear-gradient(160deg,#e8402f,#8c160d); box-shadow:inset 0 1px 0 #ffffff40, inset 0 0 0 1px #ff9a8f77, 0 8px 18px #0009; }
 #side .ex { margin-left:8px; font-size:.42em; font-weight:700; letter-spacing:0; opacity:.85; vertical-align:middle; } #side .ex[hidden] { display:none; }
 #note { margin:0; font-size:15px; font-weight:700; line-height:1.35; color:#ffc96a; text-align:center; white-space:normal; word-break:keep-all; }
+@media (min-width:900px) { body.weea #topBar#topBar#topBar #hdLogo { width:1.15em; height:1.15em; } }
 </style>
 </head>
 <body data-tab="home" class="weea">
-<header id="topBar"><h1><b><img id="hdLogo" src="logo.png" alt=""><span>인터넷실<br>송출 시스템</span></b></h1><div id="clocks"><div id="cd" role="timer" aria-live="off" class="wait"><span id="cdL">방송 대기</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div></header>
+<header id="topBar"><h1><b><img id="hdLogo" src="logo.png" alt=""><span>인터넷실 송출 시스템</span></b></h1><div id="clocks"><div id="cd" role="timer" aria-live="off" class="wait"><span id="cdL">방송 대기</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div></header>
 <div id="pane">
 <section id="side" aria-label="HELO 송출"><div class="sh1"><h2>HELO 송출</h2><em>연결 전</em></div><button type="button" class="helo" data-n="대만어" aria-pressed="false"><span>대만어 송출</span></button><button type="button" class="helo" data-n="러시아어" aria-pressed="false"><span>러시아어 송출</span></button><div class="esRow"><button type="button" class="helo" data-n="스페인어" aria-pressed="false"><span>스페인어 송출</span></button><button type="button" id="esLockBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sh" d="M8 11V7.500a4 4 0 0 1 8 0V11"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg><span>잠김</span></button></div><p id="note" role="status" hidden></p><hr><button type="button" id="startAll">전체 시작<small class="ex">(스페인어 제외)</small></button><button type="button" id="stopAll">전체 중지<small class="ex">(스페인어 제외)</small></button></section>
 <div id="mvG" aria-label="방송 화면"></div>
