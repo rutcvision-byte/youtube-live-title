@@ -248,7 +248,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         return names.first { $0.value == "임마누엘교회" }?.key ?? names.first { $0.value.contains("임마누엘") }?.key
     }
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
-        if let u = a.request.url, u.scheme == "https" { openOut(u) }
+        if let u = a.request.url, u.scheme == "https" || u.scheme == "http" { openOut(u) }  // http는 공유기 관리 화면
         return nil
     }
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler done: @escaping (WKNavigationActionPolicy) -> Void) {

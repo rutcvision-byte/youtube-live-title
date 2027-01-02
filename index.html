@@ -699,8 +699,14 @@ h1 { display:flex !important; align-items:center; } #topBar h1 { gap:6px 16px !i
 @media (hover:hover) { #topBar[id] #mvGo:not(#_):not(#_):hover { opacity:.85; } }
 @media (max-width:999px) { #topBar h1 { flex-direction:column; align-items:flex-start; justify-content:center; gap:0 !important; } #topBar[id] #mvGo:not(#_):not(#_) { padding:2px 0 0; font-size:14px; } }
 @media (min-width:1000px) and (hover:hover) and (pointer:fine) { #topBar[id] #mvGo:not(#_):not(#_) { padding:0 2px; font-family:AppTitle,"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; line-height:1.15; } }
+#rtNet { display:none; } body.weea.wset #rtNet { display:block; width:100%; max-width:760px; margin:0 auto 16px; box-sizing:border-box; }
+body.weea.wset #pane > :is(#cardWrap, #week, #loginCard, #setupCard) { display:none !important; }
+/* WEEA 탭이 다섯 개라서 자리가 좁은 화면에서는 "대만어 / 세팅"을 두 줄로 */
+@media (min-width:700px) and (max-width:1399px) { body.weea #topBar[id] #tabs > .mvh:not([id]) svg { display:none; } body.weea #topBar[id] #tabs > .mvh:not([id]) span { white-space:normal; word-break:keep-all; line-height:1.15; text-align:center; } body.weea #topBar[id] #tabs > .mvh { white-space:normal; letter-spacing:-.04em; } }
+#rtStudio { max-width:760px; width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box; } #rtNet h2 { margin-bottom:12px; }
+.rt .row { margin-top:10px; } .rt .rtMsg { margin:10px 0 0; } .rt .rtMsg.err { color:var(--red); } .rt > summary + label { margin-top:12px; }
 #mvG, #mvSet { display:none; } body.weea #cards, body.weea .cArr, body.weea #cDots { display:none !important; }
-#cd.wait svg { opacity:.3; } body:not(.weea) #tabs > .mvh { display:none !important; } body.weea #tabs > button:not(.mvh) { display:none !important; } @media (max-width:699px) { body.weea #tabs { display:none; } }
+#cd.wait svg { opacity:.3; } body:not(.weea) #tabs > .mvh { display:none !important; } body.weea #tabs > button:not(.mvh) { display:none !important; } @media (max-width:699px) { body.weea #tabs > .mvh:not([id]) { display:none !important; } }
 body.weea #mvG { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; padding:4px 1px; } @media (min-width:1200px) { body.weea #mvG { gap:22px; } }
 @media (min-width:700px) and (max-width:999px) { body.weea #mvG { grid-template-columns:repeat(2,minmax(0,1fr)); } } @media (max-width:699px) { body.weea #mvG { grid-template-columns:minmax(0,1fr); } }
 body.weea #week#week .we b { white-space:normal; min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
@@ -724,7 +730,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 </head>
 <body data-tab="home">
 <div id="ptr" hidden></div>
-<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b><button type="button" id="mvGo">WEEA Broadcast</button></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button><button type="button" class="mvh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>대만어 세팅</span></button><button type="button" class="mvh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>러시아어 세팅</span></button><button type="button" class="mvh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>스페인어 세팅</span></button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
+<header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">Immanuel Studio</b><button type="button" id="mvGo">WEEA Broadcast</button></h1><nav id="tabs" aria-label="화면"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" data-tab="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>방송 등록</button><button type="button" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>자동화 일정</button><button type="button" id="hdCut" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></svg>스튜디오 편집</button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button><button type="button" class="mvh" id="mvHome" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>방송</button><button type="button" class="mvh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>대만어 세팅</span></button><button type="button" class="mvh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>러시아어 세팅</span></button><button type="button" class="mvh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>스페인어 세팅</span></button><button type="button" class="mvh" id="mvCfg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>설정</button></nav><button type="button" id="autoStat" hidden><i></i><span></span></button><div id="clocks"><div id="cd" role="timer" aria-live="off"><span id="cdL">방송 전</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg><b id="cdN" hidden>시각 미정</b></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div><input id="copyFallback" readonly hidden aria-label="링크"></header>
 <div id="cutMenu" role="dialog" aria-label="스튜디오 편집" hidden></div>
 <div id="pane">
 
@@ -748,6 +754,13 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <button type="button" class="cArr" id="cNext" aria-label="다음 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div id="cDots" aria-hidden="true"></div></div>
 
 <section class="card" id="week" data-v="home"><div class="wkH"><h2 id="wkT">7일 편성표</h2><button type="button" class="small" id="mvSet" aria-expanded="false">채널 주소</button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
+
+<div class="card rt" id="rtNet" data-key="rt_net"><h2>인터넷실 공유기</h2>
+  <label for="rtNetUrl">관리 화면 주소</label>
+  <input id="rtNetUrl" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: 192.168.x.1">
+  <div class="row"><button type="button" class="small rtSave">주소 저장</button><button type="button" class="small ic kL rtOpen">인터넷실 공유기 열기</button></div>
+  <p class="muted rtMsg" role="status">VPN에 연결한 상태에서 열립니다. 주소는 이 기기에만 저장되고, 로그인은 공유기 화면에서 직접 합니다.</p>
+</div>
 
 <div class="card" id="editCard" data-v="edit" hidden>
   <div class="edH"><button type="button" id="backBtn" aria-label="방송 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>내용 수정</h2></div>
@@ -898,12 +911,19 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
   </details>
 </details>
 
+<details class="card rt" id="rtStudio" data-v="set" data-key="rt_studio"><summary>방송실 공유기</summary>
+  <label for="rtStudioUrl">관리 화면 주소</label>
+  <input id="rtStudioUrl" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: 192.168.x.1">
+  <div class="row"><button type="button" class="small rtSave">주소 저장</button><button type="button" class="small ic kL rtOpen">방송실 공유기 열기</button></div>
+  <p class="muted rtMsg" role="status">VPN에 연결한 상태에서 열립니다. 주소는 이 기기에만 저장되고, 로그인은 공유기 화면에서 직접 합니다.</p>
+</details>
+
 <p class="muted" data-v="set" style="text-align:center">버전 <span id="ver"></span></p>
 </div>
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-7';
+const VERSION = '2027-01-02-8';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2888,6 +2908,29 @@ $('addPreset').onclick = () => {
   const p = getPresets(); if (!p.includes(t)) { p.push(t); setPresets(p); status('프리셋에 추가했습니다.', 'ok'); }
 };
 renderPresets();
+// ── 공유기 ── 관리 화면 주소만 이 기기에 적어 두고 열어 줌. 주소와 비밀번호는 코드에 두지 않고, 로그인은 공유기 화면에서 직접 함
+document.querySelectorAll('.rt').forEach(box => {
+  const key = box.dataset.key, inp = box.querySelector('input'), msg = box.querySelector('.rtMsg'), hint = msg.textContent;
+  const say = (t, err) => { msg.textContent = t || hint; msg.classList.toggle('err', !!err); };
+  const addr = () => {
+    const s = inp.value.trim(); if (!s) return '';
+    try { const u = new URL(/^https?:\/\//i.test(s) ? s : 'http://' + s); return u.username || u.password ? null : u.href; } catch { return null; }
+  };
+  const keep = () => {
+    const u = addr(); if (u === null) { say('주소를 읽지 못했습니다. 아이디와 비밀번호 없이 주소만 넣어 주시기 바랍니다.', true); return null; }
+    try { if (u) localStorage.setItem(key, u); else localStorage.removeItem(key); } catch {}
+    inp.value = u; return u;
+  };
+  try { inp.value = localStorage.getItem(key) || ''; } catch {}
+  box.querySelector('.rtSave').onclick = () => { const u = keep(); if (u !== null) say(u ? '저장했습니다.' : '주소를 지웠습니다.'); };
+  box.querySelector('.rtOpen').onclick = () => {
+    const u = keep(); if (u === null) return; if (!u) { say('주소를 먼저 넣어 주시기 바랍니다.', true); return inp.focus(); }
+    // 예전 맥 앱은 http 주소를 밖으로 열지 못해서, 붙여 넣을 수 있게 주소를 복사해 둠
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.meter && u.startsWith('http:')) { if (navigator.clipboard) navigator.clipboard.writeText(u).catch(() => {}); say('브라우저가 열리지 않으면, 복사해 둔 주소를 크롬 주소창에 붙여 넣어 주시기 바랍니다.'); }
+    else say('');
+    window.open(u, '_blank', 'noopener');
+  };
+});
 // ── WEEA Broadcast 화면 ── 언어별 유튜브 생방송을 나란히 보고, 누른 화면의 소리만 들음
 // u: 채널 주소(모든 기기 공통 기본값). "채널 주소"에서 넣은 것은 그 기기에만 저장되고 이것보다 먼저 씀. c: 그 주소의 채널 번호(로그인 없이도 생방송을 찾게 미리 적어 둠)
 // 예배 때만 나가는 채널들이라 "방송 없음"은 문제로 보지 않음(회색). 빨강은 나가는 방송이 화면에서 멈췄을 때만
@@ -3148,7 +3191,7 @@ const MV = [
   setInterval(() => { if (open && !document.hidden) Date.now() - hqAt > 1800000 ? hqLoad() : hqDraw(); }, 60000);
   window.mvRefresh = () => { tiles.forEach(t => { if (!good(t)) { t.n = 0; load(t); } }); hqLoad(); };
   window.mvShow = on => {
-    if (on === open) return; open = on; document.body.classList.toggle('weea', on);
+    if (on === open) return; open = on; document.body.classList.toggle('weea', on); wset(false);
     document.querySelector('h1 b').lastChild.textContent = on ? 'WEEA Broadcast' : 'Immanuel Studio'; $('mvGo').textContent = on ? 'Immanuel Studio' : 'WEEA Broadcast';
     $('hdLogo').src = on ? 'logo-weea.png' : 'logo.png'; $('wkT').textContent = on ? '본부 7일 일정' : '7일 편성표'; tkText = ''; tkWas = ''; airWas = false;
     if (on) {
@@ -3167,14 +3210,20 @@ const MV = [
     if (on) cdTick(Date.now()); fitTitle();
   };
   $('mvGo').onclick = () => { status(''); mvShow(!open); };
+  // WEEA Broadcast의 설정 탭. 재생기는 그대로 두고 내용만 바꿈
+  const wset = on => {
+    document.body.classList.toggle('wset', on);
+    [['mvHome', !on], ['mvCfg', on]].forEach(([i, cur]) => { if (cur) $(i).setAttribute('aria-current', 'page'); else $(i).removeAttribute('aria-current'); });
+  };
+  $('mvHome').onclick = () => wset(false); $('mvCfg').onclick = () => { wset(true); scr().scrollTop = 0; };
   // Tab 키로도 두 화면을 오감. 글을 쓰는 칸, 열린 창, 방송 화면이 아닌 탭에서는 평소처럼 다음 칸으로 감
   document.addEventListener('keydown', e => {
     if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
-    if ((document.body.dataset.tab || 'home') !== 'home' || !$('mvU').hidden || !$('cutMenu').hidden) return;
+    if ((document.body.dataset.tab || 'home') !== 'home' || document.body.classList.contains('wset') || !$('mvU').hidden || !$('cutMenu').hidden) return;
     if (e.target.matches && e.target.matches('input:not([type=range]), textarea, select, [contenteditable]')) return;
     e.preventDefault(); if (e.repeat) return; status(''); mvShow(!open);
   });
-  document.querySelectorAll('#tabs .mvh').forEach(b => { const s = b.querySelector('span'), n = s.textContent; b.onclick = () => { s.textContent = '준비 중'; setTimeout(() => { s.textContent = n; }, 1500); }; });  // HELO 세팅 변경은 뒤에 만듦
+  document.querySelectorAll('#tabs .mvh:not([id])').forEach(b => { const s = b.querySelector('span'), n = s.textContent; b.onclick = () => { s.textContent = '준비 중'; setTimeout(() => { s.textContent = n; }, 1500); }; });  // HELO 세팅 변경은 뒤에 만듦
   // 토요일 오전 8시부터 12시까지(한국 시각)는 WEEA Broadcast를 먼저 보여 줌: 앱을 열 때, 10분 넘게 다른 일을 하다 돌아올 때
   const satMorning = () => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCDay() === 6 && d.getUTCHours() >= 8 && d.getUTCHours() < 12; };
   const satOpen = () => { if (satMorning() && !open && (document.body.dataset.tab || 'home') === 'home') mvShow(true); };
