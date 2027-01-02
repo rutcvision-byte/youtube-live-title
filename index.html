@@ -713,6 +713,18 @@ body.weea.wset #pane > :is(#cardWrap, #week, #loginCard, #setupCard) { display:n
 #rtStudio { max-width:760px; width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box; } #rtNet h2 { margin-bottom:12px; }
 .rt .row { margin-top:10px; } .rt .rtMsg { margin:10px 0 0; } .rt .rtMsg.err { color:var(--red); } .rt > summary + label { margin-top:12px; }
 #mvG, #mvSet { display:none; } body.weea #cards, body.weea .cArr, body.weea #cDots { display:none !important; }
+/* 방송실 생방송 중 메인: 방송실과 인터넷실 화면을 같은 크기로 나란히 (body.duo) */
+body.duo #cardWrap { display:grid; grid-template-columns:repeat(var(--duo,3),minmax(0,1fr)); gap:16px; align-items:start; margin-bottom:16px; padding:4px 1px; }
+@media (min-width:1200px) { body.duo #cardWrap { gap:22px; } } @media (min-width:700px) and (max-width:999px) { body.duo #cardWrap { grid-template-columns:repeat(2,minmax(0,1fr)); } } @media (max-width:699px) { body.duo #cardWrap { grid-template-columns:minmax(0,1fr); } }
+body.duo #cards#cards#cards { display:block; height:auto; min-width:0; margin:0; padding:0; overflow:visible; } body.duo #cards#cards#cards .bc:not(.pgm), body.duo #cardWrap .cArr, body.duo #cDots { display:none !important; }
+body.duo #mvG { display:contents; }
+body.duo #cards#cards#cards .bc.pgm { padding:0; overflow:hidden; } body.duo #cards#cards#cards .pgm .in { padding:8px 9px 6px; }
+body.duo #cards#cards .bc.pgm.snd { box-shadow:0 0 0 3px #ffc93f, 0 0 20px #f0a81c55; }
+body:not(.duo) .duoHit, body:not(.duo) .duoN { display:none !important; }
+#cards .pic.tv > .duoHit { position:absolute; inset:0; z-index:2; width:100%; height:100%; min-height:0; margin:0; padding:0; border:0; border-radius:0; background:none !important; box-shadow:none !important; filter:none !important; transform:none !important; cursor:pointer; }
+.duoN { font-weight:700; color:#fff; white-space:nowrap; } .bc.snd .duoN::after { content:' · 소리'; color:#ffd668; }
+body.weea #mvEs { display:inline-block; margin-left:auto; margin-right:8px; } body.weea #mvEs + #mvSet { margin-left:0; } #mvEs { display:none; } #mvEs[aria-pressed=true] { color:#7fd0ff; box-shadow:inset 0 0 0 1px #5bbcff77 !important; }
+@media (min-width:1000px) { body.weea #mvG.two { grid-template-columns:repeat(2,minmax(0,41%)); justify-content:center; } }
 #cd.wait svg { opacity:.3; } body:not(.weea) #tabs > .mvh { display:none !important; } body.weea #tabs > button:not(.mvh) { display:none !important; } @media (max-width:699px) { body.weea #tabs > .mvh:not([id]) { display:none !important; } }
 body.weea #mvG { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; padding:4px 1px; } @media (min-width:1200px) { body.weea #mvG { gap:22px; } }
 @media (min-width:700px) and (max-width:999px) { body.weea #mvG { grid-template-columns:repeat(2,minmax(0,1fr)); } } @media (max-width:699px) { body.weea #mvG { grid-template-columns:minmax(0,1fr); } }
@@ -760,7 +772,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <button type="button" class="cArr" id="cPrev" aria-label="이전 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button type="button" class="cArr" id="cNext" aria-label="다음 카드" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div id="cDots" aria-hidden="true"></div></div>
 
-<section class="card" id="week" data-v="home"><div class="wkH"><h2 id="wkT">7일 편성표</h2><button type="button" class="small" id="mvSet" aria-expanded="false">채널 주소</button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
+<section class="card" id="week" data-v="home"><div class="wkH"><h2 id="wkT">7일 편성표</h2><button type="button" class="small" id="mvEs" aria-pressed="false">스페인어 보기</button><button type="button" class="small" id="mvSet" aria-expanded="false">채널 주소</button><button type="button" class="small ic kR" id="wkRef">새로고침</button></div><div id="weekBody"></div></section>
 
 <div class="card rt" id="rtNet" data-key="rt_net"><h2>인터넷실 공유기</h2>
   <label for="rtNetUrl">관리 화면 주소</label>
@@ -930,7 +942,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-9';
+const VERSION = '2027-01-02-11';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2649,6 +2661,7 @@ addEventListener('blur', () => setTimeout(() => { const w = tvW, m = w && w.m2; 
 const snd = { on: false, v: 100, at: 0, wait: false };
 window.studioSnd = () => !!tvW && tvW.v.isConnected && snd.on;
 const sndDo = (func, ...args) => tvSay({ event: 'command', func, args });
+window.studioSndSet = on => { snd.on = snd.wait = on; snd.at = Date.now(); if (on) { sndDo('setVolume', snd.v); sndDo('unMute'); } else sndDo('mute'); };
 function sndIn(w, i) {
   if (typeof i.muted === 'boolean') w.m = i.muted;
   if (w.st === 1 && !w.back) { w.back = true; if (snd.on) { snd.at = Date.now(); snd.wait = true; sndDo('setVolume', snd.v); sndDo('unMute'); } return; }
@@ -2805,6 +2818,7 @@ function renderHome() {
   let past = !kept; els.forEach(e => { if (e === kept) past = true; else if (past) $('cards').append(e); else $('cards').insertBefore(e, kept); });
   $('cards').scrollLeft = keepX; cArr();
   if (onAir) lvDraw();
+  if (window.duoSync) duoSync();
   if (monDays) renderMon();  // 앱에서 끝낸 일을 전광판에도 바로 반영
   const extra = cards.filter(c => c.b && c.k !== 'pgm' && c.k !== 'end' && !c.o && c.t < 8e15);  // 편성표에 넣을 임시 예배와 따로 만든 예약
   // 지금 송출 중인 방송을 편성표의 예배와 맞춤: 제목의 날짜와 예배로 찾고, 제목이 아직 안 바뀌었으면 시작 시각이 가까운 예배로 봄
@@ -2943,12 +2957,12 @@ document.querySelectorAll('.rt').forEach(box => {
 const MV = [
   { k: 'tw', n: '대만어', u: 'https://www.youtube.com/@weea_tw', c: 'UCrtcItFFyU3eo4D4l-0fSiA' },
   { k: 'ru', n: '러시아어', u: 'https://www.youtube.com/@weea_ru', c: 'UC2_STL8cS4dxvnvcwPSveDg' },
-  { k: 'es', n: '스페인어', u: 'https://www.youtube.com/@weea_es', c: 'UClkna0blsoemHxRaouf5Dfg' },  // 연락이 올 때만 송출
+  { k: 'es', n: '스페인어', u: 'https://www.youtube.com/@weea_es', c: 'UClkna0blsoemHxRaouf5Dfg', opt: true },  // 연락이 올 때만 송출
 ];
 {
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const G = $('mvG'), ids = read('mv_ids', {});
-  let urls = read('mv_url', {}), tiles = [], open = false, snd = null, sndAt = 0, back = false, drop = 0;
+  let urls = read('mv_url', {}), tiles = [], open = false, snd = null, sndAt = 0, back = false, drop = 0, duo = false, esOn = !!read('mv_es', false);
   const KEEP = matchMedia('(pointer:fine)').matches ? 600000 : 60000;  // 다른 화면에 다녀올 동안 재생기를 남겨 두는 시간. 휴대폰은 데이터를 아껴 1분
   // 채널 주소(@이름, /channel/UC...)나 영상 주소를 읽음. 못 읽으면 null
   const parse = s => {
@@ -3031,14 +3045,14 @@ const MV = [
   }
   function draw(t) {
     const [c, s, no] = state(t), on = snd === t.c.k, q = x => t.el.querySelector(x); t.el.className = 'mvT ' + c + (on ? ' snd' : '');
-    const set = (e, x) => { if (e.textContent !== x) e.textContent = x; }; set(q('.s'), s); set(q('.no'), no); q('.no').hidden = !no;
+    const set = (e, x) => { if (e.textContent !== x) e.textContent = x; }; set(q('.s'), s); set(q('.mvL b'), (duo ? '인터넷실 ' : '') + t.c.n); set(q('.no'), no); q('.no').hidden = !no;
     q('.hit').hidden = !t.from || t.free; q('.hit').setAttribute('aria-pressed', on); q('.re').disabled = !t.a;
   }
   // 소리: 고른 화면만 켜고 나머지는 모두 끔. 크기는 셋 다 최대로 같게 두어야 귀로 비교할 수 있음
   function sound(k, own) {
     meterDead = false;
     queueMicrotask(meterSync);  // own: 화면 안의 단추로 이미 켜진 소리
-     snd = k; sndAt = Date.now(); tiles.forEach(t => { if (t.c.k === k) { if (own) return draw(t); cmd(t, 'setVolume', 100); cmd(t, 'unMute'); t.free = false; } else cmd(t, 'mute'); draw(t); }); }
+     snd = k; sndAt = Date.now(); if (duo && k) { window.studioSndSet(false); duoMark(); } tiles.forEach(t => { if (t.c.k === k) { if (own) return draw(t); cmd(t, 'setVolume', 100); cmd(t, 'unMute'); t.free = false; } else cmd(t, 'mute'); draw(t); }); }
   const pick = t => { if (t.a && t.from) sound(snd === t.c.k ? null : t.c.k); };
   addEventListener('message', e => {
     const t = e.origin === YT && tiles.find(t => e.source === t.f.contentWindow); if (!t) return;
@@ -3053,11 +3067,11 @@ const MV = [
     if (typeof i.currentTime === 'number' && i.currentTime !== t.pos) { if (t.pos >= 0 && t.st === 1) { if (!t.from || now - t.mv > 8000) t.from = now; t.mv = now; t.nudge = false; t.n = 0; t.seen = new Date(now + 9 * 3600000).toISOString().slice(11, 16); } t.pos = i.currentTime; }
     const du = (i.progressState || {}).duration || i.duration; if (!t.sure && du > 0) { const at = now - du * 1000; if (!t.start || Math.abs(at - t.start) > 5000) t.start = at; t.real = true; }  // 처음 1초쯤은 길이가 몇 시간 틀릴 때가 있어 정확한 값을 알 때까지 계속 따라감  // 생방송의 길이 = 방송이 시작된 뒤 지난 시간. 로그인 전에도 재생기가 알려 줌
     t.dv.feed(i); if (i.videoData && i.videoData.video_id) t.vid = i.videoData.video_id;
-    if (i.muted === false && snd !== t.c.k && now - sndAt > 1500) { if (open) sound(t.c.k, true); else cmd(t, 'mute'); }  // 화면 안의 단추로 소리를 켠 경우
+    if (i.muted === false && snd !== t.c.k && now - sndAt > 1500) { if (open || duo) sound(t.c.k, true); else cmd(t, 'mute'); }  // 화면 안의 단추로 소리를 켠 경우
     draw(t);
   });
   function tick() {
-    if (!open || document.hidden) return; const now = Date.now();
+    if (document.hidden) return; duoSync(); if (!open && !duo) return; const now = Date.now();
     tiles.forEach(t => {
       if (!t.a) return; if (!t.heard && !t.f.hidden) say(t, { event: 'listening' });
       const stuck = now - Math.max(t.mv, t.at), dead = t.err || t.st === 0 || t.f.hidden || (!t.from && !t.v);
@@ -3071,7 +3085,7 @@ const MV = [
     });
     top(); cdTick(now);
   }
-  setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { if (open && !document.hidden) tiles.forEach(t => { t.at = Date.now(); }); });
+  setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { if ((open || duo) && !document.hidden) tiles.forEach(t => { t.at = Date.now(); }); });
   // 소리 막대 한 줄: 2dB씩 30칸. 위 숫자는 가장 컸던 값(그 칸은 흰색으로 남음), 아래 숫자는 가장 작았던 값(dB)
   const mvCh = n => `<div class="mvC"><em class="hi">–</em><i>${Array.from({ length: 30 }, (_, k) => `<u class="${k >= 27 ? 'r' : k >= 21 ? 'y' : ''}"></u>`).join('')}</i><em class="lo">–</em><b>${n}</b></div>`;
   function add(c) {
@@ -3119,7 +3133,7 @@ const MV = [
     if (!tvT || tvT.el !== pic) { tvT = { c: { k: 'tv' }, el: pic }; pic.insertAdjacentHTML('beforeend', '<div class="mvM" hidden>' + mvCh('L') + mvCh('R') + '</div>'); }
     return tvT;
   };
-  const meterAt = () => open ? snd : window.studioSnd() ? 'tv' : null;
+  const meterAt = () => open ? snd : window.studioSnd() ? 'tv' : duo ? snd : null;
   const meterOf = k => k === 'tv' ? tvTile() : tiles.find(x => x.c.k === k);
   const meterSync = () => {
     const k = meter ? meterAt() : null, t = k && meterOf(k), want = !!(t && !meterDead);
@@ -3196,27 +3210,59 @@ const MV = [
   }
   setInterval(() => { if (open && !document.hidden) Date.now() - hqAt > 1800000 ? hqLoad() : hqDraw(); }, 60000);
   window.mvRefresh = () => { tiles.forEach(t => { if (!good(t)) { t.n = 0; load(t); } }); hqLoad(); };
+  const want = () => MV.filter(c => !c.opt || esOn);
+  const ensure = () => {
+    tiles.forEach(t => {  // 남겨 둔 재생기는 그대로 이어 보고, 안 나오던 화면만 바로 다시 찾음
+      if (good(t) || (t.from && !t.err && t.st !== 0)) { t.at = t.mv = Date.now(); cmd(t, 'playVideo'); draw(t); }
+      else { t.n = 0; t.mv = 0; t.seen = ''; load(t); }
+    });
+    want().forEach(c => { if (!tiles.some(t => t.c === c)) add(c); }); G.classList.toggle('two', tiles.length === 2);
+  };
+  const idle = () => { snd = null; tiles.forEach(t => { cmd(t, 'mute'); draw(t); }); clearTimeout(drop); drop = setTimeout(() => { tiles.forEach(t => t.el.remove()); tiles = []; meterSync(); }, KEEP); };
+  // 방송실이 생방송 중이면 메인에 인터넷실 화면도 같은 크기로. 소리는 누른 화면 하나만
+  const pgm = () => tvKeep && tvKeep.el.isConnected && home && home.live.length ? tvKeep.el : null;
+  function duoMark() { const el = pgm(); if (el) el.classList.toggle('snd', duo && window.studioSnd()); }
+  function studioTile(el) {
+    const pic = el.querySelector('.pic.tv'), hd = el.querySelector('.hd'); if (!pic || pic.querySelector('.duoHit')) return;
+    const h = document.createElement('button'), n = document.createElement('span'); h.type = 'button'; h.className = 'duoHit'; h.setAttribute('aria-label', '방송실 소리 듣기'); n.className = 'duoN'; n.textContent = '방송실';
+    h.onclick = () => { const on = !window.studioSnd(); meterDead = false; if (on && snd) sound(null); window.studioSndSet(on); duoMark(); meterSync(); }; pic.append(h); hd.prepend(n);
+  }
+  window.duoSync = () => {
+    const el = !open && (document.body.dataset.tab || 'home') === 'home' ? pgm() : null, on = !!el;
+    if (el) { studioTile(el); $('cardWrap').style.setProperty('--duo', 1 + want().length); }
+    if (on !== duo) {
+      duo = on; document.body.classList.toggle('duo', on);
+      if (on) { clearTimeout(drop); ensure(); } else if (!open) idle(); else tiles.forEach(draw);
+      meterSync();
+    }
+    duoMark();
+  };
+  const esShow = () => { $('mvEs').setAttribute('aria-pressed', esOn); $('mvEs').textContent = esOn ? '스페인어 끄기' : '스페인어 보기'; }; esShow();
+  $('mvEs').onclick = () => {
+    esOn = !esOn; save('mv_es', esOn); esShow();
+    if (!esOn) tiles.filter(t => t.c.opt).forEach(t => { if (snd === t.c.k) snd = null; t.el.remove(); tiles.splice(tiles.indexOf(t), 1); });
+    want().forEach(c => { if (!tiles.some(t => t.c === c)) add(c); }); G.classList.toggle('two', tiles.length === 2); meterSync(); tkWas = ''; top();
+  };
   window.mvShow = on => {
     if (on === open) return; open = on; document.body.classList.toggle('weea', on); wset(false);
+    try { sessionStorage.setItem('yt_room', on ? 'net' : 'studio'); } catch {}  // 새로고침해도 보던 곳 그대로
     $('rmStudio').setAttribute('aria-pressed', !on); $('rmNet').setAttribute('aria-pressed', on);
     $('wkT').textContent = on ? '본부 7일 일정' : '7일 편성표'; tkText = ''; tkWas = ''; airWas = false;
     if (on) {
+      duo = false; document.body.classList.remove('duo');
       back = window.studioSnd(); if (back) sndDo('mute'); setAir(false, true); clearTimeout(drop);
-      if (!tiles.length) MV.forEach(add);
-      else tiles.forEach(t => {  // 남겨 둔 재생기는 그대로 이어 보고, 안 나오던 화면만 바로 다시 찾음
-        if (good(t) || (t.from && !t.err && t.st !== 0)) { t.at = t.mv = Date.now(); cmd(t, 'playVideo'); draw(t); }
-        else { t.n = 0; t.mv = 0; t.seen = ''; load(t); }
-      });
-      hqDraw(); hqLoad(); tkShow();
+      ensure(); hqDraw(); hqLoad(); tkShow();
     }
     else {
-      shut(); snd = null; tiles.forEach(t => { cmd(t, 'mute'); draw(t); }); drop = setTimeout(() => { tiles.forEach(t => t.el.remove()); tiles = []; meterSync(); }, KEEP); meterSync(); cdTick(Date.now()); if (back) { back = false; sndDo('unMute'); }
+      shut(); idle(); meterSync(); cdTick(Date.now()); if (back) { back = false; sndDo('unMute'); }
       setAir(!!(home && home.live.length)); if (home) renderHome(); tkShow();
     }
-    if (on) cdTick(Date.now()); fitTitle();
+    if (on) cdTick(Date.now()); else duoSync(); fitTitle();
   };
-  $('rmStudio').onclick = () => { status(''); mvShow(false); };
-  $('rmNet').onclick = () => { status(''); if ((document.body.dataset.tab || 'home') !== 'home') go('home'); mvShow(true); };  // 다른 탭에 있었으면 방송 화면부터
+  // 직접 고른 곳은 앱을 껐다 켜도 기억함
+  const pickRoom = on => { try { localStorage.setItem('yt_room', on ? 'net' : 'studio'); sessionStorage.setItem('yt_room', on ? 'net' : 'studio'); } catch {} mvShow(on); };
+  $('rmStudio').onclick = () => { status(''); pickRoom(false); };
+  $('rmNet').onclick = () => { status(''); if ((document.body.dataset.tab || 'home') !== 'home') go('home'); pickRoom(true); };  // 다른 탭에 있었으면 방송 화면부터
   // 인터넷실 설정 탭. 재생기는 그대로 두고 내용만 바꿈
   const wset = on => {
     document.body.classList.toggle('wset', on);
@@ -3228,14 +3274,16 @@ const MV = [
     if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
     if ((document.body.dataset.tab || 'home') !== 'home' || document.body.classList.contains('wset') || !$('mvU').hidden || !$('cutMenu').hidden) return;
     if (e.target.matches && e.target.matches('input:not([type=range]), textarea, select, [contenteditable]')) return;
-    e.preventDefault(); if (e.repeat) return; status(''); mvShow(!open);
+    e.preventDefault(); if (e.repeat) return; status(''); pickRoom(!open);
   });
   document.querySelectorAll('#tabs .mvh:not([id])').forEach(b => { const s = b.querySelector('span'), n = s.textContent; b.onclick = () => { s.textContent = '준비 중'; setTimeout(() => { s.textContent = n; }, 1500); }; });  // HELO 세팅 변경은 뒤에 만듦
   // 토요일 오전 8시부터 12시까지(한국 시각)는 인터넷실 화면을 먼저 보여 줌: 앱을 열 때, 10분 넘게 다른 일을 하다 돌아올 때
   const satMorning = () => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCDay() === 6 && d.getUTCHours() >= 8 && d.getUTCHours() < 12; };
   const satOpen = () => { if (satMorning() && !open && (document.body.dataset.tab || 'home') === 'home') mvShow(true); };
   let awayAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 600000) satOpen(); });
-  satOpen();
+  // 열 때: 새로고침이면 보던 곳, 새로 켠 것이면 토요일 오전은 인터넷실, 그 밖에는 마지막에 고른 곳
+  let room = null; try { room = sessionStorage.getItem('yt_room') || (satMorning() ? 'net' : localStorage.getItem('yt_room')); } catch { room = satMorning() ? 'net' : null; }
+  if (room === 'net' && (document.body.dataset.tab || 'home') === 'home') mvShow(true);
   const box = $('mvU'), shut = () => { box.hidden = true; $('mvSet').setAttribute('aria-expanded', false); };
   $('mvSet').onclick = () => {
     if (!box.hidden) return shut();
