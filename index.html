@@ -901,7 +901,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-5';
+const VERSION = '2027-01-02-6';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2918,10 +2918,10 @@ const MV = [
   const starts = read('mv_start', {}), keep = (v, at) => { starts[v] = at; Object.keys(starts).slice(0, -12).forEach(k => delete starts[k]); save('mv_start', starts); };
   // 나오는 영상이 무엇인지는 재생기가 알려 줌. 시작 시각을 아직 모르면 그 영상으로 다시 물어봄(로그인이 늦게 이어진 경우)
   async function started(t) {
-    const v = t.vid || t.v; if (t.real || !v) return;
-    if (starts[v]) { t.start = starts[v]; t.real = true; return; }
+    const v = t.vid || t.v; if (t.sure || !v) return;
+    if (starts[v]) { t.start = starts[v]; t.real = t.sure = true; return; }
     if (!authed() || t.asking || Date.now() - (t.askAt || 0) < 30000) return; t.asking = true; t.askAt = Date.now();
-    try { const at = +new Date((((await api('/videos?part=liveStreamingDetails&id=' + v)).items || [])[0] || {}).liveStreamingDetails?.actualStartTime || 0); if (at && v === (t.vid || t.v)) { t.start = at; t.real = true; keep(v, at); } } catch {}
+    try { const at = +new Date((((await api('/videos?part=liveStreamingDetails&id=' + v)).items || [])[0] || {}).liveStreamingDetails?.actualStartTime || 0); if (at && v === (t.vid || t.v)) { t.start = at; t.real = t.sure = true; keep(v, at); } } catch {}
     t.asking = false;
   }
   async function find(t) {
@@ -2930,10 +2930,10 @@ const MV = [
     if (!a.c || !authed()) return null;
     const l = ((await api('/playlistItems?part=contentDetails&maxResults=10&playlistId=UU' + a.c.slice(2))).items || []).map(x => x.contentDetails.videoId); if (!l.length) return null;
     const on = ((await api('/videos?part=snippet,liveStreamingDetails&id=' + l.join(','))).items || []).filter(v => v.snippet.liveBroadcastContent === 'live');
-    on.sort((x, y) => new Date((y.liveStreamingDetails || {}).actualStartTime || 0) - new Date((x.liveStreamingDetails || {}).actualStartTime || 0)); t.start = on[0] ? +new Date((on[0].liveStreamingDetails || {}).actualStartTime || 0) : 0; t.real = t.start > 0; if (t.real && on[0]) keep(on[0].id, t.start); return on[0] ? on[0].id : null;
+    on.sort((x, y) => new Date((y.liveStreamingDetails || {}).actualStartTime || 0) - new Date((x.liveStreamingDetails || {}).actualStartTime || 0)); t.start = on[0] ? +new Date((on[0].liveStreamingDetails || {}).actualStartTime || 0) : 0; t.real = t.sure = t.start > 0; if (t.real && on[0]) keep(on[0].id, t.start); return on[0] ? on[0].id : null;
   }
   async function load(t) {
-    if (!t.a || t.busy) return; t.busy = true; t.at = Date.now(); t.lost = false; let v = null; t.was = !t.from || t.err || t.st === 0; t.start = 0; t.real = false;
+    if (!t.a || t.busy) return; t.busy = true; t.at = Date.now(); t.lost = false; let v = null; t.was = !t.from || t.err || t.st === 0; t.start = 0; t.real = t.sure = false;
     try { v = await find(t); } catch {} t.busy = false; if (!tiles.includes(t)) return;
     t.dv.reset(); t.atLive = false; Object.assign(t, { vid: null, askAt: 0, v, st: null, pos: -1, mv: 0, from: 0, err: false, heard: false, at: Date.now(), nudge: false, free: false });
     if (!v && !t.a.c) { t.f.hidden = true; return draw(t); }
@@ -2996,7 +2996,7 @@ const MV = [
       if (t.st === 2 && snd === t.c.k && now - sndAt < 4000) { snd = null; t.free = true; cmd(t, 'mute'); cmd(t, 'playVideo'); }  // 아이폰은 밖에서 소리를 켜면 멈출 때가 있음: 소리 없이 이어 보여 주고, 화면 안의 소리 단추를 누를 수 있게 덮개를 걷음
     }
     if (typeof i.currentTime === 'number' && i.currentTime !== t.pos) { if (t.pos >= 0 && t.st === 1) { if (!t.from || now - t.mv > 8000) t.from = now; t.mv = now; t.nudge = false; t.n = 0; t.seen = new Date(now + 9 * 3600000).toISOString().slice(11, 16); } t.pos = i.currentTime; }
-    const du = (i.progressState || {}).duration || i.duration; if (!t.start && du > 0) { t.start = now - du * 1000; t.real = true; }  // 생방송의 길이 = 방송이 시작된 뒤 지난 시간. 로그인 전에도 재생기가 알려 줌
+    const du = (i.progressState || {}).duration || i.duration; if (!t.sure && du > 0) { const at = now - du * 1000; if (!t.start || Math.abs(at - t.start) > 5000) t.start = at; t.real = true; }  // 처음 1초쯤은 길이가 몇 시간 틀릴 때가 있어 정확한 값을 알 때까지 계속 따라감  // 생방송의 길이 = 방송이 시작된 뒤 지난 시간. 로그인 전에도 재생기가 알려 줌
     t.dv.feed(i); if (i.videoData && i.videoData.video_id) t.vid = i.videoData.video_id;
     if (i.muted === false && snd !== t.c.k && now - sndAt > 1500) sound(t.c.k, true);  // 화면 안의 단추로 소리를 켠 경우
     draw(t);
@@ -3011,7 +3011,7 @@ const MV = [
         if (stuck > (t.n > 60 ? 180000 : dead || t.n ? 60000 : 30000)) { t.n = (t.n || 0) + 1; load(t); }
       }
       if (good(t) && !t.atLive) { t.atLive = true; t.dv.live(); }  // 처음 나오면 실시간 자리로
-      if (t.err || t.st === 0) { t.start = 0; t.real = false; } else if (good(t)) started(t);
+      if (t.err || t.st === 0) { t.start = 0; t.real = t.sure = false; } else if (good(t)) started(t);
       draw(t);
     });
     top(); cdTick(now);
