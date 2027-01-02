@@ -265,7 +265,7 @@
   #topBar, button, summary, .bd, .pvb { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } #topBar { -webkit-tap-highlight-color:transparent; } #copyFallback, input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
   #cdN { font-size:24px; font-weight:700; line-height:1.1; white-space:nowrap; } #cdN[hidden] { display:none; } #topBar #cd.none { color:#e79bff; } #cd.none svg { display:none; } @media (max-width:699px) { #cdN { font-size:21px; } } @media (min-width:1500px) { #cdN { font-size:34px; } }
   @media (pointer:coarse) { :where(html, body, body *) { touch-action:pan-x pan-y; } }  /* 아이폰, 아이패드: 넘기기만 되고 두 손가락이나 두 번 두드리기로 화면이 커지지 않음 */
-  #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; } #autoStat:active:not(#_) { transform:none; filter:none; }  /* 눌러도 전광판은 움직이지 않음 */
+  #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; } #autoStat:active:not(#_) { transform:none; filter:none; }  /* 눌러도 전광판은 움직이지 않음 */ body.weea #autoStat { cursor:default; }
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
   #autoStat.busy { color:#7cc4ff; } #autoStat.note.ok { color:#fff; background:#0c5a2c; }
@@ -951,7 +951,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-13';
+const VERSION = '2027-01-02-14';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1028,7 +1028,7 @@ for (const e of [window, $('pane')]) e.addEventListener('scroll', moreDn, { pass
 // 아이폰 자판이 닫힌 뒤 화면이 밀린 채 남는 것을 되돌림
 addEventListener('focusout', () => setTimeout(() => { if (paneOn() && !document.activeElement.matches('input, textarea, select')) scrollTo(0, 0); }, 60));
 $('moreDn').onclick = () => $('moreDn').classList.contains('up') ? scr().scrollTo({ top: 0, behavior: 'smooth' }) : scr().scrollBy({ top: innerHeight * .7, behavior: 'smooth' });
-$('autoStat').onclick = () => { if (!tkDrag.moved) go('auto'); }; $('backBtn').onclick = () => { status(''); go('home'); }; go('home');
+$('autoStat').onclick = () => { if (!tkDrag.moved && !tkInert()) go('auto'); }; $('backBtn').onclick = () => { status(''); go('home'); }; go('home');
 // 자동화 현황판: monitor.json(날마다 할 일과 결과, 자동화가 적음) + GitHub 실행 기록(마지막 실행 시각). 로그인 없이 보임
 const MON_RUNS = 'https://api.github.com/repos/rutcvision-byte/youtube-live-title/actions/workflows/live-automation.yml/runs?per_page=1';
 const MON_S = { wait: '예정', retry: '재시도 중', fail: '실패', done: '완료', none: '기록 없음', fixed: '해결됨' };
@@ -1129,6 +1129,7 @@ function tkSay(msg, cls) {  // cls: ok 알림, err 문제, 없으면 진행 중(
 function tkEnd() { tkNote = null; tkShow(); }
 // 전광판을 손가락으로 밀거나(휴대폰, 아이패드), 마우스나 트랙패드 위에서 좌우로 쓸어(맥) 보기. 위아래 스크롤과 마우스로 누른 채 끄는 것에는 반응하지 않음. 놓으면 미끄러지다 멈추고, 2.5초 뒤 그 자리부터 다시 흐름. 밀지 않고 누르면 자동화 일정으로 감
 var tkDrag = { moved: false };
+function tkInert() { return document.body.classList.contains('weea'); }  // 인터넷실에서는 전광판을 누르거나 밀어도 아무 일도 없음
 {
   const as = $('autoStat'), D = tkDrag; let tm = 0, turn = 0;
   const run = () => as.querySelector('.run:not(.still)');
@@ -1138,7 +1139,7 @@ var tkDrag = { moved: false };
   };
   const hold = () => { clearTimeout(tm); turn++; const r = run(); if (r) r.classList.add('hold'); };
   const rest = () => { clearTimeout(tm); tm = setTimeout(() => { const r = run(); if (r) r.classList.remove('hold'); }, 2500); };
-  as.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; D.moved = false; if (!run() || e.pointerType === 'mouse') return; hold(); Object.assign(D, { id: e.pointerId, x: e.clientX, x0: e.clientX, v: 0, t: performance.now() }); });
+  as.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary || tkInert()) return; D.moved = false; if (!run() || e.pointerType === 'mouse') return; hold(); Object.assign(D, { id: e.pointerId, x: e.clientX, x0: e.clientX, v: 0, t: performance.now() }); });
   as.addEventListener('pointermove', e => {
     if (D.id !== e.pointerId) return;
     if (!D.moved) { if (Math.abs(e.clientX - D.x0) < 6) return; D.moved = true; try { as.setPointerCapture(e.pointerId); } catch {} }
@@ -1154,7 +1155,7 @@ var tkDrag = { moved: false };
   // 좌우로 쓸기: 쓸기 시작할 때 방향을 정하고 그 쓸기가 끝날 때까지(0.15초 쉼) 지킴. 위아래로 시작한 스크롤은 그대로 화면만 움직임
   let wAt = 0, wX = false;
   as.addEventListener('wheel', e => {
-    if (e.ctrlKey || !run()) return; const now = performance.now(); if (now - wAt > 150 && (e.deltaX || e.deltaY)) wX = Math.abs(e.deltaX) > Math.abs(e.deltaY); wAt = now;
+    if (e.ctrlKey || !run() || tkInert()) return; const now = performance.now(); if (now - wAt > 150 && (e.deltaX || e.deltaY)) wX = Math.abs(e.deltaX) > Math.abs(e.deltaY); wAt = now;
     if (!wX) return; e.preventDefault(); hold(); if (e.deltaX) move(-e.deltaX * (e.deltaMode === 1 ? 16 : 1)); rest();
   }, { passive: false });
   // 맥: 스크롤하는 동안 WebKit이 CSS 애니메이션을 멈췄다가 한꺼번에 건너뛰어 그림(맥에서 재서 확인). 그래서 멈춰 둔 애니메이션의 시각을 화면이 그려질 때마다 직접 옮김
