@@ -901,7 +901,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-3';
+const VERSION = '2027-01-02-4';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2902,18 +2902,28 @@ const MV = [
   const authed = () => !!token && Date.now() < tokenExp - 60000;
   const say = (t, o) => { try { t.f.contentWindow.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...o }), YT); } catch {} }, cmd = (t, func, ...args) => say(t, { event: 'command', func, args });
   // 지금 나가는 방송 찾기. 재생이 멈췄을 때만 불러서 유튜브 사용량(한 번에 2)을 아낌. 못 찾으면 null이고, 그때는 유튜브가 채널의 생방송을 골라 주는 주소를 씀
+  // 읽은 시작 시각은 영상별로 기억해 두어, 앱을 다시 열어도 바로 그 시각부터 셈
+  const starts = read('mv_start', {}), keep = (v, at) => { starts[v] = at; Object.keys(starts).slice(0, -12).forEach(k => delete starts[k]); save('mv_start', starts); };
+  // 나오는 영상이 무엇인지는 재생기가 알려 줌. 시작 시각을 아직 모르면 그 영상으로 다시 물어봄(로그인이 늦게 이어진 경우)
+  async function started(t) {
+    const v = t.vid || t.v; if (t.real || !v) return;
+    if (starts[v]) { t.start = starts[v]; t.real = true; return; }
+    if (!authed() || t.asking || Date.now() - (t.askAt || 0) < 30000) return; t.asking = true; t.askAt = Date.now();
+    try { const at = +new Date((((await api('/videos?part=liveStreamingDetails&id=' + v)).items || [])[0] || {}).liveStreamingDetails?.actualStartTime || 0); if (at && v === (t.vid || t.v)) { t.start = at; t.real = true; keep(v, at); } } catch {}
+    t.asking = false;
+  }
   async function find(t) {
     const a = t.a; if (a.v) return a.v;
     if (!a.c) { a.c = ids[a.h]; if (!a.c && authed()) { a.c = ((await api('/channels?part=id&forHandle=' + encodeURIComponent(a.h))).items || [])[0]?.id; if (a.c) { ids[a.h] = a.c; save('mv_ids', ids); } else t.lost = true; } }
     if (!a.c || !authed()) return null;
     const l = ((await api('/playlistItems?part=contentDetails&maxResults=10&playlistId=UU' + a.c.slice(2))).items || []).map(x => x.contentDetails.videoId); if (!l.length) return null;
     const on = ((await api('/videos?part=snippet,liveStreamingDetails&id=' + l.join(','))).items || []).filter(v => v.snippet.liveBroadcastContent === 'live');
-    on.sort((x, y) => new Date((y.liveStreamingDetails || {}).actualStartTime || 0) - new Date((x.liveStreamingDetails || {}).actualStartTime || 0)); t.start = on[0] ? +new Date((on[0].liveStreamingDetails || {}).actualStartTime || 0) : 0; return on[0] ? on[0].id : null;
+    on.sort((x, y) => new Date((y.liveStreamingDetails || {}).actualStartTime || 0) - new Date((x.liveStreamingDetails || {}).actualStartTime || 0)); t.start = on[0] ? +new Date((on[0].liveStreamingDetails || {}).actualStartTime || 0) : 0; t.real = t.start > 0; if (t.real && on[0]) keep(on[0].id, t.start); return on[0] ? on[0].id : null;
   }
   async function load(t) {
-    if (!t.a || t.busy) return; t.busy = true; t.at = Date.now(); t.lost = false; let v = null; t.was = !t.from || t.err || t.st === 0;
+    if (!t.a || t.busy) return; t.busy = true; t.at = Date.now(); t.lost = false; let v = null; t.was = !t.from || t.err || t.st === 0; t.start = 0; t.real = false;
     try { v = await find(t); } catch {} t.busy = false; if (!tiles.includes(t)) return;
-    t.dv.reset(); t.atLive = false; Object.assign(t, { v, st: null, pos: -1, mv: 0, from: 0, err: false, heard: false, at: Date.now(), nudge: false, free: false });
+    t.dv.reset(); t.atLive = false; Object.assign(t, { vid: null, askAt: 0, v, st: null, pos: -1, mv: 0, from: 0, err: false, heard: false, at: Date.now(), nudge: false, free: false });
     if (!v && !t.a.c) { t.f.hidden = true; return draw(t); }
     t.f.hidden = false; t.f.src = YT + '/embed/' + (v || 'live_stream') + '?' + (v ? '' : 'channel=' + t.a.c + '&') + 'autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0' + (matchMedia('(pointer:coarse)').matches ? '' : '&controls=0'); draw(t);  // 아이폰, 아이패드는 화면 안의 소리 단추가 필요할 수 있어 남김
   }
@@ -2974,7 +2984,8 @@ const MV = [
       if (t.st === 2 && snd === t.c.k && now - sndAt < 4000) { snd = null; t.free = true; cmd(t, 'mute'); cmd(t, 'playVideo'); }  // 아이폰은 밖에서 소리를 켜면 멈출 때가 있음: 소리 없이 이어 보여 주고, 화면 안의 소리 단추를 누를 수 있게 덮개를 걷음
     }
     if (typeof i.currentTime === 'number' && i.currentTime !== t.pos) { if (t.pos >= 0 && t.st === 1) { if (!t.from || now - t.mv > 8000) t.from = now; t.mv = now; t.nudge = false; t.n = 0; t.seen = new Date(now + 9 * 3600000).toISOString().slice(11, 16); } t.pos = i.currentTime; }
-    t.dv.feed(i);
+    const du = (i.progressState || {}).duration || i.duration; if (!t.start && du > 0) { t.start = now - du * 1000; t.real = true; }  // 생방송의 길이 = 방송이 시작된 뒤 지난 시간. 로그인 전에도 재생기가 알려 줌
+    t.dv.feed(i); if (i.videoData && i.videoData.video_id) t.vid = i.videoData.video_id;
     if (i.muted === false && snd !== t.c.k && now - sndAt > 1500) sound(t.c.k, true);  // 화면 안의 단추로 소리를 켠 경우
     draw(t);
   });
@@ -2988,7 +2999,7 @@ const MV = [
         if (stuck > (t.n > 60 ? 180000 : dead || t.n ? 60000 : 30000)) { t.n = (t.n || 0) + 1; load(t); }
       }
       if (good(t) && !t.atLive) { t.atLive = true; t.dv.live(); }  // 처음 나오면 실시간 자리로
-      if (t.err || t.st === 0) t.start = 0; else if (good(t) && !t.start) t.start = t.from;
+      if (t.err || t.st === 0) { t.start = 0; t.real = false; } else if (good(t)) started(t);
       draw(t);
     });
     top(); cdTick(now);
@@ -3013,9 +3024,9 @@ const MV = [
   };
   // 방송 시계: 나가는 채널 중 가장 먼저 시작한 때부터 지난 시간. 아무것도 안 나가면 "방송 대기"
   window.weeaClock = ms => {
-    if (!open) return false; const tw = tiles.find(t => t.c.k === 'tw'), on = !!tw && !!good(tw), at = on ? tw.start || tw.from : 0, box = $('cd');  // 대만어 기준
-    box.hidden = false; $('cdN').hidden = true; box.className = on ? 'on' : 'wait'; $('cdL').textContent = on ? '방송 중' : '방송 대기';
-    const sec = on ? Math.max(0, Math.round((ms - at) / 1000)) : 0; cdDraw(sec); box.setAttribute('aria-label', on ? `방송 중 ${Math.floor(sec / 3600)}시간 ${Math.floor(sec / 60) % 60}분` : '방송 대기');
+    if (!open) return false; const tw = tiles.find(t => t.c.k === 'tw'), on = !!tw && !!good(tw), known = on && !!tw.real, at = known ? tw.start : 0, box = $('cd');  // 대만어 기준
+    box.hidden = false; $('cdN').hidden = true; box.className = known ? 'on' : on ? 'on wait' : 'wait'; $('cdL').textContent = on ? '방송 중' : '방송 대기';
+    const sec = known ? Math.max(0, Math.round((ms - at) / 1000)) : 0; cdDraw(sec); box.setAttribute('aria-label', on && !known ? '방송 중, 시작 시각 확인 중' : on ? `방송 중 ${Math.floor(sec / 3600)}시간 ${Math.floor(sec / 60) % 60}분` : '방송 대기');
     return true;
   };
   // 좌우 소리 막대: 맥 전용 앱만. 앱이 맥에서 나는 소리를 재서 알려 줌(0~1). 소리를 켠 화면이 있을 때만 잼
