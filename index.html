@@ -265,7 +265,7 @@
   #topBar, button, summary, .bd, .pvb { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } #topBar { -webkit-tap-highlight-color:transparent; } #copyFallback, input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
   #cdN { font-size:24px; font-weight:700; line-height:1.1; white-space:nowrap; } #cdN[hidden] { display:none; } #topBar #cd.none { color:#e79bff; } #cd.none svg { display:none; } @media (max-width:699px) { #cdN { font-size:21px; } } @media (min-width:1500px) { #cdN { font-size:34px; } }
   @media (pointer:coarse) { :where(html, body, body *) { touch-action:pan-x pan-y; } }  /* 아이폰, 아이패드: 넘기기만 되고 두 손가락이나 두 번 두드리기로 화면이 커지지 않음 */
-  #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; }
+  #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; } #autoStat:active:not(#_) { transform:none; filter:none; }  /* 눌러도 전광판은 움직이지 않음 */
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
   #autoStat.busy { color:#7cc4ff; } #autoStat.note.ok { color:#fff; background:#0c5a2c; }
@@ -751,6 +751,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 #tabs#tabs > button.helo.helo[aria-pressed=true] { background:linear-gradient(#ffffff33,#ffffff10 48%,#0000 52%),linear-gradient(#e0382a,#93190f); box-shadow:inset 0 0 0 1px #ff9a8f88,0 2px 5px #000a,0 0 14px #ff4a3a66; }
 #tabs#tabs > button.helo.helo span { white-space:nowrap; } #tabs#tabs > button.helo.helo { position:relative; } #tabs > button.helo small { position:absolute; top:-7px; right:2px; font-size:10px; font-weight:700; line-height:1; padding:2px 4px; border-radius:4px; background:#15181b; box-shadow:0 0 0 1px #6b737c; color:#d5dae0; white-space:nowrap; }
 @media (max-width:699px) { #tabs#tabs > button.helo.helo { flex:1.5 1 0; font-size:12px; padding:4px 0; letter-spacing:-.05em; } #tabs#tabs > #mvHome { flex:1.3 1 0; font-size:12px; letter-spacing:-.05em; } }
+#tabs#tabs > button.helo.helo:disabled { color:#79818a; background:#24282c; box-shadow:inset 0 0 0 1px #3b424a; cursor:default; transform:none; filter:none; }
 </style>
 </head>
 <body data-tab="home">
@@ -3259,8 +3260,9 @@ const MV = [
     duoMark();
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) probeAt = 0; });
-  const esShow = () => { $('mvEs').setAttribute('aria-pressed', esOn); $('mvEs').textContent = esOn ? '스페인어 끄기' : '스페인어 보기'; }; esShow();
+  const esShow = () => { const es = document.querySelector('#tabs .helo[data-n="스페인어"]'); es.disabled = !esOn; $('mvEs').setAttribute('aria-pressed', esOn); $('mvEs').textContent = esOn ? '스페인어 끄기' : '스페인어 보기'; }; esShow();
   $('mvEs').onclick = () => {
+    if (esOn && document.querySelector('#tabs .helo[data-n="스페인어"]').getAttribute('aria-pressed') === 'true') return status('스페인어를 먼저 중지해 주시기 바랍니다.', 'err');
     esOn = !esOn; save('mv_es', esOn); esShow();
     if (!esOn) tiles.filter(t => t.c.opt).forEach(t => { if (snd === t.c.k) snd = null; t.el.remove(); tiles.splice(tiles.indexOf(t), 1); });
     want().forEach(c => { if (!tiles.some(t => t.c === c)) add(c); }); G.classList.toggle('two', tiles.length === 2); meterSync(); tkWas = ''; top();

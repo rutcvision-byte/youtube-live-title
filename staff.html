@@ -265,7 +265,7 @@
   #topBar, button, summary, .bd, .pvb { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } #topBar { -webkit-tap-highlight-color:transparent; } #copyFallback, input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
   #cdN { font-size:24px; font-weight:700; line-height:1.1; white-space:nowrap; } #cdN[hidden] { display:none; } #topBar #cd.none { color:#e79bff; } #cd.none svg { display:none; } @media (max-width:699px) { #cdN { font-size:21px; } } @media (min-width:1500px) { #cdN { font-size:34px; } }
   @media (pointer:coarse) { :where(html, body, body *) { touch-action:pan-x pan-y; } }  /* 아이폰, 아이패드: 넘기기만 되고 두 손가락이나 두 번 두드리기로 화면이 커지지 않음 */
-  #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; }
+  #autoStat { touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; } #autoStat:active { cursor:grabbing; } #autoStat:active:not(#_) { transform:none; filter:none; }  /* 눌러도 전광판은 움직이지 않음 */
   #autoStat.fail { color:#ff6a5c; } #autoStat.retry { color:#ffcf4a; } @keyframes run { to { transform:translateX(-50%); } }
   #autoStat .run.still { width:100%; animation:none; justify-content:center; } #autoStat .run.still > :last-child { display:none; }
   #autoStat.busy { color:#7cc4ff; } #autoStat.note.ok { color:#fff; background:#0c5a2c; }
@@ -751,6 +751,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 #tabs#tabs > button.helo.helo[aria-pressed=true] { background:linear-gradient(#ffffff33,#ffffff10 48%,#0000 52%),linear-gradient(#e0382a,#93190f); box-shadow:inset 0 0 0 1px #ff9a8f88,0 2px 5px #000a,0 0 14px #ff4a3a66; }
 #tabs#tabs > button.helo.helo span { white-space:nowrap; } #tabs#tabs > button.helo.helo { position:relative; } #tabs > button.helo small { position:absolute; top:-7px; right:2px; font-size:10px; font-weight:700; line-height:1; padding:2px 4px; border-radius:4px; background:#15181b; box-shadow:0 0 0 1px #6b737c; color:#d5dae0; white-space:nowrap; }
 @media (max-width:699px) { #tabs#tabs > button.helo.helo { flex:1.5 1 0; font-size:12px; padding:4px 0; letter-spacing:-.05em; } #tabs#tabs > #mvHome { flex:1.3 1 0; font-size:12px; letter-spacing:-.05em; } }
+#tabs#tabs > button.helo.helo:disabled { color:#79818a; background:#24282c; box-shadow:inset 0 0 0 1px #3b424a; cursor:default; transform:none; filter:none; }
 /* ── 직원용 송출 페이지에만 쓰는 배치: 왼쪽에 세로 송출 단추, 오른쪽에 화면 4개(2×2) ── */
 body.weea #topBar#topBar h1 { font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-size:clamp(30px,3.3vw,56px); font-weight:800; letter-spacing:-.02em; white-space:nowrap; grid-row:1 / 3; align-self:center; }
 body.weea #topBar#topBar h1 b { font:inherit; }
@@ -765,6 +766,10 @@ body.weea #pane#pane { display:grid; grid-template-columns:260px minmax(0,1fr); 
 #side #stopAll:not(#_) { height:124px; margin-top:18px; font-size:36px; background:linear-gradient(#2a1210,#170807); color:#ff7a6c; box-shadow:inset 0 0 0 3px #e0382a,0 3px 7px #000a; }
 body.weea #mvG { grid-column:2; grid-row:1; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 auto; width:100%; }
 @media (min-width:1000px) { body.weea #mvG { max-width:max(520px, calc((100dvh / var(--z, 1) - var(--topH, 190px) - 170px) * 16 / 9 + 22px)); } }
+#side button.helo:disabled:not(#_) { color:#79818a; background:#24282c; box-shadow:inset 0 0 0 1px #3b424a; cursor:default; transform:none; }
+#autoStat:not(#_) { cursor:default; transform:none; }
+.mvT .off { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; background:#000; color:#8a929b; font-size:clamp(20px,2.2vw,34px); font-weight:800; word-break:keep-all; text-align:center; }
+.mvT.unused > .dv, .mvT.unused .mvM, .mvT.unused .mvL :is(.s, .v, .re) { visibility:hidden; }
 @media (max-width:999px) { body.weea #pane#pane { grid-template-columns:200px minmax(0,1fr); } body.weea #mvG { grid-template-columns:minmax(0,1fr); } #side button.helo:not(#_) { font-size:22px; height:76px; } }
 @media (max-width:699px) { body.weea #topBar#topBar h1 { font-size:24px; grid-row:auto; } body.weea #pane#pane { grid-template-columns:minmax(0,1fr); } #side, body.weea #mvG, #meterBtn { grid-column:1; grid-row:auto; } }
 /* 네 화면을 크게 보이게 앞뒤 막대는 화면 아래에 겹침 */
@@ -774,7 +779,7 @@ body.weea .mvT > .dv { position:relative; z-index:3; margin-top:-36px; height:36
 <body data-tab="home" class="weea">
 <header id="topBar"><div id="air" role="img" aria-label="방송 중 아님">ON AIR</div><h1><b><img id="hdLogo" src="logo.png" alt="">인터넷실 송출 시스템</b></h1><button type="button" id="autoStat" hidden></button><div id="clocks"><div id="cd" role="timer" aria-live="off" class="wait"><span id="cdL">방송 대기</span><svg aria-hidden="true" viewBox="0 0 350 70"><path id="cdOff"/><path id="cdOn"/><path id="cdDot"/></svg></div><div id="clock"><span id="ckL">현재 시간</span><svg role="img" aria-label="현재 시각" viewBox="0 0 310 70"><path id="ckOff"/><path id="ckOn"/><path id="ckDot"/></svg></div></div></header>
 <div id="pane">
-<div id="side" aria-label="HELO 송출"><button type="button" class="helo" data-n="대만어" aria-pressed="false"><span>대만어 송출</span><small>연결 전</small></button><button type="button" class="helo" data-n="러시아어" aria-pressed="false"><span>러시아어 송출</span><small>연결 전</small></button><button type="button" class="helo" data-n="스페인어" aria-pressed="false"><span>스페인어 송출</span><small>연결 전</small></button><label id="esUse"><input type="checkbox" id="esOn">스페인어 포함</label><button type="button" id="stopAll">전체 중지</button></div>
+<div id="side" aria-label="HELO 송출"><button type="button" class="helo" data-n="대만어" aria-pressed="false"><span>대만어 송출</span><small>연결 전</small></button><button type="button" class="helo" data-n="러시아어" aria-pressed="false"><span>러시아어 송출</span><small>연결 전</small></button><button type="button" class="helo" data-n="스페인어" aria-pressed="false"><span>스페인어 송출</span><small>연결 전</small></button><label id="esUse"><input type="checkbox" id="esOn">스페인어 사용</label><button type="button" id="stopAll">전체 중지</button></div>
 <div id="mvG" aria-label="방송 화면"></div>
 </div>
 <script>
@@ -849,12 +854,13 @@ const note = t => tkSay(t, 'err');
 // HELO 송출 단추: 지금은 모양만 바뀜. 누른 것은 저장하지 않아 다시 열면 "송출"
 const helos = [...document.querySelectorAll('#side .helo')];
 const heloSet = (b, on) => { b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = b.dataset.n + (on ? ' 중지' : ' 송출'); };
-helos.forEach(b => { b.onclick = () => { heloSet(b, b.getAttribute('aria-pressed') !== 'true'); note('아직 HELO에 연결 전입니다. 단추 모양만 바뀌고 ' + b.dataset.n + ' 송출은 그대로입니다.'); }; });
-// 스페인어는 요청이 있을 때만 나감: "스페인어 포함"을 켜야 전체 중지에 들어감. 이 선택만 이 기기에 저장
+helos.forEach(b => { b.onclick = () => { heloSet(b, b.getAttribute('aria-pressed') !== 'true'); esLock(); note('아직 HELO에 연결 전입니다. 단추 모양만 바뀌고 ' + b.dataset.n + ' 송출은 그대로입니다.'); }; });
+// 스페인어는 우리가 송출할 때만 "스페인어 사용"을 켬. 끄면 화면은 검게 "부산 송출 아님", 송출 단추는 눌리지 않음. 이 선택만 이 기기에 저장
 try { $('esOn').checked = localStorage.getItem('staff_es') === '1'; } catch {}
-$('esOn').onchange = () => { try { localStorage.setItem('staff_es', $('esOn').checked ? '1' : '0'); } catch {} };
+const esBtn = helos.find(b => b.dataset.n === '스페인어');
+$('esOn').onchange = () => { try { localStorage.setItem('staff_es', $('esOn').checked ? '1' : '0'); } catch {} esApply(); };
 $('stopAll').onclick = () => {
-  const es = $('esOn').checked; helos.forEach(b => { if (es || b.dataset.n !== '스페인어') heloSet(b, false); });
+  const es = $('esOn').checked; helos.forEach(b => { if (es || b.dataset.n !== '스페인어') heloSet(b, false); }); esLock();
   note('아직 HELO에 연결 전입니다. 단추 모양만 "송출"로 돌아갑니다' + (es ? '.' : '. 스페인어는 뺐습니다.'));
 };
 // 전광판: Immanuel Studio 인터넷실과 같은 내용(채널 상태). 하나라도 화면이 멈추면 빨간 경고
@@ -862,7 +868,7 @@ const tkMissed = () => null, tkAuto = () => null;
 let tkWas = '';
 window.mvTk = () => {
   if (!tiles.length) return null;
-  const st = tiles.map(t => [t.c.n, ...state(t)]), bad = st.filter(x => x[1] === 'bad');
+  const st = tiles.map(t => t.unused ? [t.c.n, '', '부산 송출 아님'] : [t.c.n, ...state(t)]), bad = st.filter(x => x[1] === 'bad');
   return bad.length ? { cls: 'fail', parts: ['경고: ' + bad.map(x => x[0] + ' ' + x[2]).join(', ')] } : { cls: 'done', parts: st.map(x => x[0] + ' ' + x[2]), work: true };
 };
 
@@ -871,6 +877,7 @@ let snd = null, sndAt = 0;
 const say = (t, o) => { try { t.f.contentWindow.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...o }), YT); } catch {} }, cmd = (t, func, ...args) => say(t, { event: 'command', func, args });
 // 로그인 없이, 유튜브가 채널의 생방송을 골라 주는 주소로 띄움
 function load(t) {
+  if (t.unused) return;
   t.at = Date.now(); t.was = !t.from || t.err || t.st === 0; t.start = 0; t.real = false;
   t.dv.reset(); t.atLive = false; Object.assign(t, { st: null, pos: -1, mv: 0, from: 0, err: false, heard: false });
   t.f.src = YT + '/embed/live_stream?channel=' + t.c.c + '&autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0' + (matchMedia('(pointer:coarse)').matches ? '' : '&controls=0'); draw(t);
@@ -909,6 +916,7 @@ function state(t) {
   return young ? ['', '연결 중', ''] : ['bad', '화면 멈춤', ''];
 }
 function draw(t) {
+  if (t.unused) { t.el.className = 'mvT unused'; return; }
   const [c, s, no] = state(t), on = snd === t.c.k, q = x => t.el.querySelector(x); t.el.className = 'mvT ' + c + (on ? ' snd' : '');
   const set = (e, x) => { if (e.textContent !== x) e.textContent = x; }; set(q('.s'), s); set(q('.no'), no); q('.no').hidden = !no;
   q('.hit').hidden = !t.from || t.free; q('.hit').setAttribute('aria-pressed', on);
@@ -918,7 +926,7 @@ function sound(k, own) {
   queueMicrotask(meterSync);
   snd = k; sndAt = Date.now(); tiles.forEach(t => { if (t.c.k === k) { if (own) return draw(t); cmd(t, 'setVolume', 100); cmd(t, 'unMute'); t.free = false; } else cmd(t, 'mute'); draw(t); });
 }
-const pick = t => { if (t.from) sound(snd === t.c.k ? null : t.c.k); };
+const pick = t => { if (!t.unused && t.from) sound(snd === t.c.k ? null : t.c.k); };
 addEventListener('message', e => {
   const t = e.origin === YT && tiles.find(t => e.source === t.f.contentWindow); if (!t) return;
   let d; try { d = JSON.parse(e.data); } catch { return; } t.heard = true;
@@ -946,6 +954,7 @@ let airWas = false;
 function tick() {
   const now = Date.now();
   tiles.forEach(t => {
+    if (t.unused) return;
     if (!t.heard) say(t, { event: 'listening' });
     const stuck = now - Math.max(t.mv, t.at), dead = t.err || t.st === 0 || !t.from;
     if (!good(t)) {  // 꺼져 있으면 1분마다(한 시간 뒤에는 3분마다) 다시 열고, 멈췄으면 재생을 한 번 눌러 본 뒤 다시 연결
@@ -1011,6 +1020,18 @@ function add(c) {
   tiles.push(t); $('mvG').append(el); load(t);
 }
 MV.forEach(add);
+// 송출 중(중지 단추)일 때는 스페인어를 끌 수 없음: 먼저 중지
+function esLock() { $('esOn').disabled = esBtn.getAttribute('aria-pressed') === 'true'; }
+function esApply() {
+  const t = tiles.find(x => x.c.k === 'es'), on = $('esOn').checked, was = !!t.unused; esBtn.disabled = !on; t.unused = !on; let off = t.el.querySelector('.off');
+  if (!on) {
+    if (snd === 'es') sound(null);
+    t.from = 0; t.mv = 0; t.f.src = 'about:blank';
+    if (!off) { off = document.createElement('div'); off.className = 'off'; off.textContent = '부산 송출 아님'; t.el.querySelector('.mvV').append(off); }
+    draw(t);
+  } else if (was) { off.remove(); t.n = 0; load(t); }
+}
+esApply();
 setInterval(tick, 1000); setInterval(meterSync, 500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tiles.forEach(t => { if (good(t)) t.mv = Date.now(); t.at = Date.now(); }); });
 </script>
