@@ -713,12 +713,12 @@ body.weea.wset #pane > :is(#cardWrap, #week, #loginCard, #setupCard) { display:n
 #rtStudio { max-width:760px; width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box; } #rtNet h2 { margin-bottom:12px; }
 .rt .row { margin-top:10px; } .rt .rtMsg { margin:10px 0 0; } .rt .rtMsg.err { color:var(--red); } .rt > summary + label { margin-top:12px; }
 #mvG, #mvSet { display:none; } body.weea #cards, body.weea .cArr, body.weea #cDots { display:none !important; }
-/* 방송실 생방송 중 메인: 방송실과 인터넷실 화면을 같은 크기로 나란히 (body.duo) */
+/* 방송실이나 인터넷실이 생방송 중일 때 메인: 방송실과 인터넷실 화면을 같은 크기로 나란히 (body.duo) */
 body.duo #cardWrap { display:grid; grid-template-columns:repeat(var(--duo,3),minmax(0,1fr)); gap:16px; align-items:start; margin-bottom:16px; padding:4px 1px; }
 @media (min-width:1200px) { body.duo #cardWrap { gap:22px; } } @media (min-width:700px) and (max-width:999px) { body.duo #cardWrap { grid-template-columns:repeat(2,minmax(0,1fr)); } } @media (max-width:699px) { body.duo #cardWrap { grid-template-columns:minmax(0,1fr); } }
-body.duo #cards#cards#cards { display:block; height:auto; min-width:0; margin:0; padding:0; overflow:visible; } body.duo #cards#cards#cards .bc:not(.pgm), body.duo #cardWrap .cArr, body.duo #cDots { display:none !important; }
+body.duo #cards#cards#cards { display:block; height:auto; min-width:0; margin:0; padding:0; overflow:visible; } body.duo #cards#cards#cards .bc:not(.duoMain), body.duo #cardWrap .cArr, body.duo #cDots { display:none !important; }
 body.duo #mvG { display:contents; }
-body.duo #cards#cards#cards .bc.pgm { padding:0; overflow:hidden; } body.duo #cards#cards#cards .pgm .in { padding:8px 9px 6px; }
+body.duo #cards#cards#cards .bc.duoMain { padding:0; overflow:hidden; } body.duo #cards#cards#cards .duoMain .in { padding:8px 9px 6px; }
 body.duo #cards#cards .bc.pgm.snd { box-shadow:0 0 0 3px #ffc93f, 0 0 20px #f0a81c55; }
 body:not(.duo) .duoHit, body:not(.duo) .duoN { display:none !important; }
 #cards .pic.tv > .duoHit { position:absolute; inset:0; z-index:2; width:100%; height:100%; min-height:0; margin:0; padding:0; border:0; border-radius:0; background:none !important; box-shadow:none !important; filter:none !important; transform:none !important; cursor:pointer; }
@@ -942,7 +942,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-11';
+const VERSION = '2027-01-02-12';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2962,7 +2962,7 @@ const MV = [
 {
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const G = $('mvG'), ids = read('mv_ids', {});
-  let urls = read('mv_url', {}), tiles = [], open = false, snd = null, sndAt = 0, back = false, drop = 0, duo = false, esOn = !!read('mv_es', false);
+  let urls = read('mv_url', {}), tiles = [], open = false, snd = null, sndAt = 0, back = false, drop = 0, duo = false, esOn = !!read('mv_es', false), netSeen = 0, probeAt = 0, probing = false;
   const KEEP = matchMedia('(pointer:fine)').matches ? 600000 : 60000;  // 다른 화면에 다녀올 동안 재생기를 남겨 두는 시간. 휴대폰은 데이터를 아껴 1분
   // 채널 주소(@이름, /channel/UC...)나 영상 주소를 읽음. 못 읽으면 null
   const parse = s => {
@@ -3223,13 +3223,26 @@ const MV = [
   const pgm = () => tvKeep && tvKeep.el.isConnected && home && home.live.length ? tvKeep.el : null;
   function duoMark() { const el = pgm(); if (el) el.classList.toggle('snd', duo && window.studioSnd()); }
   function studioTile(el) {
-    const pic = el.querySelector('.pic.tv'), hd = el.querySelector('.hd'); if (!pic || pic.querySelector('.duoHit')) return;
-    const h = document.createElement('button'), n = document.createElement('span'); h.type = 'button'; h.className = 'duoHit'; h.setAttribute('aria-label', '방송실 소리 듣기'); n.className = 'duoN'; n.textContent = '방송실';
-    h.onclick = () => { const on = !window.studioSnd(); meterDead = false; if (on && snd) sound(null); window.studioSndSet(on); duoMark(); meterSync(); }; pic.append(h); hd.prepend(n);
+    const pic = el.querySelector('.pic.tv'), hd = el.querySelector('.hd');
+    if (hd && !hd.querySelector('.duoN')) { const n = document.createElement('span'); n.className = 'duoN'; n.textContent = '방송실'; hd.prepend(n); }
+    if (!pic || pic.querySelector('.duoHit')) return;
+    const h = document.createElement('button'); h.type = 'button'; h.className = 'duoHit'; h.setAttribute('aria-label', '방송실 소리 듣기');
+    h.onclick = () => { const on = !window.studioSnd(); meterDead = false; if (on && snd) sound(null); window.studioSndSet(on); duoMark(); meterSync(); }; pic.append(h);
+  }
+  // 방송실이 쉴 때는 재생기를 띄우지 않고 2분마다 통역 채널에 생방송이 있는지만 물어봄(채널마다 유튜브 사용량 2)
+  async function probe() {
+    if (probing) return; probing = true; probeAt = Date.now();
+    try { for (const c of want()) { const a = addr(c); if (a && await find({ c, a })) { netSeen = Date.now(); break; } } } catch {}
+    probing = false; if (Date.now() - netSeen < 1000) duoSync();
   }
   window.duoSync = () => {
-    const el = !open && (document.body.dataset.tab || 'home') === 'home' ? pgm() : null, on = !!el;
-    if (el) { studioTile(el); $('cardWrap').style.setProperty('--duo', 1 + want().length); }
+    const main = !open && (document.body.dataset.tab || 'home') === 'home' && !!home;
+    if (tiles.some(good)) netSeen = Date.now();
+    // 방송실 자리: 생방송이면 방송 화면, 쉬면 다음 방송 카드
+    const el = main ? pgm() || $('cards').querySelector('.bc.nx') || $('cards').querySelector('.bc:not(.end)') || $('cards').querySelector('.bc') : null;
+    const on = !!el && (!!pgm() || Date.now() - netSeen < 180000);  // 통역 방송이 3분 넘게 안 나오면 평소 화면으로
+    if (main && !on && authed() && Date.now() - probeAt > 120000) probe();
+    if (on) { $('cards').querySelectorAll('.bc').forEach(c => c.classList.toggle('duoMain', c === el)); studioTile(el); $('cardWrap').style.setProperty('--duo', 1 + want().length); }
     if (on !== duo) {
       duo = on; document.body.classList.toggle('duo', on);
       if (on) { clearTimeout(drop); ensure(); } else if (!open) idle(); else tiles.forEach(draw);
@@ -3237,6 +3250,7 @@ const MV = [
     }
     duoMark();
   };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) probeAt = 0; });
   const esShow = () => { $('mvEs').setAttribute('aria-pressed', esOn); $('mvEs').textContent = esOn ? '스페인어 끄기' : '스페인어 보기'; }; esShow();
   $('mvEs').onclick = () => {
     esOn = !esOn; save('mv_es', esOn); esShow();
