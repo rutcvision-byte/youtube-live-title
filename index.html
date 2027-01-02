@@ -930,7 +930,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-9';
+const VERSION = '2027-01-02-10';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -3198,6 +3198,7 @@ const MV = [
   window.mvRefresh = () => { tiles.forEach(t => { if (!good(t)) { t.n = 0; load(t); } }); hqLoad(); };
   window.mvShow = on => {
     if (on === open) return; open = on; document.body.classList.toggle('weea', on); wset(false);
+    try { sessionStorage.setItem('yt_room', on ? 'net' : 'studio'); } catch {}  // 새로고침해도 보던 곳 그대로
     $('rmStudio').setAttribute('aria-pressed', !on); $('rmNet').setAttribute('aria-pressed', on);
     $('wkT').textContent = on ? '본부 7일 일정' : '7일 편성표'; tkText = ''; tkWas = ''; airWas = false;
     if (on) {
@@ -3215,8 +3216,10 @@ const MV = [
     }
     if (on) cdTick(Date.now()); fitTitle();
   };
-  $('rmStudio').onclick = () => { status(''); mvShow(false); };
-  $('rmNet').onclick = () => { status(''); if ((document.body.dataset.tab || 'home') !== 'home') go('home'); mvShow(true); };  // 다른 탭에 있었으면 방송 화면부터
+  // 직접 고른 곳은 앱을 껐다 켜도 기억함
+  const pickRoom = on => { try { localStorage.setItem('yt_room', on ? 'net' : 'studio'); sessionStorage.setItem('yt_room', on ? 'net' : 'studio'); } catch {} mvShow(on); };
+  $('rmStudio').onclick = () => { status(''); pickRoom(false); };
+  $('rmNet').onclick = () => { status(''); if ((document.body.dataset.tab || 'home') !== 'home') go('home'); pickRoom(true); };  // 다른 탭에 있었으면 방송 화면부터
   // 인터넷실 설정 탭. 재생기는 그대로 두고 내용만 바꿈
   const wset = on => {
     document.body.classList.toggle('wset', on);
@@ -3228,14 +3231,16 @@ const MV = [
     if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
     if ((document.body.dataset.tab || 'home') !== 'home' || document.body.classList.contains('wset') || !$('mvU').hidden || !$('cutMenu').hidden) return;
     if (e.target.matches && e.target.matches('input:not([type=range]), textarea, select, [contenteditable]')) return;
-    e.preventDefault(); if (e.repeat) return; status(''); mvShow(!open);
+    e.preventDefault(); if (e.repeat) return; status(''); pickRoom(!open);
   });
   document.querySelectorAll('#tabs .mvh:not([id])').forEach(b => { const s = b.querySelector('span'), n = s.textContent; b.onclick = () => { s.textContent = '준비 중'; setTimeout(() => { s.textContent = n; }, 1500); }; });  // HELO 세팅 변경은 뒤에 만듦
   // 토요일 오전 8시부터 12시까지(한국 시각)는 인터넷실 화면을 먼저 보여 줌: 앱을 열 때, 10분 넘게 다른 일을 하다 돌아올 때
   const satMorning = () => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCDay() === 6 && d.getUTCHours() >= 8 && d.getUTCHours() < 12; };
   const satOpen = () => { if (satMorning() && !open && (document.body.dataset.tab || 'home') === 'home') mvShow(true); };
   let awayAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 600000) satOpen(); });
-  satOpen();
+  // 열 때: 새로고침이면 보던 곳, 새로 켠 것이면 토요일 오전은 인터넷실, 그 밖에는 마지막에 고른 곳
+  let room = null; try { room = sessionStorage.getItem('yt_room') || (satMorning() ? 'net' : localStorage.getItem('yt_room')); } catch { room = satMorning() ? 'net' : null; }
+  if (room === 'net' && (document.body.dataset.tab || 'home') === 'home') mvShow(true);
   const box = $('mvU'), shut = () => { box.hidden = true; $('mvSet').setAttribute('aria-expanded', false); };
   $('mvSet').onclick = () => {
     if (!box.hidden) return shut();
