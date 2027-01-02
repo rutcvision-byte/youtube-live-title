@@ -901,7 +901,7 @@ body.weea #mvSet { display:inline-block; margin-left:auto; margin-right:10px; } 
 <div id="mvU" role="dialog" aria-label="채널 주소" hidden></div>
 <button type="button" id="moreDn" aria-label="아래로 더 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6"/><path d="M5 13l7 6 7-6"/></svg></button>
 <script>
-const VERSION = '2027-01-02-4';
+const VERSION = '2027-01-02-5';
 // 아이폰, 아이패드: 사파리는 위의 확대 금지 설정을 따르지 않을 때가 있어서 두 손가락 확대를 직접 막음. 손가락 동작 자체는 그대로 전달되므로 편성표 등에서 따로 쓸 수 있음
 if (matchMedia('(pointer:coarse)').matches) {
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -2445,9 +2445,21 @@ async function lastThumb(svc) {  // 같은 예배의 지난 방송 썸네일
   const th = b && b.snippet.thumbnails, x = th && (th.maxres || th.standard || th.high); if (!x) return null;
   const r = await fetch(x.url).catch(() => null); return r && r.ok ? r.blob() : null;
 }
+// 주일 생방송(구역공과·1부·2부)은 자동화(automate.py의 weekly_image)처럼 그날 모두 같은 "실시간" 그림: 2027-01-03 주일의 01부터 차례로
+const SUN_SVC = ['구역공과', '주일 1부', '주일 2부'];
+async function sunThumb(t) {
+  const y = t.getFullYear(), fs = [];
+  for (let i = 1; i <= 20; i++) {
+    let hit = null;
+    for (const f of ['NFD', 'NFC']) { const r = await fetch('예배자동화/' + encodeURIComponent(`${y} 실시간 ${String(i).padStart(2, '0')}.png`.normalize(f))).catch(() => null); if (r && r.ok) { hit = r; break; } }
+    if (!hit) break; fs.push(hit);
+  }
+  const week = Math.floor(Math.round((new Date(y, t.getMonth(), t.getDate()) - new Date(2027, 0, 3)) / 86400000) / 7);
+  return fs.length ? fs[(week % fs.length + fs.length) % fs.length].blob() : null;
+}
 function svcThumb(o) {
-  const k = o.svc + o.t.getFullYear() + (home && home.done ? 1 : 0);
-  return svcThumbs[k] = svcThumbs[k] || (async () => await repoThumb(o.svc, o.t.getFullYear()) || await lastThumb(o.svc) || await thumbGet(o.svc))().catch(() => null).then(f => { if (!f) delete svcThumbs[k]; return f; });
+  const k = o.svc + o.t.getFullYear() + (SUN_SVC.includes(o.svc) ? o.t.toDateString() : '') + (home && home.done ? 1 : 0);
+  return svcThumbs[k] = svcThumbs[k] || (async () => (SUN_SVC.includes(o.svc) ? await sunThumb(o.t) : await repoThumb(o.svc, o.t.getFullYear())) || await lastThumb(o.svc) || await thumbGet(o.svc))().catch(() => null).then(f => { if (!f) delete svcThumbs[k]; return f; });
 }
 async function setNow(c) {
   const { b, o } = c, title = titleOf(o.svc, o.t, '');
@@ -2720,7 +2732,7 @@ function renderHome() {
     const pv = c.box ? 'public' : b && b.status && b.status.privacyStatus, name = c.o ? c.o.svc : '썸네일을 볼 수 없습니다';
     const show = src => { const im = new Image(); im.alt = ''; im.onload = () => { if (im.naturalWidth > 120) { pic.style.setProperty('--ph', `url("${src}")`); pic.classList.add('ph'); } if (!pic.classList.contains('tv') && turn === homeTurn && im.naturalWidth > 120) pic.replaceChildren(im); }; im.src = src; };  // 120px은 유튜브의 "사진 없음" 그림
     pic.textContent = c.box && !/"thumb":\s*1/.test(b.snippet.description || '') ? '썸네일 없음' : name;
-    const mineTh = !b || c.quick || c.old || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
+    const mineTh = !b || c.quick || c.old || (c.o && !c.ok && c.k !== 'pgm' && SUN_SVC.includes(c.o.svc)) || (c.ok && c.o && nowSet[b.id] === c.o.svc), th = !mineTh && b.snippet.thumbnails; if (b && !c.o && spPics[b.id]) show(spPics[b.id]); else if (th) { const x = th.maxres || th.standard || th.high || th.medium || th.default; if (x) show(x.url); }
     if (c.k === 'pgm' && pv !== 'private') { const v = document.createElement('iframe'); v.src = 'https://www.youtube.com/embed/' + b.id + '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); tvWatch(v); v.allow = 'autoplay; encrypted-media; fullscreen'; v.title = '방송 화면'; pic.replaceChildren(v, tvMask(v)); pic.classList.add('tv'); }
     if (mineTh && c.o) svcThumb(c.o).then(f => { if (f) show(URL.createObjectURL(f)); }).catch(() => {});
     const bd = mk('span', 'bd', c.bd); if (c.k === 'pgm') blinkSync(bd); hd.append(bd, mk('span', '', c.at)); if (PRIV[pv]) hd.append(mk('span', 'pvb ' + pv, PRIV[pv]));
