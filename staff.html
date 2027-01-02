@@ -768,7 +768,7 @@ body.weea #mvG { grid-column:2; grid-row:1; grid-template-columns:repeat(2,minma
 @media (min-width:1000px) { body.weea #mvG { max-width:max(520px, calc((100dvh / var(--z, 1) - var(--topH, 190px) - 170px) * 16 / 9 + 22px)); } }
 #side button.helo:disabled:not(#_) { color:#79818a; background:#24282c; box-shadow:inset 0 0 0 1px #3b424a; cursor:default; transform:none; }
 #autoStat:not(#_) { cursor:default; transform:none; }
-.mvT .off { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; background:#000; color:#8a929b; font-size:clamp(20px,2.2vw,34px); font-weight:800; word-break:keep-all; text-align:center; }
+.mvT .noTx { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; background:#000; color:#8a929b; font-size:clamp(20px,2.2vw,34px); font-weight:800; word-break:keep-all; text-align:center; }
 .mvT.unused > .dv, .mvT.unused .mvM, .mvT.unused .mvL :is(.s, .v, .re) { visibility:hidden; }
 @media (max-width:999px) { body.weea #pane#pane { grid-template-columns:200px minmax(0,1fr); } body.weea #mvG { grid-template-columns:minmax(0,1fr); } #side button.helo:not(#_) { font-size:22px; height:76px; } }
 @media (max-width:699px) { body.weea #topBar#topBar h1 { font-size:24px; grid-row:auto; } body.weea #pane#pane { grid-template-columns:minmax(0,1fr); } #side, body.weea #mvG, #meterBtn { grid-column:1; grid-row:auto; } }
@@ -1023,11 +1023,11 @@ MV.forEach(add);
 // 송출 중(중지 단추)일 때는 스페인어를 끌 수 없음: 먼저 중지
 function esLock() { $('esOn').disabled = esBtn.getAttribute('aria-pressed') === 'true'; }
 function esApply() {
-  const t = tiles.find(x => x.c.k === 'es'), on = $('esOn').checked, was = !!t.unused; esBtn.disabled = !on; t.unused = !on; let off = t.el.querySelector('.off');
+  const t = tiles.find(x => x.c.k === 'es'), on = $('esOn').checked, was = !!t.unused; esBtn.disabled = !on; t.unused = !on; let off = t.el.querySelector('.noTx');
   if (!on) {
     if (snd === 'es') sound(null);
     t.from = 0; t.mv = 0; t.f.src = 'about:blank';
-    if (!off) { off = document.createElement('div'); off.className = 'off'; off.textContent = '부산 송출 아님'; t.el.querySelector('.mvV').append(off); }
+    if (!off) { off = document.createElement('div'); off.className = 'noTx'; off.textContent = '부산 송출 아님'; t.el.querySelector('.mvV').append(off); }
     draw(t);
   } else if (was) { off.remove(); t.n = 0; load(t); }
 }
